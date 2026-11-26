@@ -60,6 +60,8 @@ python3 log-extraction/validate_logs.py test-logs
 
 Schema validation needs `pip install jsonschema`. The cross-file checks run without it.
 
+To check how repeatable the logs are, run the same selection several times and compare the runs with `compare_runs.py`. [DETERMINISM.md](DETERMINISM.md) has the results for five full-suite runs.
+
 ## Record schema in brief
 
 Each line is one record. The fields fall into five groups:
