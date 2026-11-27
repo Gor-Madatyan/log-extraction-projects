@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Keeps the message pattern and its arguments apart (template + params) as well as the rendered message, and
+ * Keeps the message pattern and its arguments apart (message_template + message_arguments) as well as the rendered message, and
  * records the source location of the log statement.
  */
 class CaptureLogger extends LegacyAbstractLogger {
@@ -65,21 +65,21 @@ class CaptureLogger extends LegacyAbstractLogger {
         CodeOrigin.Caller caller = CodeOrigin.findCaller(CodeOrigin.LOGGING_FRAMES);
 
         LogSink.Entry entry = new LogSink.Entry();
-        entry.origin = caller == null ? CodeOrigin.JVM : caller.origin();
-        entry.sourceType = "slf4j";
+        entry.origin = caller == null ? CodeOrigin.unresolved() : caller.origin;
+        entry.recordType = "log";
         entry.level = level.name();
         entry.logger = name;
         entry.template = pattern;
-        entry.params = params(arguments);
-        entry.message = MessageFormatter.basicArrayFormat(pattern, arguments);
+        entry.arguments = pattern == null ? null : arguments(arguments);
+        entry.message = pattern == null ? "" : MessageFormatter.basicArrayFormat(pattern, arguments);
         entry.caller = caller;
         entry.throwable = throwable;
         Map<String, String> context = mdc.getCopyOfContextMap();
-        entry.mdc = context == null || context.isEmpty() ? null : context;
+        entry.context = context;
         LogSink.get().emit(entry);
     }
 
-    private static List<String> params(Object[] arguments) {
+    private static List<String> arguments(Object[] arguments) {
         if (arguments == null) {
             return new ArrayList<>();
         }

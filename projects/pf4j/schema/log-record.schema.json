@@ -1,179 +1,24 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://logpath.local/schemas/test-log-record/1.0.0",
-  "title": "Test-execution log record",
-  "description": "One line of app-logs.jsonl or harness-logs.jsonl. Both files share this schema, one run_id and one seq counter, so they can be merged back into a single ordered stream. Grouping keys, coarse to fine: run_id > test.class_execution_id > test.test_execution_id. session.session_id is the finest of these that applies to the record.",
-  "type": "object",
-  "additionalProperties": false,
-  "required": [
-    "schema_version", "record_id", "seq", "timestamp", "run_id", "project",
-    "stream", "origin", "source_type", "level", "logger", "message",
-    "template", "params", "statement_id", "caller", "thread", "exception",
-    "mdc", "session", "test", "lifecycle"
+  "$id": "https://logpath.local/schemas/log-record/ext/pf4j/1.0.0",
+  "title": "pf4j log record (LogPath base 1.0.0 + pf4j extension 1.0.0)",
+  "description": "pf4j runs all tests sequentially in one JVM, logs only through SLF4J and adds no extension fields.",
+  "allOf": [
+    { "$ref": "https://logpath.local/schemas/log-record/1.0.0/base.schema.json" }
   ],
   "properties": {
-    "schema_version": {
-      "const": "1.0.0"
-    },
-    "record_id": {
-      "description": "Globally unique id: \"<run_id>:<seq>\".",
-      "type": "string"
-    },
-    "seq": {
-      "description": "Position of the record in the run. One counter is shared by both files, so sorting the union of the files by seq restores the exact emission order.",
-      "type": "integer",
-      "minimum": 1
-    },
-    "timestamp": {
-      "description": "Wall-clock time the record was emitted, ISO-8601 UTC with up to nanosecond precision (whatever the JVM clock provides). Use seq, not timestamp, for ordering.",
-      "type": "string",
-      "format": "date-time"
-    },
-    "run_id": {
-      "description": "UUID of one container execution (one JVM test run). Every record of a run carries it.",
-      "type": "string"
-    },
-    "project": {
-      "description": "Name of the system under test, for mixing logs from several projects.",
-      "type": "string"
-    },
-    "stream": {
-      "description": "Which output file the record was written to.",
-      "enum": ["app", "harness"]
-    },
-    "origin": {
-      "description": "Where the code that produced the record lives, decided from the code location of the calling class. app: the project's main classes. test: the project's test classes, and plugin fixtures that tests build and load at run time. harness: the test runner, JUnit and this capture layer (including the lifecycle events). third_party: other libraries on the test classpath (Mockito, compile-testing, ...). jvm: JDK classes or no identifiable caller. Only origin=app goes to app-logs.jsonl.",
-      "enum": ["app", "test", "harness", "third_party", "jvm"]
-    },
-    "source_type": {
-      "description": "Channel the record came through. slf4j: a logger call. stdout/stderr: one line written to System.out/System.err. lifecycle: a test-execution event emitted by the harness (see lifecycle).",
-      "enum": ["slf4j", "stdout", "stderr", "lifecycle"]
-    },
-    "level": {
-      "description": "Log level. Null for stdout/stderr lines, which have none.",
-      "enum": ["TRACE", "DEBUG", "INFO", "WARN", "ERROR", null]
-    },
-    "logger": {
-      "description": "Logger name for slf4j records; null otherwise (lifecycle records use \"harness.lifecycle\").",
-      "type": ["string", "null"]
-    },
-    "message": {
-      "description": "Fully rendered message text (placeholders substituted).",
-      "type": "string"
-    },
-    "template": {
-      "description": "The unrendered message pattern as written in the log statement, e.g. \"Plugin '{}' is disabled\". Ground truth for log parsing. Null for stdout/stderr and lifecycle records.",
-      "type": ["string", "null"]
-    },
-    "params": {
-      "description": "String values of the arguments substituted into template, in order. Null when there is no template.",
-      "type": ["array", "null"],
-      "items": { "type": ["string", "null"] }
-    },
-    "statement_id": {
-      "description": "Stable id of the emitting log statement: first 16 hex chars of SHA-1 over caller class, method, line and template. Identical across runs as long as the source line is unchanged. Null when there is no caller.",
-      "type": ["string", "null"]
-    },
-    "caller": {
-      "description": "Source location of the statement that produced the record (first stack frame outside logging, I/O and capture code).",
-      "type": ["object", "null"],
-      "additionalProperties": false,
-      "required": ["class", "method", "file", "line"],
-      "properties": {
-        "class": { "type": "string" },
-        "method": { "type": "string" },
-        "file": { "type": ["string", "null"] },
-        "line": { "type": ["integer", "null"] }
-      }
-    },
-    "thread": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["name", "id"],
-      "properties": {
-        "name": { "type": "string" },
-        "id": { "type": "integer" }
-      }
-    },
-    "exception": {
-      "description": "Throwable attached to the log call, or the failure of a test/class for lifecycle records.",
-      "type": ["object", "null"],
-      "additionalProperties": false,
-      "required": ["class", "message", "stack_trace"],
-      "properties": {
-        "class": { "type": "string" },
-        "message": { "type": ["string", "null"] },
-        "stack_trace": { "type": "string", "description": "Full printStackTrace() text, causes included." }
-      }
-    },
-    "mdc": {
-      "description": "SLF4J MDC of the emitting thread at the time of the call (empty object if none).",
-      "type": "object",
-      "additionalProperties": { "type": ["string", "null"] }
-    },
-    "session": {
-      "description": "Default grouping for sessionisation: the innermost execution scope active when the record was emitted.",
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["session_id", "scope"],
-      "properties": {
-        "session_id": {
-          "description": "test.test_execution_id when scope=test, test.class_execution_id when scope=class, run_id when scope=run.",
-          "type": "string"
-        },
-        "scope": {
-          "description": "run: outside any test class (JVM start-up, discovery, shutdown). class: inside a test class but outside a test method (@BeforeAll/@AfterAll, static init). test: inside one test method execution, including its @BeforeEach/@AfterEach.",
-          "enum": ["run", "class", "test"]
-        }
-      }
-    },
+    "schema_extension": { "const": "pf4j/1.0.0" },
+    "project": { "const": "pf4j" },
     "test": {
-      "description": "Test context active when the record was emitted. Null when scope=run.",
-      "type": ["object", "null"],
-      "additionalProperties": false,
-      "required": [
-        "engine", "class", "class_execution_id", "class_unique_id",
-        "method", "display_name", "unique_id", "test_execution_id", "phase"
-      ],
-      "properties": {
-        "engine": { "type": "string", "description": "JUnit Platform engine id, e.g. junit-jupiter." },
-        "class": { "type": "string", "description": "Fully qualified test class name." },
-        "class_execution_id": { "type": "string", "description": "UUID of this execution of the test class (one per class per run)." },
-        "class_unique_id": { "type": "string", "description": "JUnit unique id of the class container; stable across runs." },
-        "method": { "type": ["string", "null"], "description": "Test method name; null when scope=class." },
-        "display_name": { "type": ["string", "null"], "description": "JUnit display name of the test; null when scope=class." },
-        "unique_id": { "type": ["string", "null"], "description": "JUnit unique id of the test; stable across runs, so it identifies the same test in different runs. Null when scope=class." },
-        "test_execution_id": { "type": ["string", "null"], "description": "UUID of this one execution of the test. Null when scope=class." },
-        "phase": {
-          "description": "before_all/after_all: class scope, before the first or after the first finished test of the class. before_each: test instance creation and @BeforeEach. test_body: the @Test method itself. after_each: @AfterEach.",
-          "enum": ["before_all", "before_each", "test_body", "after_each", "after_all"]
-        }
-      }
+      "oneOf": [
+        { "type": "null" },
+        { "type": "object", "properties": { "engine": { "const": "junit-jupiter" } } }
+      ]
     },
-    "lifecycle": {
-      "description": "Present only on source_type=lifecycle records (always in harness-logs.jsonl). These mark session boundaries and carry the outcome of each test, so app records can be labelled by joining on test_execution_id.",
-      "type": ["object", "null"],
+    "ext": {
+      "type": "object",
       "additionalProperties": false,
-      "required": ["event", "status", "duration_ms", "reason", "details"],
-      "properties": {
-        "event": {
-          "enum": [
-            "run_started", "run_finished",
-            "class_started", "class_finished",
-            "test_started", "phase_started", "test_finished", "test_skipped"
-          ]
-        },
-        "status": {
-          "description": "Outcome for *_finished events (run_finished: FAILED if any test or class failed). Null otherwise.",
-          "enum": ["SUCCESSFUL", "FAILED", "ABORTED", "SKIPPED", null]
-        },
-        "duration_ms": { "type": ["number", "null"] },
-        "reason": { "type": ["string", "null"], "description": "Skip reason for test_skipped." },
-        "details": {
-          "description": "Event-specific data. run_started: selection, project_version, git_commit, java_version, os, log_level. run_finished: counts.",
-          "type": ["object", "null"]
-        }
-      }
+      "properties": {}
     }
   }
 }

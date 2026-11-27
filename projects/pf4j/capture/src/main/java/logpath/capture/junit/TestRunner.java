@@ -1,7 +1,9 @@
 package logpath.capture.junit;
 
 import logpath.capture.CaptureConfig;
+import logpath.capture.Json;
 import logpath.capture.LogSink;
+import logpath.capture.ProcessInfo;
 import logpath.capture.StreamCapture;
 import org.junit.platform.engine.DiscoverySelector;
 import org.junit.platform.engine.discovery.ClassNameFilter;
@@ -10,18 +12,20 @@ import org.junit.platform.launcher.Launcher;
 import org.junit.platform.launcher.LauncherDiscoveryRequest;
 import org.junit.platform.launcher.core.LauncherDiscoveryRequestBuilder;
 import org.junit.platform.launcher.core.LauncherFactory;
-import org.junit.platform.launcher.listeners.SummaryGeneratingListener;
-import org.junit.platform.launcher.listeners.TestExecutionSummary;
 
 import java.io.IOException;
 import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
@@ -32,45 +36,172 @@ import java.util.stream.Stream;
 /**
  * Entry point of the container. Runs the test classes named in the arguments or in {@code TEST_CLASSES}
  * (comma- or space-separated; simple or fully qualified names; {@code Class#method} for a single method),
- * or the whole suite when none are named, with log capture active.
+ * or the whole suite within {@code TEST_SCOPE} when none are named, with log capture active. Writes
+ * {@code app-logs.jsonl}, {@code harness-logs.jsonl} and, last, {@code run.json} (LogPath standard 1.0.0).
  * <p>
- * Exit codes: 0 all tests passed, 1 a test or class failed, 2 bad selection or no tests found.
+ * Exit codes: 0 all tests passed, 1 a test or container failed, 2 bad selection / settings or no tests found,
+ * 3 harness error (output incomplete).
  */
 public final class TestRunner {
 
-    /** Surefire's and Failsafe's default includes, as regexes over fully qualified class names. */
-    static final String[] SUITE_PATTERNS = {
-        "^(.*\\.)?Test[^.]*$", "^.*Tests?$", "^.*TestCase$",
-        "^(.*\\.)?IT[^.]*$", "^.*IT$", "^.*ITCase$",
-    };
+    public static final String HARNESS_NAME = "logpath-capture";
+    public static final String RUN_FILE = "run.json";
+
+    /** Surefire's default includes, as regexes over fully qualified class names. */
+    static final String[] UNIT_PATTERNS = {"^(.*\\.)?Test[^.]*$", "^.*Tests?$", "^.*TestCase$"};
+    /** Failsafe's default includes. */
+    static final String[] IT_PATTERNS = {"^(.*\\.)?IT[^.]*$", "^.*IT$", "^.*ITCase$"};
 
     private TestRunner() {
     }
 
     public static void main(String[] args) {
-        System.exit(run(args));
+        int code;
+        try {
+            code = run(args);
+        } catch (Throwable t) {
+            System.err.println("harness error: " + t);
+            t.printStackTrace();
+            code = 3;
+        }
+        System.exit(code);
     }
 
     static int run(String[] args) {
-        CaptureConfig config = CaptureConfig.get();
+        PrintStream err = System.err;
+        CaptureConfig config;
+        try {
+            config = CaptureConfig.get();
+        } catch (ExceptionInInitializerError e) {
+            // invalid settings: nothing has been written yet
+            err.println("error: " + e.getCause().getMessage());
+            return 2;
+        }
+        ProcessInfo process = ProcessInfo.get();
+        String startedAt = process.startedAt;
+
         String requested = args.length > 0 ? String.join(",", args) : System.getenv("TEST_CLASSES");
         List<String> tokens = requested == null ? new ArrayList<>() : Arrays.stream(requested.trim().split("[,;\\s]+"))
             .filter(s -> !s.isEmpty())
             .collect(Collectors.toList());
 
-        List<String> resolved;
+        String selectionError = null;
+        List<String> resolved = new ArrayList<>();
         try {
             resolved = resolve(tokens, config.testPaths);
         } catch (IllegalArgumentException e) {
-            System.err.println("error: " + e.getMessage());
-            return 2;
+            selectionError = e.getMessage();
         }
 
+        // run.json is written last: a stale one must not survive a crashed run
+        try {
+            Files.deleteIfExists(config.outputDir.resolve(RUN_FILE));
+        } catch (IOException e) {
+            err.println("harness error: cannot remove old " + RUN_FILE + ": " + e);
+            return 3;
+        }
+        LogSink sink = LogSink.get();
+
+        Map<String, Object> processDetails = new LinkedHashMap<>();
+        processDetails.put("runtime_version", System.getProperty("java.version"));
+        processDetails.put("runtime_vendor", System.getProperty("java.vendor"));
+        processDetails.put("os", os());
+        processDetails.put("log_level", config.minLevelName);
+        CaptureListener.emit("process_started", null, null, null, processDetails, null, null,
+            "Process started: " + config.module + " (pid " + process.pid + ")");
+
+        CaptureListener listener = new CaptureListener();
+        Throwable launcherFailure = null;
+        long start = System.nanoTime();
+        List<String> suiteClasses = Collections.emptyList();
+        PrintStream console = StreamCapture.console();
+        if (selectionError == null) {
+            LauncherDiscoveryRequest discovery = discovery(config, resolved);
+            if (config.captureConsole) {
+                StreamCapture.install();
+                console = StreamCapture.console();
+            }
+            console.println("Run " + config.runId + ": " + describe(config, resolved));
+            ClassCollector classes = new ClassCollector();
+            try {
+                Launcher launcher = LauncherFactory.create();
+                launcher.execute(discovery, listener, classes);
+            } catch (Throwable t) {
+                launcherFailure = t;
+            }
+            StreamCapture.uninstall();
+            suiteClasses = classes.classes;
+        } else {
+            err.println("error: " + selectionError);
+        }
+
+        boolean failed = listener.testsFailed > 0 || listener.containersFailed > 0;
+        Map<String, Object> counts = new LinkedHashMap<>();
+        counts.put("tests_found", listener.testsFound);
+        counts.put("tests_successful", listener.testsSuccessful);
+        counts.put("tests_failed", listener.testsFailed);
+        counts.put("tests_aborted", listener.testsAborted);
+        counts.put("tests_skipped", listener.testsSkipped);
+        counts.put("containers_found", listener.containersFound);
+        counts.put("containers_failed", listener.containersFailed);
+        CaptureListener.emit("plan_finished", failed || launcherFailure != null ? "FAILED" : "SUCCESSFUL",
+            (System.nanoTime() - start) / 1_000_000.0, null, counts, launcherFailure, null, "Test plan finished: " + counts);
+        sink.close();
+
+        int exitCode;
+        if (launcherFailure != null || sink.failure() != null) {
+            exitCode = 3;
+        } else if (selectionError != null || listener.testsFound == 0) {
+            exitCode = 2;
+        } else {
+            exitCode = failed ? 1 : 0;
+        }
+        boolean complete = exitCode != 3 && sink.closedCleanly();
+
+        Map<String, Object> manifest = manifest(config, process, tokens,
+            resolved.isEmpty() ? suiteClasses : resolved, startedAt, complete, exitCode, sink, counts);
+        try {
+            Files.write(config.outputDir.resolve(RUN_FILE), Json.pretty(manifest).getBytes(StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            err.println("harness error: cannot write " + RUN_FILE + ": " + e);
+            exitCode = 3;
+        }
+
+        if (selectionError == null) {
+            console.println();
+            console.printf("Tests: %d found, %d passed, %d failed, %d aborted, %d skipped%n",
+                listener.testsFound, listener.testsSuccessful, listener.testsFailed,
+                listener.testsAborted, listener.testsSkipped);
+        }
+        console.printf("Logs:  %s (%d records)%n       %s (%d records)%n       %s (exit code %d%s)%n",
+            sink.appFile(), sink.appCount(), sink.harnessFile(), sink.harnessCount(),
+            config.outputDir.resolve(RUN_FILE), exitCode, complete ? "" : ", incomplete");
+        if (launcherFailure != null) {
+            err.println("harness error: the JUnit launcher failed");
+            launcherFailure.printStackTrace(err);
+        }
+        if (sink.failure() != null) {
+            err.println("harness error: cannot write log records: " + sink.failure());
+        }
+        if (selectionError == null && listener.testsFound == 0 && exitCode == 2) {
+            err.println("error: no tests found");
+        }
+        return exitCode;
+    }
+
+    private static LauncherDiscoveryRequest discovery(CaptureConfig config, List<String> resolved) {
         LauncherDiscoveryRequestBuilder request = LauncherDiscoveryRequestBuilder.request()
             .configurationParameter("junit.jupiter.extensions.autodetection.enabled", "true");
         if (resolved.isEmpty()) {
+            List<String> patterns = new ArrayList<>();
+            if (!"it".equals(config.testScope)) {
+                patterns.addAll(Arrays.asList(UNIT_PATTERNS));
+            }
+            if (!"unit".equals(config.testScope)) {
+                patterns.addAll(Arrays.asList(IT_PATTERNS));
+            }
             request.selectors(DiscoverySelectors.selectClasspathRoots(new HashSet<>(config.testPaths)))
-                .filters(ClassNameFilter.includeClassNamePatterns(SUITE_PATTERNS));
+                .filters(ClassNameFilter.includeClassNamePatterns(patterns.toArray(new String[0])));
         } else {
             List<DiscoverySelector> selectors = new ArrayList<>();
             for (String r : resolved) {
@@ -80,71 +211,100 @@ public final class TestRunner {
             }
             request.selectors(selectors);
         }
-        LauncherDiscoveryRequest discovery = request.build();
+        return request.build();
+    }
 
-        LogSink sink = LogSink.get();
-        StreamCapture.install();
-        PrintStream console = StreamCapture.console();
+    private static Map<String, Object> manifest(CaptureConfig config, ProcessInfo process, List<String> requested,
+                                                List<String> resolved, String startedAt, boolean complete,
+                                                int exitCode, LogSink sink, Map<String, Object> testCounts) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("schema_version", LogSink.SCHEMA_VERSION);
+        m.put("schema_extension", LogSink.SCHEMA_EXTENSION);
+        m.put("run_id", config.runId);
+        m.put("run_label", config.runLabel);
+        m.put("project", config.project);
+        m.put("project_version", config.projectVersion);
+        String commit = config.gitCommit == null ? null : config.gitCommit.trim().toLowerCase(Locale.ROOT);
+        m.put("git_commit", commit != null && commit.matches("[0-9a-f]{7,64}") ? commit : null);
+
+        Map<String, Object> harness = new LinkedHashMap<>();
+        harness.put("name", HARNESS_NAME);
+        harness.put("version", TestRunner.class.getPackage().getImplementationVersion());
+        m.put("harness", harness);
 
         Map<String, Object> selection = new LinkedHashMap<>();
-        selection.put("mode", resolved.isEmpty() ? "all" : "explicit");
-        selection.put("requested", tokens);
+        selection.put("mode", requested.isEmpty() ? "suite" : "explicit");
+        selection.put("scope", config.testScope);
+        selection.put("requested", requested);
         selection.put("resolved", resolved);
-        Map<String, Object> details = new LinkedHashMap<>();
-        details.put("selection", selection);
-        details.put("project_version", config.projectVersion);
-        details.put("git_commit", config.gitCommit);
-        details.put("java_version", System.getProperty("java.version"));
-        details.put("java_vendor", System.getProperty("java.vendor"));
-        details.put("os", System.getProperty("os.name") + " " + System.getProperty("os.version") + " " + System.getProperty("os.arch"));
-        details.put("log_level", config.minLevelName);
-        CaptureListener.emit("run_started", null, null, null, details, null, "Run started: "
-            + (resolved.isEmpty() ? "entire test suite" : String.join(", ", resolved)));
-        console.println("Run " + config.runId + ": " + (resolved.isEmpty() ? "entire test suite" : String.join(", ", resolved)));
+        m.put("selection", selection);
 
-        long start = System.nanoTime();
-        CaptureListener listener = new CaptureListener();
-        SummaryGeneratingListener summaryListener = new SummaryGeneratingListener();
-        Throwable launcherFailure = null;
-        try {
-            Launcher launcher = LauncherFactory.create();
-            launcher.execute(discovery, listener, summaryListener);
-        } catch (Throwable t) {
-            launcherFailure = t;
-        }
-        StreamCapture.uninstall();
+        Map<String, Object> environment = new LinkedHashMap<>();
+        environment.put("runtime", "java");
+        environment.put("runtime_version", System.getProperty("java.version"));
+        environment.put("runtime_vendor", System.getProperty("java.vendor"));
+        environment.put("os", System.getProperty("os.name") + " " + System.getProperty("os.version"));
+        environment.put("arch", System.getProperty("os.arch"));
+        m.put("environment", environment);
 
-        TestExecutionSummary summary = summaryListener.getSummary();
-        boolean failed = launcherFailure != null || listener.testsFailed > 0 || listener.testsAborted > 0
-            || listener.classesFailed > 0 || summary.getTotalFailureCount() > 0;
-        boolean empty = summary.getTestsFoundCount() == 0;
+        Map<String, Object> settings = new LinkedHashMap<>();
+        settings.put("log_level", config.minLevelName);
+        settings.put("capture_console", config.captureConsole);
+        settings.put("max_stack_depth", config.maxStackDepth);
+        settings.put("log_echo", config.echo);
+        String runtimeOpts = System.getenv("RUNTIME_OPTS");
+        settings.put("runtime_opts", runtimeOpts == null || runtimeOpts.trim().isEmpty() ? null : runtimeOpts.trim());
+        m.put("config", settings);
+
+        m.put("started_at", startedAt);
+        m.put("finished_at", Instant.now().toString());
+        m.put("complete", complete);
+        m.put("exit_code", exitCode);
+
+        Map<String, Object> p = new LinkedHashMap<>(process.map);
+        p.put("records", sink.seq());
+        m.put("processes", Collections.singletonList(p));
 
         Map<String, Object> counts = new LinkedHashMap<>();
-        counts.put("tests_found", summary.getTestsFoundCount());
-        counts.put("tests_succeeded", listener.testsSucceeded);
-        counts.put("tests_failed", listener.testsFailed);
-        counts.put("tests_aborted", listener.testsAborted);
-        counts.put("tests_skipped", listener.testsSkipped);
-        counts.put("classes_failed", listener.classesFailed);
-        counts.put("containers_found", summary.getContainersFoundCount());
-        CaptureListener.emit("run_finished", failed || empty ? "FAILED" : "SUCCESSFUL",
-            (System.nanoTime() - start) / 1_000_000.0, null, counts, launcherFailure, "Run finished: " + counts);
-        sink.close();
+        counts.put("app_records", sink.appCount());
+        counts.put("harness_records", sink.harnessCount());
+        counts.putAll(testCounts);
+        m.put("counts", counts);
+        m.put("ext", new LinkedHashMap<>());
+        return m;
+    }
 
-        console.println();
-        console.printf("Tests: %d found, %d passed, %d failed, %d aborted, %d skipped%n",
-            summary.getTestsFoundCount(), listener.testsSucceeded, listener.testsFailed,
-            listener.testsAborted, listener.testsSkipped);
-        console.printf("Logs:  %s (%d records)%n       %s (%d records)%n",
-            sink.appFile(), sink.appCount(), sink.harnessFile(), sink.harnessCount());
-        if (launcherFailure != null) {
-            launcherFailure.printStackTrace(console);
+    private static String describe(CaptureConfig config, List<String> resolved) {
+        if (!resolved.isEmpty()) {
+            return String.join(", ", resolved);
         }
-        if (empty) {
-            console.println("error: no tests found");
-            return 2;
+        switch (config.testScope) {
+            case "unit": return "unit tests (Surefire patterns)";
+            case "it": return "integration tests (Failsafe patterns)";
+            default: return "entire test suite";
         }
-        return failed ? 1 : 0;
+    }
+
+    private static String os() {
+        return System.getProperty("os.name") + " " + System.getProperty("os.version") + " " + System.getProperty("os.arch");
+    }
+
+    /** Collects the top-level test classes of the plan, for {@code run.json selection.resolved}. */
+    private static final class ClassCollector implements org.junit.platform.launcher.TestExecutionListener {
+        final List<String> classes = new ArrayList<>();
+
+        @Override
+        public void testPlanExecutionStarted(org.junit.platform.launcher.TestPlan plan) {
+            Set<String> names = new TreeSet<>();
+            for (org.junit.platform.launcher.TestIdentifier root : plan.getRoots()) {
+                for (org.junit.platform.launcher.TestIdentifier child : plan.getChildren(root)) {
+                    child.getSource()
+                        .filter(s -> s instanceof org.junit.platform.engine.support.descriptor.ClassSource)
+                        .ifPresent(s -> names.add(((org.junit.platform.engine.support.descriptor.ClassSource) s).getClassName()));
+                }
+            }
+            classes.addAll(names);
+        }
     }
 
     /** Maps the requested names to fully qualified ones ({@code Class} or {@code Class#method}). */

@@ -7,7 +7,7 @@ import java.util.Map;
  * Minimal JSON serializer for maps, lists, strings, numbers, booleans and null. Kept dependency-free so the
  * capture layer adds nothing to the classpath of the code under test.
  */
-final class Json {
+public final class Json {
 
     private Json() {
     }
@@ -16,6 +16,46 @@ final class Json {
         StringBuilder sb = new StringBuilder(512);
         write(sb, value);
         return sb.toString();
+    }
+
+    /** Pretty-printed, two-space indent, for small documents such as run.json. */
+    public static String pretty(Object value) {
+        StringBuilder sb = new StringBuilder(2048);
+        pretty(sb, value, "");
+        return sb.append('\n').toString();
+    }
+
+    private static void pretty(StringBuilder sb, Object value, String indent) {
+        String inner = indent + "  ";
+        if (value instanceof Map && !((Map<?, ?>) value).isEmpty()) {
+            sb.append("{\n");
+            boolean first = true;
+            for (Map.Entry<?, ?> entry : ((Map<?, ?>) value).entrySet()) {
+                if (!first) {
+                    sb.append(",\n");
+                }
+                first = false;
+                sb.append(inner);
+                string(sb, String.valueOf(entry.getKey()));
+                sb.append(": ");
+                pretty(sb, entry.getValue(), inner);
+            }
+            sb.append('\n').append(indent).append('}');
+        } else if (value instanceof Collection && !((Collection<?>) value).isEmpty()) {
+            sb.append("[\n");
+            boolean first = true;
+            for (Object item : (Collection<?>) value) {
+                if (!first) {
+                    sb.append(",\n");
+                }
+                first = false;
+                sb.append(inner);
+                pretty(sb, item, inner);
+            }
+            sb.append('\n').append(indent).append(']');
+        } else {
+            write(sb, value);
+        }
     }
 
     private static void write(StringBuilder sb, Object value) {

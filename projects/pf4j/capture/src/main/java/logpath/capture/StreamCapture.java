@@ -18,13 +18,13 @@ public final class StreamCapture extends OutputStream {
     private static StreamCapture out;
     private static StreamCapture err;
 
-    private final String sourceType;
+    private final String recordType;
     private final PrintStream echo;
     private final Map<Thread, ByteArrayOutputStream> buffers = new ConcurrentHashMap<>();
     private final ThreadLocal<Boolean> emitting = ThreadLocal.withInitial(() -> false);
 
-    private StreamCapture(String sourceType, PrintStream echo) {
-        this.sourceType = sourceType;
+    private StreamCapture(String recordType, PrintStream echo) {
+        this.recordType = recordType;
         this.echo = echo;
     }
 
@@ -120,8 +120,8 @@ public final class StreamCapture extends OutputStream {
         emitting.set(true);
         try {
             LogSink.Entry entry = new LogSink.Entry();
-            entry.origin = caller == null ? CodeOrigin.JVM : caller.origin();
-            entry.sourceType = sourceType;
+            entry.origin = caller == null ? CodeOrigin.unresolved() : caller.origin;
+            entry.recordType = recordType;
             entry.message = line;
             entry.caller = caller;
             LogSink.get().emit(entry);

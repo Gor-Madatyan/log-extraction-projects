@@ -3,7 +3,8 @@
 
 Usage: compare_runs.py <run dir> <run dir> [<run dir> ...]
 
-Each run dir holds app-logs.jsonl and harness-logs.jsonl. Records are aligned by seq. The report covers:
+Each run dir holds app-logs.jsonl and harness-logs.jsonl in LogPath standard 1.0.0 format (one process per pf4j
+run, so seq is a total order). Records are aligned by seq; tests are matched by session.key. The report covers:
 
 1. structure: same tests in the same order, and the same log statements (statement_id, level, phase) at
    every position;
@@ -22,10 +23,13 @@ TEMP_DIR = re.compile(r"/tmp/[A-Za-z0-9_.-]*?\d{6,}")
 UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 IDENTITY_HASH = re.compile(r"@[0-9a-f]{4,8}\b")
 
-# fields that are meant to differ per run
-PER_RUN_FIELDS = {"record_id", "run_id", "timestamp"}
-CONTENT_FIELDS = ["stream", "origin", "source_type", "level", "logger", "message", "template", "params",
-                  "statement_id", "caller", "thread", "exception", "mdc"]
+# fields that are meant to differ per run (random ids, wall-clock time)
+PER_RUN_FIELDS = {"record_id", "run_id", "process", "timestamp", "session (ids)"}
+CONTENT_FIELDS = ["stream", "record_type", "origin", "level", "logger", "message", "message_template",
+                  "message_arguments", "statement_id", "caller", "thread", "exception", "context",
+                  "session (key, scope, phase, attribution)", "test"]
+SESSION_STABLE = ("key", "scope", "phase", "attribution")
+SESSION_IDS = ("id", "parent_id", "class_session_id")
 
 
 def normalise(text):
@@ -37,21 +41,33 @@ def load(run_dir):
     for name in ("app-logs.jsonl", "harness-logs.jsonl"):
         with open(pathlib.Path(run_dir) / name, encoding="utf-8") as f:
             records += [json.loads(line) for line in f if line.strip()]
-    return sorted(records, key=lambda r: r["seq"])
+    return sorted(records, key=lambda r: (r["process"]["started_at"], r["seq"]))
 
 
 def test_name(record):
     t = record["test"]
     if not t:
-        return "<run>"
+        return "<process>"
     return t["class"].rsplit(".", 1)[-1] + ("#" + t["method"] if t["method"] else "")
 
 
 def structure_key(r):
-    t = r["test"] or {}
-    return (r["stream"], r["origin"], r["source_type"], r["level"], r["statement_id"],
-            t.get("unique_id"), t.get("class_unique_id"), t.get("phase"),
+    s = r["session"]
+    return (r["stream"], r["origin"]["category"], r["record_type"], r["level"], r["statement_id"],
+            s["key"], s["scope"], s["phase"],
             r["lifecycle"] and r["lifecycle"]["event"], r["lifecycle"] and r["lifecycle"]["status"])
+
+
+def field(r, name):
+    if name == "lifecycle.duration_ms":
+        return r["lifecycle"] and r["lifecycle"]["duration_ms"]
+    if name == "lifecycle (other)":
+        return r["lifecycle"] and {k: v for k, v in r["lifecycle"].items() if k != "duration_ms"}
+    if name.startswith("session (key"):
+        return {k: r["session"][k] for k in SESSION_STABLE}
+    if name == "session (ids)":
+        return {k: r["session"][k] for k in SESSION_IDS}
+    return r[name]
 
 
 def dumps(value):
@@ -72,22 +88,16 @@ def main(dirs):
     size = len(runs[0])
 
     print("\n== structure")
-    starts = [[r["test"]["unique_id"] for r in recs if r["lifecycle"] and r["lifecycle"]["event"] == "test_started"]
+    starts = [[r["session"]["key"] for r in recs if r["lifecycle"] and r["lifecycle"]["event"] == "test_started"]
               for recs in runs]
     print(f"same tests in same order:              {all(s == starts[0] for s in starts)}")
     same = [k for k in range(size) if len({structure_key(recs[k]) for recs in runs}) == 1]
     print(f"positions with same statement/context: {len(same)} / {size}")
 
     print("\n== fields that differ at the same position (records affected)")
-    for field in CONTENT_FIELDS + ["lifecycle.duration_ms", "lifecycle (other)"] + sorted(PER_RUN_FIELDS):
-        def value(r):
-            if field == "lifecycle.duration_ms":
-                return r["lifecycle"] and r["lifecycle"]["duration_ms"]
-            if field == "lifecycle (other)":
-                return r["lifecycle"] and {k: v for k, v in r["lifecycle"].items() if k != "duration_ms"}
-            return r[field]
-        diff = sum(1 for k in range(size) if len({dumps(value(recs[k])) for recs in runs}) > 1)
-        print(f"  {field:24} {diff}")
+    for name in CONTENT_FIELDS + ["lifecycle.duration_ms", "lifecycle (other)"] + sorted(PER_RUN_FIELDS):
+        diff = sum(1 for k in range(size) if len({dumps(field(recs[k], name)) for recs in runs}) > 1)
+        print(f"  {name:42} {diff}")
 
     varying = [k for k in range(size) if len({recs[k]["message"] for recs in runs}) > 1]
     after_norm = [k for k in varying if len({normalise(recs[k]["message"]) for recs in runs}) > 1]
@@ -114,7 +124,7 @@ def main(dirs):
     for i, recs in enumerate(runs):
         for r in recs:
             if r["stream"] == "app" and r["session"]["scope"] == "test":
-                sessions[r["test"]["unique_id"]][i].append(r["message"])
+                sessions[r["session"]["key"]][i].append(r["message"])
     raw = sum(1 for v in sessions.values() if len({dumps(x) for x in v}) == 1)
     norm = sum(1 for v in sessions.values() if len({dumps([normalise(m) for m in x]) for x in v}) == 1)
     print(f"\ntest sessions with app logs: {len(sessions)}")
