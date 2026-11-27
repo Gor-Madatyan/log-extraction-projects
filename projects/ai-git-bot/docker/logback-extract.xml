@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Logback configuration of the test JVM during log extraction.
+  Passed as -Dlogback.configurationFile (JVM start-up) and -Dlogging.config (so that Spring Boot re-applies this
+  file when a test application context starts).
+
+  It reproduces what ai-git-bot runs with by default - Spring Boot's own configuration (defaults.xml: patterns and
+  default logger levels; console appender) with root INFO and logging.level.org.remus.giteabot=DEBUG from
+  application.properties - and adds the JSONL appender that writes app-logs.jsonl / harness-logs.jsonl.
+
+  The console appender is kept on purpose: several tests (BotServiceTest, ConfigImportRunnerTest,
+  AiUsagePropertiesTest...) use OutputCaptureExtension and assert on what is logged to the console. The extractor
+  ignores console lines written by Logback, so nothing is recorded twice.
+
+  LOG_LEVEL changes the org.remus.giteabot level (run-tests.sh also passes it as a system property, which wins over
+  application.properties). LOGEXTRACT_ROOT_LEVEL changes the root level.
+-->
+<configuration scan="false">
+  <statusListener class="ch.qos.logback.core.status.NopStatusListener"/>
+
+  <contextListener class="ch.qos.logback.classic.jul.LevelChangePropagator">
+    <resetJUL>true</resetJUL>
+  </contextListener>
+
+  <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+  <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
+
+  <appender name="JSONL" class="logpath.logextract.JsonlAppender"/>
+
+  <!-- Application code (test classes share these packages; they are told apart by code location). -->
+  <logger name="org.remus.giteabot" level="${LOG_LEVEL:-DEBUG}"/>
+
+  <root level="${LOGEXTRACT_ROOT_LEVEL:-INFO}">
+    <appender-ref ref="CONSOLE"/>
+    <appender-ref ref="JSONL"/>
+  </root>
+</configuration>
