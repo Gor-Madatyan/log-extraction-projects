@@ -139,17 +139,23 @@ effects:
   Example: an async `DailyStatisticsFeeder` update logged before or after the next request's
   `Servicing mock response …`.
 - **Spill-over across session boundaries:** async listeners (`DailyStatisticsFeeder`,
-  `TestConformanceMetricConfigurer`: *Processing of ServiceChangeEvent done !*) sometimes finish
-  after their test ended. They are then counted in the next test or in the class-teardown session.
-  Grouping by class does not remove this (83.8 %), because the spill-over also crosses class
-  boundaries and timing-dependent counts remain inside a class.
-- **Timing-dependent counts:** tests poll with Awaitility (`waitForTestCompletion`, trace
-  retrieval) until a condition holds. Each poll is an HTTP call that logs, so `MessageService`
-  *Found {} request(s) for operation {}* and `TestController` *Getting TestResult with id {}*
-  appear a varying number of times depending on how fast the async work completed. For example,
-  `UploadArtifactControllerIT#shouldCreateServiceFromPostmanCorrectly` logs *Found {} request(s)* 3, 3, 2, 3, 3 times
-  across the 5 runs. `McpController` *SSE connection
-  timed out for session {}* appears in runs 3–5 only.
+  `TestConformanceMetricConfigurer`) sometimes finish after their test ended. Their remaining
+  records are then counted in the next test or in the class-teardown session. Example:
+  `UploadArtifactControllerIT#shouldCreateServiceFromPostmanCorrectly` imports a Postman
+  collection, which publishes a `ServiceChangeEvent`. `TestConformanceMetricConfigurer` handles it
+  on `task-1` and reads the stored messages of each of the 3 operations (`MessageService` *Found {}
+  request(s) for operation {}*, *Found {} response(s)…*, *Emitting {} request/response pair(s)…*),
+  then logs *Processing of ServiceChangeEvent done !*. The test does not wait for it. In run 1 all
+  3 operations are logged inside the test. In run 3 the test ends after the first one, and the
+  other 4 records land in the next test. Across the 5 runs the test logs *Found {} request(s)*
+  3, 3, 2, 3, 3 times. Grouping by class does not remove this (83.8 %), because the spill-over
+  also crosses class boundaries and timing-dependent counts remain inside a class.
+- **Timing-dependent counts:** tests poll with Awaitility until a condition holds. For example,
+  `TestControllerIT.waitForTestCompletion` calls `GET /api/tests/{id}` every 250 ms (after 500 ms,
+  for at most 6 s) until the contract test is finished. Each poll is an HTTP call that logs
+  `TestController` *Getting TestResult with id {}*, so the number of these records depends on how
+  fast the async work completed. `McpController` *SSE connection timed out for session {}*
+  appears in runs 3–5 only.
 
 Removing concurrent records raises app session stability from 83.4 % to 98.8 %. **Logs emitted on
 the test thread are close to deterministic.**
