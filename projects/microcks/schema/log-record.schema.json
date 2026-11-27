@@ -1,0 +1,270 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/microcks/microcks/log-extraction/schema/log-record.schema.json",
+  "title": "Microcks test-execution log record",
+  "description": "One line of app-logs.jsonl or harness-logs.jsonl. Every record carries the run, JVM, test-session and source-code context needed to group log entries into sessions and to correlate application logs with the test execution that produced them.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "record_type",
+    "stream",
+    "run_id",
+    "seq",
+    "timestamp",
+    "level",
+    "logger",
+    "message",
+    "thread",
+    "origin",
+    "jvm",
+    "session"
+  ],
+  "properties": {
+    "schema_version": {
+      "description": "Version of this schema. Bumped on any incompatible change.",
+      "const": "1.0"
+    },
+    "record_type": {
+      "description": "log = emitted through a logging framework (SLF4J, Logback, JUL, JCL...). stdout/stderr = one line written to System.out/System.err. lifecycle = a test-execution event synthesised by the harness listener (run, container and test start/finish).",
+      "enum": ["log", "stdout", "stderr", "lifecycle"]
+    },
+    "stream": {
+      "description": "Which output file the record belongs to. app = app-logs.jsonl, harness = harness-logs.jsonl. Derived from origin.category.",
+      "enum": ["app", "harness"]
+    },
+    "run_id": {
+      "description": "Unique id of one container execution (one test-gathering run). Shared by every record of every JVM fork of the run.",
+      "type": "string"
+    },
+    "run_label": {
+      "description": "Optional free-form label given to the run through the RUN_LABEL environment variable.",
+      "type": ["string", "null"]
+    },
+    "seq": {
+      "description": "Monotonic sequence number, unique per JVM fork (jvm.fork_id) and shared by both output files. Orders records emitted by the same fork exactly, even when timestamps collide. Forks run one after another, so (jvm.started_at, seq) gives a total order over the whole run.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "timestamp": {
+      "description": "Emission time, ISO-8601 UTC with microsecond precision.",
+      "type": "string",
+      "format": "date-time"
+    },
+    "elapsed_ms": {
+      "description": "Milliseconds elapsed since the JVM fork started capturing (jvm.started_at).",
+      "type": "number"
+    },
+    "level": {
+      "description": "Log level. stdout lines use INFO and stderr lines use WARN. Lifecycle records use INFO, WARN (skipped or aborted) or ERROR (failed).",
+      "enum": ["TRACE", "DEBUG", "INFO", "WARN", "ERROR"]
+    },
+    "logger": {
+      "description": "Logger name. STDOUT / STDERR for console lines, logextract.lifecycle for lifecycle records.",
+      "type": "string"
+    },
+    "message": {
+      "description": "Fully formatted message (placeholders substituted).",
+      "type": "string"
+    },
+    "message_template": {
+      "description": "Raw message pattern before argument substitution, e.g. 'Importing service {} from {}'. Useful as a log-template / event-type key. Null for stdout, stderr and lifecycle records.",
+      "type": ["string", "null"]
+    },
+    "arguments": {
+      "description": "String values of the message arguments, in placeholder order. Null when the statement has no arguments.",
+      "type": ["array", "null"],
+      "items": { "type": ["string", "null"] }
+    },
+    "throwable": {
+      "description": "Exception attached to the record, if any.",
+      "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/throwable" }]
+    },
+    "thread": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string" },
+        "id": { "type": ["integer", "null"] }
+      }
+    },
+    "source": {
+      "description": "Code location of the statement that produced the record (first stack frame outside the logging and console plumbing). Null for lifecycle records or when it cannot be resolved.",
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["class"],
+          "properties": {
+            "class": { "type": "string" },
+            "method": { "type": ["string", "null"] },
+            "file": { "type": ["string", "null"] },
+            "line": { "type": ["integer", "null"] }
+          }
+        }
+      ]
+    },
+    "origin": {
+      "description": "Where the emitting code lives. Decides the output stream.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["category"],
+      "properties": {
+        "category": {
+          "description": "application = Microcks production code (module target/classes or microcks-* jars) -> app. library = third-party jar on the module's runtime classpath -> app. jdk = JDK class (no code source) -> app. test_class = class compiled from src/test (target/test-classes) -> harness. test_library = jar only on the test classpath (JUnit, Spring Test, Mockito, Testcontainers, mongo-java-server, Surefire...) -> harness. harness = the log-extraction listener itself (lifecycle records) -> harness.",
+          "enum": ["application", "library", "jdk", "test_class", "test_library", "harness"]
+        },
+        "module": {
+          "description": "Maven module (artifactId) whose code emitted the record, when known (e.g. microcks-app, microcks-util).",
+          "type": ["string", "null"]
+        },
+        "artifact": {
+          "description": "Jar file name or classes directory holding the emitting class.",
+          "type": ["string", "null"]
+        },
+        "resolution": {
+          "description": "How the category was determined: code_source = from the code source of the class holding the log / print statement; jdk_caller = the statement is in a JDK class (JUL logger of the HTTP client, JVM warning...), so the first non-JDK caller on the stack was classified instead; logger_name = fallback on the logger name when no class could be resolved; harness = lifecycle record.",
+          "enum": ["code_source", "jdk_caller", "logger_name", "harness"]
+        }
+      }
+    },
+    "jvm": {
+      "description": "The JVM fork that produced the record. By default unit tests share one fork per Maven module and each *IT class runs in its own fork.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fork_id", "pid", "module"],
+      "properties": {
+        "fork_id": { "description": "Random id of the JVM fork.", "type": "string" },
+        "pid": { "type": "integer" },
+        "module": { "description": "Maven module under test in this fork (artifactId).", "type": "string" },
+        "started_at": { "type": "string", "format": "date-time" }
+      }
+    },
+    "session": {
+      "description": "Test-execution session the record belongs to. A session is the innermost JUnit node that was executing when the record was emitted: a test (method / parameterized invocation), a container (test class, nested class, test template), or the whole JVM fork when no test node was active.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "attribution"],
+      "properties": {
+        "id": {
+          "description": "Run-unique session id (random). Group records by this field to rebuild sessions; it is identical in app-logs.jsonl and harness-logs.jsonl for the same test execution.",
+          "type": "string"
+        },
+        "key": {
+          "description": "Stable, run-independent session key: the JUnit Platform unique id of the node (e.g. [engine:junit-jupiter]/[class:...FooTest]/[method:bar()]), or 'fork:<module>' at fork scope. Use it to align the same session across runs.",
+          "type": ["string", "null"]
+        },
+        "type": {
+          "description": "test = a test method / invocation; container = a class, nested class or test template; fork = outside of any JUnit node (JVM start-up, shutdown hooks...).",
+          "enum": ["test", "container", "fork"]
+        },
+        "parent_id": {
+          "description": "Session id of the enclosing container (class) session, null at fork scope.",
+          "type": ["string", "null"]
+        },
+        "class_session_id": {
+          "description": "Session id of the outermost test class container, for class-level grouping. Null at fork scope.",
+          "type": ["string", "null"]
+        },
+        "test_class": { "description": "Fully-qualified test class name.", "type": ["string", "null"] },
+        "test_method": { "description": "Test method name (null for container / fork sessions).", "type": ["string", "null"] },
+        "display_name": { "description": "JUnit display name of the session node.", "type": ["string", "null"] },
+        "phase": {
+          "description": "Lifecycle phase of the session node when the record was emitted. class_setup = container started, no child started yet (class loading, @BeforeAll, Spring context for PER_CLASS). before_each = test started, method not yet invoked (instance creation, Spring injection, @BeforeEach). test = test method body. after_each = method returned, test not finished (@AfterEach). class_teardown = at least one child finished (between tests and @AfterAll). fork = outside any JUnit node.",
+          "enum": ["class_setup", "before_each", "test", "after_each", "class_teardown", "fork"]
+        },
+        "attribution": {
+          "description": "How the record was tied to the session. test_thread = emitted on the thread executing the session node. concurrent = emitted on another thread while the session node was active (async executors, server threads, Testcontainers log consumers). Tests are executed sequentially, so the active node is unambiguous. none = fork scope.",
+          "enum": ["test_thread", "concurrent", "none"]
+        }
+      }
+    },
+    "trace": {
+      "description": "Distributed-tracing ids found in the MDC (OpenTelemetry / Micrometer), if any.",
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "trace_id": { "type": ["string", "null"] },
+            "span_id": { "type": ["string", "null"] }
+          }
+        }
+      ]
+    },
+    "mdc": {
+      "description": "Full Mapped Diagnostic Context map at emission time (null when empty).",
+      "type": ["object", "null"],
+      "additionalProperties": { "type": ["string", "null"] }
+    },
+    "key_values": {
+      "description": "SLF4J 2 fluent-API key/value pairs (null when none).",
+      "type": ["object", "null"],
+      "additionalProperties": { "type": ["string", "null"] }
+    },
+    "markers": {
+      "description": "SLF4J marker names (null when none).",
+      "type": ["array", "null"],
+      "items": { "type": "string" }
+    },
+    "lifecycle": {
+      "description": "Present only for record_type = lifecycle.",
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["event"],
+          "properties": {
+            "event": {
+              "enum": [
+                "fork_started",
+                "plan_started",
+                "container_started",
+                "container_finished",
+                "test_started",
+                "test_finished",
+                "skipped",
+                "reporting_entry",
+                "plan_finished"
+              ]
+            },
+            "status": {
+              "description": "Outcome of a finished / skipped node.",
+              "enum": ["SUCCESSFUL", "FAILED", "ABORTED", "SKIPPED", null]
+            },
+            "duration_ms": { "type": ["number", "null"] },
+            "reason": { "description": "Skip reason or reporting entry content.", "type": ["string", "null"] },
+            "tests_found": { "description": "plan_started only: number of tests discovered in the fork.", "type": ["integer", "null"] },
+            "counts": {
+              "description": "plan_finished only: outcome counters for the fork.",
+              "type": ["object", "null"],
+              "additionalProperties": { "type": "integer" }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "throwable": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["class"],
+      "properties": {
+        "class": { "type": "string" },
+        "message": { "type": ["string", "null"] },
+        "stack": {
+          "description": "Stack frames as 'class.method(File.java:line)', truncated to the configured depth.",
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "frames_omitted": { "type": "integer" },
+        "cause": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/throwable" }] }
+      }
+    }
+  }
+}

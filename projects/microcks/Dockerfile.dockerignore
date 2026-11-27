@@ -1,0 +1,10 @@
+# Build context is the repository root; only what the Dockerfile copies is needed.
+.git
+**/target
+**/node_modules
+**/.angular
+webapp/src/main/webapp
+log-extraction/output
+log-extraction/runs
+log-extraction/analysis
+*.png

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Logback configuration used by every test JVM during log extraction.
+  Passed through -Dlogback.configurationFile (JVM start-up) and -Dlogging.config (so that Spring Boot
+  re-applies this file, not logback-test.xml, when an application context starts).
+
+  Logger levels mirror the production webapp/src/main/resources/logback.xml, except Microcks code which
+  is raised to DEBUG by default to capture every application log statement. All levels can be overridden
+  with environment variables.
+-->
+<configuration scan="false">
+  <statusListener class="ch.qos.logback.core.status.NopStatusListener"/>
+
+  <contextListener class="ch.qos.logback.classic.jul.LevelChangePropagator">
+    <resetJUL>true</resetJUL>
+  </contextListener>
+
+  <appender name="JSONL" class="io.github.microcks.logextract.JsonlAppender"/>
+
+  <!-- Application (and test classes, which live in the same packages). -->
+  <logger name="io.github.microcks" level="${LOGEXTRACT_APP_LEVEL:-DEBUG}"/>
+
+  <!-- Test tooling. -->
+  <logger name="org.testcontainers" level="${LOGEXTRACT_HARNESS_LEVEL:-INFO}"/>
+  <logger name="tc" level="${LOGEXTRACT_HARNESS_LEVEL:-INFO}"/>
+  <logger name="com.github.dockerjava" level="WARN"/>
+  <logger name="org.springframework.test" level="${LOGEXTRACT_HARNESS_LEVEL:-INFO}"/>
+  <logger name="org.springframework.boot.test" level="${LOGEXTRACT_HARNESS_LEVEL:-INFO}"/>
+
+  <!-- Third-party levels copied from the production logback.xml. -->
+  <logger name="org.mongodb" level="INFO"/>
+  <logger name="org.springframework.data.mongodb" level="INFO"/>
+  <logger name="org.reflections" level="WARN"/>
+  <logger name="sun.net.www.protocol.http" level="INFO"/>
+  <logger name="jdk.event.security" level="WARN"/>
+  <logger name="javax.activation" level="WARN"/>
+  <logger name="javax.mail" level="WARN"/>
+  <logger name="javax.xml.bind" level="WARN"/>
+  <logger name="ch.qos.logback" level="WARN"/>
+  <logger name="com.sun.xml.internal.bind" level="WARN"/>
+  <logger name="org.apache" level="WARN"/>
+  <logger name="org.apache.catalina.startup.DigesterFactory" level="OFF"/>
+  <logger name="org.bson" level="WARN"/>
+  <logger name="org.springframework" level="WARN"/>
+  <logger name="org.thymeleaf" level="WARN"/>
+  <logger name="org.xnio" level="WARN"/>
+  <logger name="sun.rmi.transport" level="WARN"/>
+
+  <root level="${LOGEXTRACT_ROOT_LEVEL:-INFO}">
+    <appender-ref ref="JSONL"/>
+  </root>
+</configuration>
