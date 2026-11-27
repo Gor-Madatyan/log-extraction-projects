@@ -36,6 +36,7 @@ import java.util.Map;
 public class JsonlAppender extends AppenderBase<ILoggingEvent> {
 
    @Override
+   @SuppressWarnings("unchecked")
    protected void append(ILoggingEvent event) {
       Recorder rec = Recorder.get();
       if (rec == null) {
@@ -51,45 +52,47 @@ public class JsonlAppender extends AppenderBase<ILoggingEvent> {
             ((Map<String, Object>) r.get("thread")).put("name", event.getThreadName());
             ((Map<String, Object>) r.get("thread")).put("id", null);
          }
-         r.put("message_template", event.getMessage());
-         Object[] args = event.getArgumentArray();
-         if (args != null && args.length > 0) {
-            List<String> a = new ArrayList<>(args.length);
-            for (Object o : args) {
-               a.add(safeToString(o));
+         String template = event.getMessage();
+         r.put("message_template", template);
+         if (template != null) {
+            Object[] args = event.getArgumentArray();
+            List<String> a = new ArrayList<>(args != null ? args.length : 0);
+            if (args != null) {
+               for (Object o : args) {
+                  a.add(safeToString(o));
+               }
             }
-            r.put("arguments", a);
+            r.put("message_arguments", a);
          }
-         r.put("throwable", throwable(event.getThrowableProxy(), rec.maxStackDepth, 0));
-         r.put("source", Recorder.source(caller.frame()));
+         r.put("exception", StackTraces.toMap(view(event.getThrowableProxy()), rec.maxStackDepth));
 
          Map<String, String> mdc = event.getMDCPropertyMap();
+         Map<String, Object> ext = (Map<String, Object>) r.get("ext");
          if (mdc != null && !mdc.isEmpty()) {
-            r.put("mdc", new LinkedHashMap<>(mdc));
+            r.put("context", new LinkedHashMap<String, Object>(mdc));
             String traceId = first(mdc, "traceId", "trace_id");
             String spanId = first(mdc, "spanId", "span_id");
             if (traceId != null || spanId != null) {
                Map<String, Object> t = new LinkedHashMap<>();
                t.put("trace_id", traceId);
                t.put("span_id", spanId);
-               r.put("trace", t);
+               ext.put("trace", t);
             }
          }
+         r.put("caller", Recorder.caller(caller.frame()));
          List<KeyValuePair> kvs = event.getKeyValuePairs();
          if (kvs != null && !kvs.isEmpty()) {
-            Map<String, Object> m = new LinkedHashMap<>();
+            Map<String, Object> m = (Map<String, Object>) ext.get("key_values");
             for (KeyValuePair kv : kvs) {
                m.put(kv.key, safeToString(kv.value));
             }
-            r.put("key_values", m);
          }
          List<Marker> markers = event.getMarkerList();
          if (markers != null && !markers.isEmpty()) {
-            List<String> names = new ArrayList<>();
+            List<String> names = (List<String>) ext.get("markers");
             for (Marker mk : markers) {
                names.add(mk.getName());
             }
-            r.put("markers", names);
          }
          rec.write(r);
       } catch (RuntimeException e) {
@@ -113,23 +116,66 @@ public class JsonlAppender extends AppenderBase<ILoggingEvent> {
       }
    }
 
-   static Map<String, Object> throwable(IThrowableProxy tp, int maxDepth, int depth) {
-      if (tp == null || depth > 8) {
+   /** Adapts a Logback throwable proxy (common frames already computed by Logback) to the stack-trace renderer. */
+   static StackTraces.View view(IThrowableProxy tp) {
+      if (tp == null) {
          return null;
       }
-      Map<String, Object> m = new LinkedHashMap<>();
-      m.put("class", tp.getClassName());
-      m.put("message", tp.getMessage());
-      StackTraceElementProxy[] st = tp.getStackTraceElementProxyArray();
-      int total = st != null ? st.length : 0;
-      int n = Math.min(total, maxDepth);
-      List<String> frames = new ArrayList<>(n);
-      for (int i = 0; i < n; i++) {
-         frames.add(st[i].getStackTraceElement().toString());
-      }
-      m.put("stack", frames);
-      m.put("frames_omitted", total - n);
-      m.put("cause", throwable(tp.getCause(), maxDepth, depth + 1));
-      return m;
+      return new StackTraces.View() {
+         @Override
+         public String header() {
+            return tp.getMessage() != null ? tp.getClassName() + ": " + tp.getMessage() : tp.getClassName();
+         }
+
+         @Override
+         public String className() {
+            return tp.getClassName();
+         }
+
+         @Override
+         public String message() {
+            return tp.getMessage();
+         }
+
+         @Override
+         public StackTraceElement[] frames() {
+            StackTraceElementProxy[] st = tp.getStackTraceElementProxyArray();
+            if (st == null) {
+               return new StackTraceElement[0];
+            }
+            StackTraceElement[] out = new StackTraceElement[st.length];
+            for (int i = 0; i < st.length; i++) {
+               out[i] = st[i].getStackTraceElement();
+            }
+            return out;
+         }
+
+         @Override
+         public int commonFrames() {
+            return tp.getCommonFrames();
+         }
+
+         @Override
+         public StackTraces.View cause() {
+            return view(tp.getCause());
+         }
+
+         @Override
+         public List<StackTraces.View> suppressed() {
+            List<StackTraces.View> out = new ArrayList<>();
+            IThrowableProxy[] sup = tp.getSuppressed();
+            if (sup != null) {
+               for (IThrowableProxy s : sup) {
+                  out.add(view(s));
+               }
+            }
+            return out;
+         }
+
+         @Override
+         public Object identity() {
+            return tp;
+         }
+      };
    }
 }

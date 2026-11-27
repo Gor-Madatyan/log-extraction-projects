@@ -1,40 +1,42 @@
 #!/usr/bin/env python3
 """
-Validate JSONL log files against schema/log-record.schema.json and check stream routing.
+Validate an output directory against the LogPath log-record standard 1.0.0 and the microcks extension.
 
-Usage: python3 validate.py FILE.jsonl [FILE.jsonl ...]      (requires: pip install jsonschema)
+Usage: python3 validate.py OUTPUT_DIR [--max-examples N]          (requires: pip install jsonschema)
+
+Runs the standard's validator (log-record-standard/tools/validate.py) with
+--extension log-extraction/schema/log-record.schema.json. It checks every record against the schemas, run.json against
+the manifest schema, and every invariant of the standard (routing, seq, sessions, lifecycle bracketing, phase_started
+events, statement_id, run.json counts). The standard is looked up in $LOGPATH_STANDARD, then next to this repository
+(../log-record-standard).
 """
-import json
 import os
+import pathlib
+import subprocess
 import sys
 
-import jsonschema
-
-SCHEMA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "schema", "log-record.schema.json")
-APP_CATEGORIES = {"application", "library", "jdk"}
+HERE = pathlib.Path(__file__).resolve().parent
+EXTENSION = HERE.parent / "schema" / "log-record.schema.json"
 
 
-def main(paths):
-    with open(SCHEMA) as f:
-        validator = jsonschema.Draft202012Validator(json.load(f))
-    bad = 0
-    for path in paths:
-        expected = "app" if os.path.basename(path).startswith("app") else "harness"
-        n = 0
-        with open(path) as f:
-            for i, line in enumerate(f, 1):
-                n += 1
-                rec = json.loads(line)
-                errors = list(validator.iter_errors(rec))
-                stream_ok = rec.get("stream") == expected and \
-                    ((rec["origin"]["category"] in APP_CATEGORIES) == (expected == "app"))
-                if errors or not stream_ok:
-                    bad += 1
-                    if bad <= 10:
-                        print("%s:%d %s" % (path, i, errors[0].message if errors else "wrong stream/category"))
-        print("%s: %d records checked" % (path, n))
-    print("invalid records: %d" % bad)
-    return 1 if bad else 0
+def find_standard():
+    candidates = [os.environ.get("LOGPATH_STANDARD")] + [str(p / "log-record-standard") for p in HERE.parents]
+    for c in candidates:
+        if c and (pathlib.Path(c) / "tools" / "validate.py").is_file():
+            return pathlib.Path(c)
+    return None
+
+
+def main(argv):
+    if not argv or argv[0].startswith("-"):
+        print(__doc__)
+        return 2
+    std = find_standard()
+    if std is None:
+        print("log-record-standard not found: set LOGPATH_STANDARD to its directory")
+        return 2
+    cmd = [sys.executable, str(std / "tools" / "validate.py"), argv[0], "--extension", str(EXTENSION)] + argv[1:]
+    return subprocess.call(cmd)
 
 
 if __name__ == "__main__":

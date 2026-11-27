@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1
 #
-# Microcks test-log extraction image.
+# Microcks test-log extraction image (LogPath log-record standard 1.0.0, extension microcks/1.0.0).
 # Build from the repository root:
-#   docker build -f log-extraction/Dockerfile -t microcks-test-logs .
+#   docker build -f log-extraction/Dockerfile -t microcks-test-logs --build-arg GIT_COMMIT=$(git rev-parse HEAD) .
 #
 ARG MAVEN_IMAGE=maven:3.9.11-eclipse-temurin-25
 
@@ -56,11 +56,16 @@ RUN chmod +x /opt/logextract/run-tests.sh
 # Warm-up run (online) so that Surefire's JUnit Platform provider and every plugin are in the local
 # repository (containers then run Maven offline), and so that protoc-jar's binary cache
 # (/tmp/protocjar.webcache, used by ProtobufImporter) is baked into the image.
+# Exit code 0 or 1 (tests ran, logs complete) is accepted; 2 / 3 fail the build.
 RUN MAVEN_OFFLINE=false DOCKER_MODE=none OUTPUT_DIR=/tmp/warmup TEST_SCOPE=unit \
     TEST_CLASSES=SanitizerTest,TemplateEngineTest,RandomIntELFunctionTest,URIBuilderTest,ProtobufImporterTest \
-    /opt/logextract/run-tests.sh \
- && test -s /tmp/warmup/harness-logs.jsonl \
+    /opt/logextract/run-tests.sh; rc=$?; [ "$rc" -le 1 ] \
+ && test -s /tmp/warmup/harness-logs.jsonl && test -s /tmp/warmup/run.json \
  && rm -rf /tmp/warmup
+
+# Commit of the system under test, recorded in run.json (git_commit). .git is not in the build context.
+ARG GIT_COMMIT=
+ENV GIT_COMMIT=${GIT_COMMIT}
 
 VOLUME ["/output", "/var/lib/docker"]
 ENTRYPOINT ["/opt/logextract/run-tests.sh"]

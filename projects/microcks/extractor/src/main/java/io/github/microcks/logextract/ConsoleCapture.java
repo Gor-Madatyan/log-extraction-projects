@@ -103,13 +103,13 @@ final class ConsoleCapture extends OutputStream {
          if (caller.fromLoggingFramework()) {
             return;
          }
-         String logger = stderr ? "STDERR" : "STDOUT";
-         Origin origin = caller.frame() != null ? rec.originOf(caller, logger)
+         // A console line has no level and no logger (LogPath standard 4.3). A line printed entirely from JDK code
+         // (uncaught exception handler, JVM agent warning) is "platform" and goes to harness-logs.jsonl.
+         Origin origin = caller.frame() != null ? rec.originOf(caller, null)
                : new Origin(OriginClassifier.JDK, null, null, "code_source");
-         // A line printed entirely from JDK code (e.g. uncaught exception handler) stays "jdk".
-         Map<String, Object> r = rec.newRecord(stderr ? "stderr" : "stdout", Instant.now(), stderr ? "WARN" : "INFO",
-               logger, line, Thread.currentThread(), origin);
-         r.put("source", Recorder.source(caller.frame()));
+         Map<String, Object> r = rec.newRecord(stderr ? "stderr" : "stdout", Instant.now(), null, null, line,
+               Thread.currentThread(), origin);
+         r.put("caller", Recorder.caller(caller.frame()));
          rec.write(r);
       } catch (RuntimeException ignored) {
          // Never break the console.

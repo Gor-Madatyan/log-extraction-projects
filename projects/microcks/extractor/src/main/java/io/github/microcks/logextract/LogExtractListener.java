@@ -26,7 +26,6 @@ import org.junit.platform.launcher.TestPlan;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.TreeMap;
 
 /**
  * JUnit Platform listener (auto-registered through ServiceLoader) that maintains the current test session and writes
@@ -34,7 +33,10 @@ import java.util.TreeMap;
  */
 public class LogExtractListener implements TestExecutionListener {
 
-   private final Map<String, Integer> counts = new TreeMap<>();
+   private final Map<String, Integer> counts = new LinkedHashMap<>();
+   private long testsFound;
+   private long containersFound;
+   private long planStartNanos;
 
    @Override
    public void testPlanExecutionStarted(TestPlan testPlan) {
@@ -45,24 +47,38 @@ public class LogExtractListener implements TestExecutionListener {
       installJulBridge();
       counts.clear();
       SessionTracker.reset();
-      long tests = testPlan.countTestIdentifiers(TestIdentifier::isTest);
-      Map<String, Object> extra = new LinkedHashMap<>();
-      extra.put("tests_found", tests);
-      rec.emitLifecycle("plan_started", "Test plan started (" + tests + " tests)", "INFO", null, null, null, null, null,
-            extra);
+      planStartNanos = System.nanoTime();
+      testsFound = testPlan.countTestIdentifiers(TestIdentifier::isTest);
+      containersFound = testPlan.countTestIdentifiers(id -> id.isContainer() && id.getParentId().isPresent());
+      Map<String, Object> details = new LinkedHashMap<>();
+      details.put("tests_found", testsFound);
+      rec.emitLifecycle("plan_started", "Test plan started (" + testsFound + " tests)", "INFO", null, null, null, null,
+            null, details);
+   }
+
+   @Override
+   public void dynamicTestRegistered(TestIdentifier id) {
+      if (id.isTest()) {
+         testsFound++;
+      } else if (id.isContainer()) {
+         containersFound++;
+      }
    }
 
    @Override
    public void executionStarted(TestIdentifier id) {
       Recorder rec = Recorder.get();
       if (rec == null || id.getParentId().isEmpty()) {
-         return; // engine root: stays at fork scope
+         return; // engine root: stays at process scope
       }
-      SessionTracker.Node node = SessionTracker.start(id.getUniqueId(), id.getParentId().orElse(null), type(id),
-            testClass(id), testMethod(id), id.getDisplayName(), isClass(id));
+      SessionTracker.Node node = SessionTracker.start(id.getUniqueId(), id.getParentId().orElse(null), scope(id),
+            testClass(id), testMethod(id), id.getDisplayName());
       rec.emitLifecycle(id.isTest() ? "test_started" : "container_started",
-            (id.isTest() ? "Test started: " : "Container started: ") + label(node), "INFO", node, null, null, null,
+            (id.isTest() ? "Test started: " : "Container started: ") + node.label(), "INFO", node, null, null, null,
             null, null);
+      if (node.startsInBody()) {
+         rec.emitPhaseStarted(node); // dynamic test: no PhaseExtension callbacks, the whole execution is the body
+      }
    }
 
    @Override
@@ -71,10 +87,10 @@ public class LogExtractListener implements TestExecutionListener {
       if (rec == null) {
          return;
       }
-      SessionTracker.Node node = SessionTracker.skipped(id.getUniqueId(), id.getParentId().orElse(null), type(id),
-            testClass(id), testMethod(id), id.getDisplayName(), isClass(id));
+      SessionTracker.Node node = SessionTracker.skipped(id.getUniqueId(), id.getParentId().orElse(null), scope(id),
+            testClass(id), testMethod(id), id.getDisplayName());
       count((id.isTest() ? "tests_" : "containers_") + "skipped");
-      rec.emitLifecycle("skipped", "Skipped: " + label(node) + (reason != null ? " - " + reason : ""), "WARN", node,
+      rec.emitLifecycle("skipped", "Skipped: " + node.label() + (reason != null ? " - " + reason : ""), "WARN", node,
             "SKIPPED", null, reason, null, null);
    }
 
@@ -96,9 +112,13 @@ public class LogExtractListener implements TestExecutionListener {
          case ABORTED -> "WARN";
          case FAILED -> "ERROR";
       };
+      Throwable failure = result.getThrowable().orElse(null);
+      String reason = result.getStatus() == TestExecutionResult.Status.ABORTED && failure != null
+            ? failure.getMessage()
+            : null;
       rec.emitLifecycle(id.isTest() ? "test_finished" : "container_finished",
-            (id.isTest() ? "Test finished: " : "Container finished: ") + label(node) + " -> " + status, level, node,
-            status, durationMs, null, result.getThrowable().orElse(null), null);
+            (id.isTest() ? "Test finished: " : "Container finished: ") + node.label() + " -> " + status, level, node,
+            status, durationMs, reason, failure, null);
       SessionTracker.finish(id.getUniqueId());
    }
 
@@ -109,8 +129,9 @@ public class LogExtractListener implements TestExecutionListener {
          return;
       }
       SessionTracker.Node node = SessionTracker.get(id.getUniqueId());
+      Map<String, Object> details = new LinkedHashMap<>(entry.getKeyValuePairs());
       rec.emitLifecycle("reporting_entry", "Report entry: " + entry.getKeyValuePairs(), "INFO", node, null, null,
-            entry.getKeyValuePairs().toString(), null, null);
+            null, null, details);
    }
 
    @Override
@@ -119,10 +140,19 @@ public class LogExtractListener implements TestExecutionListener {
       if (rec == null) {
          return;
       }
-      Map<String, Object> extra = new LinkedHashMap<>();
-      extra.put("counts", new TreeMap<>(counts));
+      Map<String, Object> details = new LinkedHashMap<>();
+      details.put("tests_found", testsFound);
+      details.put("tests_successful", counts.getOrDefault("tests_successful", 0));
+      details.put("tests_failed", counts.getOrDefault("tests_failed", 0));
+      details.put("tests_aborted", counts.getOrDefault("tests_aborted", 0));
+      details.put("tests_skipped", counts.getOrDefault("tests_skipped", 0));
+      details.put("containers_found", containersFound);
+      details.put("containers_failed", counts.getOrDefault("containers_failed", 0));
+      boolean failed = counts.getOrDefault("tests_failed", 0) + counts.getOrDefault("containers_failed", 0) > 0;
+      double durationMs = Math.round((System.nanoTime() - planStartNanos) / 1000.0) / 1000.0;
       SessionTracker.reset();
-      rec.emitLifecycle("plan_finished", "Test plan finished " + counts, "INFO", null, null, null, null, null, extra);
+      rec.emitLifecycle("plan_finished", "Test plan finished " + details, failed ? "ERROR" : "INFO", null,
+            failed ? "FAILED" : "SUCCESSFUL", durationMs, null, null, details);
    }
 
    // ------------------------------------------------------------------ helpers
@@ -131,12 +161,8 @@ public class LogExtractListener implements TestExecutionListener {
       counts.merge(key, 1, Integer::sum);
    }
 
-   private static String type(TestIdentifier id) {
-      return id.isTest() ? SessionTracker.TYPE_TEST : SessionTracker.TYPE_CONTAINER;
-   }
-
-   private static boolean isClass(TestIdentifier id) {
-      return id.isContainer() && id.getSource().map(s -> s instanceof ClassSource).orElse(false);
+   private static String scope(TestIdentifier id) {
+      return id.isTest() ? SessionTracker.SCOPE_TEST : SessionTracker.SCOPE_CONTAINER;
    }
 
    private static String testClass(TestIdentifier id) {
@@ -156,14 +182,6 @@ public class LogExtractListener implements TestExecutionListener {
          return ms.getMethodName();
       }
       return null;
-   }
-
-   private static String label(SessionTracker.Node node) {
-      String cls = node.testClass != null ? node.testClass : "?";
-      if (node.testMethod != null) {
-         return cls + "#" + node.testMethod + " [" + node.displayName + "]";
-      }
-      return cls + " [" + node.displayName + "]";
    }
 
    /** Route java.util.logging to SLF4J as Spring Boot would (gRPC and some JDK internals use JUL). */

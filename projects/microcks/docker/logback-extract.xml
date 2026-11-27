@@ -6,7 +6,7 @@
 
   Logger levels mirror the production webapp/src/main/resources/logback.xml, except Microcks code which
   is raised to DEBUG by default to capture every application log statement. All levels can be overridden
-  with environment variables.
+  with environment variables: LOG_LEVEL (LogPath standard), LOGEXTRACT_HARNESS_LEVEL, LOGEXTRACT_ROOT_LEVEL.
 -->
 <configuration scan="false">
   <statusListener class="ch.qos.logback.core.status.NopStatusListener"/>
@@ -18,7 +18,7 @@
   <appender name="JSONL" class="io.github.microcks.logextract.JsonlAppender"/>
 
   <!-- Application (and test classes, which live in the same packages). -->
-  <logger name="io.github.microcks" level="${LOGEXTRACT_APP_LEVEL:-DEBUG}"/>
+  <logger name="io.github.microcks" level="${LOG_LEVEL:-DEBUG}"/>
 
   <!-- Test tooling. -->
   <logger name="org.testcontainers" level="${LOGEXTRACT_HARNESS_LEVEL:-INFO}"/>

@@ -3,7 +3,9 @@
 #
 # Usage: log-extraction/scripts/run-repeated.sh [RUNS] [OUT_DIR] [-- extra "docker run" args]
 #   RUNS     number of runs (default 5)
-#   OUT_DIR  parent directory for run-1 .. run-N (default log-extraction/runs)
+#   OUT_DIR  parent directory for run-1 .. run-N (default log-extraction/runs). Each run directory holds the
+#            standard output (app-logs.jsonl, harness-logs.jsonl, run.json, raw/); the docker output of run N is
+#            also kept in raw/console.log by the container itself.
 # Environment:
 #   IMAGE         image to run (default microcks-test-logs)
 #   CACHE_VOLUME  Docker-in-Docker image cache volume (default microcks-test-logs-docker)
@@ -30,8 +32,8 @@ run_one() {
     -v "$CACHE_VOLUME:/var/lib/docker" \
     -v "$dir:/output" \
     -e RUN_LABEL="$name" \
-    "$@" "$IMAGE" > "$dir/console.log" 2>&1 || echo "  (container exit code $?)"
-  grep -E '"(app|harness)_log_records"|"(successful|failed)"' "$dir/run-info.json" | tr -d ' \n' || true; echo
+    "$@" "$IMAGE" > /dev/null 2>&1 || echo "  (container exit code $?: 1 = test failures, 2 = bad selection, 3 = harness error)"
+  grep -E '"(app_records|harness_records|tests_successful|tests_failed|complete)"' "$dir/run.json" | tr -d ' \n' || true; echo
 }
 
 if [ "${WARMUP:-false}" = "true" ]; then

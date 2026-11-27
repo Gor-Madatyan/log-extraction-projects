@@ -19,30 +19,36 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Keeps track of the JUnit node (test or container) currently executing in this JVM. Surefire / JUnit Jupiter execute
  * nodes sequentially (no parallel execution is configured in Microcks), so the innermost active node is the session
- * every log record belongs to, whatever thread emits it.
+ * every log record belongs to, whatever thread emits it (LogPath standard, section 6).
  */
 final class SessionTracker {
 
-   static final String TYPE_TEST = "test";
-   static final String TYPE_CONTAINER = "container";
+   static final String SCOPE_PROCESS = "process";
+   static final String SCOPE_TEST = "test";
+   static final String SCOPE_CONTAINER = "container";
 
-   static final String PHASE_CLASS_SETUP = "class_setup";
+   static final String PHASE_BEFORE_ALL = "before_all";
    static final String PHASE_BEFORE_EACH = "before_each";
-   static final String PHASE_TEST = "test";
+   static final String PHASE_TEST_BODY = "test_body";
    static final String PHASE_AFTER_EACH = "after_each";
-   static final String PHASE_CLASS_TEARDOWN = "class_teardown";
+   static final String PHASE_AFTER_ALL = "after_all";
 
-   /** One JUnit node being executed. */
+   private static final Pattern ENGINE = Pattern.compile("^\\[engine:([^\\]]+)\\]");
+
+   /** One JUnit node being executed (or skipped). */
    static final class Node {
       final String uniqueId;
       final String sessionId = UUID.randomUUID().toString();
-      final String type;
+      final String scope;
       final Node parent;
-      final String classSessionId;
+      /** Outermost container of the node (itself for a top-level container). */
+      final Node top;
       final String testClass;
       final String testMethod;
       final String displayName;
@@ -50,39 +56,61 @@ final class SessionTracker {
       final long startNanos = System.nanoTime();
       volatile String phase;
 
-      Node(String uniqueId, String type, Node parent, String testClass, String testMethod, String displayName,
-            boolean classContainer, Thread thread) {
+      Node(String uniqueId, String scope, Node parent, String testClass, String testMethod, String displayName,
+            Thread thread, boolean skipped) {
          this.uniqueId = uniqueId;
-         this.type = type;
+         this.scope = scope;
          this.parent = parent;
+         this.top = parent != null ? parent.top : this;
          this.testClass = testClass;
-         this.testMethod = testMethod;
+         // Dynamic tests have no method source: name the @TestFactory method of the enclosing container.
+         this.testMethod = testMethod != null ? testMethod
+               : SCOPE_TEST.equals(scope) && parent != null && parent.testMethod != null ? parent.testMethod
+               : SCOPE_TEST.equals(scope) ? displayName : null;
          this.displayName = displayName;
          this.thread = thread;
-         if (parent != null && parent.classSessionId != null) {
-            this.classSessionId = parent.classSessionId;
+         if (SCOPE_CONTAINER.equals(scope)) {
+            this.phase = PHASE_BEFORE_ALL;
          } else {
-            this.classSessionId = classContainer ? sessionId : null;
-         }
-         if (TYPE_CONTAINER.equals(type)) {
-            this.phase = PHASE_CLASS_SETUP;
-         } else {
-            this.phase = uniqueId.contains("[dynamic-test:") ? PHASE_TEST : PHASE_BEFORE_EACH;
+            // Dynamic tests get no before/after-test-execution callbacks: their whole execution is the body.
+            this.phase = !skipped && uniqueId.contains("[dynamic-test:") ? PHASE_TEST_BODY : PHASE_BEFORE_EACH;
          }
       }
 
-      Map<String, Object> toSession(String attribution) {
+      /** True when the node starts directly in test_body, so test_started must be followed by phase_started. */
+      boolean startsInBody() {
+         return PHASE_TEST_BODY.equals(phase);
+      }
+
+      /** Readable name for lifecycle messages. */
+      String label() {
+         String cls = testClass != null ? testClass : "?";
+         if (testMethod != null) {
+            return cls + "#" + testMethod + " [" + displayName + "]";
+         }
+         return cls + " [" + displayName + "]";
+      }
+
+      Map<String, Object> toSession(String attribution, String processId) {
          Map<String, Object> m = new LinkedHashMap<>();
          m.put("id", sessionId);
          m.put("key", uniqueId);
-         m.put("type", type);
-         m.put("parent_id", parent != null ? parent.sessionId : null);
-         m.put("class_session_id", classSessionId);
-         m.put("test_class", testClass);
-         m.put("test_method", testMethod);
-         m.put("display_name", displayName);
+         m.put("scope", scope);
+         m.put("parent_id", parent != null ? parent.sessionId : processId);
+         m.put("class_session_id", top.sessionId);
          m.put("phase", phase);
          m.put("attribution", attribution);
+         return m;
+      }
+
+      Map<String, Object> toTest() {
+         Map<String, Object> m = new LinkedHashMap<>();
+         Matcher e = ENGINE.matcher(uniqueId);
+         m.put("engine", e.find() ? e.group(1) : "unknown");
+         m.put("class", top.testClass != null ? top.testClass : top.displayName);
+         m.put("class_key", top.uniqueId);
+         m.put("method", testMethod);
+         m.put("display_name", displayName);
          return m;
       }
    }
@@ -93,22 +121,21 @@ final class SessionTracker {
    private SessionTracker() {
    }
 
-   static Node start(String uniqueId, String parentUniqueId, String type, String testClass, String testMethod,
-         String displayName, boolean classContainer) {
+   static Node start(String uniqueId, String parentUniqueId, String scope, String testClass, String testMethod,
+         String displayName) {
       Node parent = parentUniqueId != null ? NODES.get(parentUniqueId) : null;
-      Node node = new Node(uniqueId, type, parent, testClass, testMethod, displayName, classContainer,
-            Thread.currentThread());
+      Node node = new Node(uniqueId, scope, parent, testClass, testMethod, displayName, Thread.currentThread(),
+            false);
       NODES.put(uniqueId, node);
       current = node;
       return node;
    }
 
-   /** Build a node for something that was skipped without being started (never becomes current). */
-   static Node skipped(String uniqueId, String parentUniqueId, String type, String testClass, String testMethod,
-         String displayName, boolean classContainer) {
+   /** Build a node for something that was skipped without being started: own session, never becomes current. */
+   static Node skipped(String uniqueId, String parentUniqueId, String scope, String testClass, String testMethod,
+         String displayName) {
       Node parent = parentUniqueId != null ? NODES.get(parentUniqueId) : null;
-      return new Node(uniqueId, type, parent, testClass, testMethod, displayName, classContainer,
-            Thread.currentThread());
+      return new Node(uniqueId, scope, parent, testClass, testMethod, displayName, Thread.currentThread(), true);
    }
 
    static Node get(String uniqueId) {
@@ -120,18 +147,21 @@ final class SessionTracker {
       if (node != null) {
          Node parent = node.parent;
          if (parent != null) {
-            parent.phase = PHASE_CLASS_TEARDOWN;
+            parent.phase = PHASE_AFTER_ALL;
          }
          current = parent;
       }
       return node;
    }
 
-   static void setPhase(String uniqueId, String phase) {
+   /** @return the node if it entered the given phase now, null if unknown or already in it. */
+   static Node enterPhase(String uniqueId, String phase) {
       Node node = NODES.get(uniqueId);
-      if (node != null) {
-         node.phase = phase;
+      if (node == null || phase.equals(node.phase)) {
+         return null;
       }
+      node.phase = phase;
+      return node;
    }
 
    static void reset() {
@@ -139,23 +169,8 @@ final class SessionTracker {
       current = null;
    }
 
-   /** Session description for a record emitted right now by the given thread. */
-   static Map<String, Object> sessionFor(Thread thread, String forkSessionId, String module) {
-      Node node = current;
-      if (node == null) {
-         Map<String, Object> m = new LinkedHashMap<>();
-         m.put("id", forkSessionId);
-         m.put("key", "fork:" + module);
-         m.put("type", "fork");
-         m.put("parent_id", null);
-         m.put("class_session_id", null);
-         m.put("test_class", null);
-         m.put("test_method", null);
-         m.put("display_name", null);
-         m.put("phase", "fork");
-         m.put("attribution", "none");
-         return m;
-      }
-      return node.toSession(node.thread == thread ? "test_thread" : "concurrent");
+   /** Innermost active node, or null at process scope. */
+   static Node current() {
+      return current;
    }
 }

@@ -36,12 +36,14 @@ import java.util.regex.Pattern;
  */
 final class OriginClassifier {
 
-   static final String APPLICATION = "application";
-   static final String LIBRARY = "library";
-   static final String JDK = "jdk";
-   static final String TEST_CLASS = "test_class";
+   // origin.category values of the LogPath standard 1.0.0 (README section 5).
+   static final String APPLICATION = "app";
+   static final String LIBRARY = "app_library";
+   static final String JDK = "platform";
+   static final String TEST_CLASS = "test";
    static final String TEST_LIBRARY = "test_library";
    static final String HARNESS = "harness";
+   static final String UNKNOWN = "unknown";
 
    /** Logger-name prefixes of test-only tooling, used when the emitting class cannot be resolved. */
    private static final List<String> TEST_PREFIXES = List.of("org.junit.", "org.opentest4j.", "org.apiguardian.",
@@ -56,7 +58,7 @@ final class OriginClassifier {
 
       String stream() {
          return switch (category) {
-            case APPLICATION, LIBRARY, JDK -> "app";
+            case APPLICATION, LIBRARY -> "app";
             default -> "harness";
          };
       }
@@ -72,6 +74,7 @@ final class OriginClassifier {
    }
 
    static final Origin HARNESS_ORIGIN = new Origin(HARNESS, null, "logextract.jar", "harness");
+   static final Origin UNRESOLVED = new Origin(UNKNOWN, null, null, "unresolved");
 
    private final Set<String> runtimeJars;
    private final String ownLocation;
@@ -99,6 +102,9 @@ final class OriginClassifier {
 
    /** Fallback when no emitting class is available: try to load the logger name as a class, then use prefixes. */
    Origin classifyLoggerName(String loggerName) {
+      if (loggerName == null) {
+         return UNRESOLVED;
+      }
       return loggerNameCache.computeIfAbsent(loggerName, name -> {
          try {
             ClassLoader cl = Thread.currentThread().getContextClassLoader();
@@ -132,8 +138,9 @@ final class OriginClassifier {
                || isJdkName(type.getName())) {
             return new Origin(JDK, null, null, "code_source");
          }
-         // Dynamically generated class (Groovy script, proxy...) without code source.
-         return new Origin(LIBRARY, null, null, "unresolved");
+         // Dynamically generated class (Groovy script, proxy...) without code source: the caller falls back on the
+         // logger name, console lines stay unknown.
+         return UNRESOLVED;
       }
       if (loc.equals(ownLocation)) {
          return HARNESS_ORIGIN;

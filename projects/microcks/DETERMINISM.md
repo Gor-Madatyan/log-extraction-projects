@@ -3,6 +3,12 @@
 Question: if the same test suite runs several times in the same image, do the extracted logs come
 out the same?
 
+> The study was run with the pre-standard harness (record schema `1.0`), whose field names appear in
+> the figures below (`fork` scope, `test_class` category...). The harness now writes the LogPath
+> standard 1.0.0; [SCHEMA.md](SCHEMA.md) lists the renamed fields. `analysis/determinism.py` reads
+> the standard format: convert the old runs with `log-record-standard/tools/migrate_legacy.py`
+> before re-running it on them.
+
 **Short answer:**
 
 - Test outcomes and execution order are stable. Three tests vary, all for reasons outside the log
@@ -229,7 +235,7 @@ Always compare runs made with the same `REUSE_FORKS` setting.
 ## 6. Recommendations for using these logs
 
 1. **Mask before comparing or mining.** At least ids (UUID, 24-hex ObjectId, ≥16-hex ids, `@hash`),
-   ports/hosts, `/tmp` paths and numbers. Use `message_template` + `logger` (or `source.file:line`)
+   ports/hosts, `/tmp` paths and numbers. Use `statement_id` (or `message_template` + `logger`)
    as the event key instead of the raw message. `analysis/determinism.py` (`MASKS`) has a working
    set of masks.
 2. **Treat `attribution = concurrent` records as weakly attributed.** For per-test sequence models,
@@ -245,7 +251,7 @@ Always compare runs made with the same `REUSE_FORKS` setting.
 5. **Use `session.key` to align runs and `session.id` to join the two files.** Use the lifecycle
    `status` to label sessions: failing runs of a normally passing test are natural anomaly examples
    (for example, run 1 of `testDelayStrategyRangedRandom`).
-6. **Ignore the fork-scope session** (`session.type = fork`) or analyse it separately. Its contents
+6. **Ignore the process-scope session** (`session.scope = process`) or analyse it separately. Its contents
    depend on shutdown timing.
 
 The full machine-readable comparison, with examples for each category, is in

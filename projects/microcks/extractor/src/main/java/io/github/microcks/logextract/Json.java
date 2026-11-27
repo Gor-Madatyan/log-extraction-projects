@@ -15,7 +15,10 @@
  */
 package io.github.microcks.logextract;
 
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -93,5 +96,201 @@ final class Json {
          }
       }
       sb.append('"');
+   }
+
+   // ------------------------------------------------------------------ pretty printing (run.json)
+
+   static String toPrettyJson(Object value) {
+      StringBuilder sb = new StringBuilder(4096);
+      pretty(sb, value, "");
+      return sb.append('\n').toString();
+   }
+
+   private static void pretty(StringBuilder sb, Object v, String indent) {
+      String inner = indent + "  ";
+      if (v instanceof Map<?, ?> m && !m.isEmpty()) {
+         sb.append("{\n");
+         boolean first = true;
+         for (Map.Entry<?, ?> e : m.entrySet()) {
+            if (!first) {
+               sb.append(",\n");
+            }
+            first = false;
+            sb.append(inner);
+            quote(sb, String.valueOf(e.getKey()));
+            sb.append(": ");
+            pretty(sb, e.getValue(), inner);
+         }
+         sb.append('\n').append(indent).append('}');
+      } else if (v instanceof Collection<?> c && !c.isEmpty()) {
+         sb.append("[\n");
+         boolean first = true;
+         for (Object o : c) {
+            if (!first) {
+               sb.append(",\n");
+            }
+            first = false;
+            sb.append(inner);
+            pretty(sb, o, inner);
+         }
+         sb.append('\n').append(indent).append(']');
+      } else {
+         write(sb, v);
+      }
+   }
+
+   // ------------------------------------------------------------------ parsing (run.json aggregation)
+
+   /** Parses one JSON value: objects become LinkedHashMap, arrays ArrayList, numbers Long or Double. */
+   static Object parse(String text) {
+      Parser p = new Parser(text);
+      Object v = p.value();
+      p.ws();
+      if (p.i != text.length()) {
+         throw new IllegalArgumentException("trailing data at " + p.i);
+      }
+      return v;
+   }
+
+   private static final class Parser {
+      final String s;
+      int i;
+
+      Parser(String s) {
+         this.s = s;
+      }
+
+      void ws() {
+         while (i < s.length() && Character.isWhitespace(s.charAt(i))) {
+            i++;
+         }
+      }
+
+      Object value() {
+         ws();
+         if (i >= s.length()) {
+            throw new IllegalArgumentException("unexpected end");
+         }
+         char c = s.charAt(i);
+         switch (c) {
+            case '{' -> {
+               i++;
+               Map<String, Object> m = new LinkedHashMap<>();
+               ws();
+               if (s.charAt(i) == '}') {
+                  i++;
+                  return m;
+               }
+               while (true) {
+                  ws();
+                  String k = string();
+                  ws();
+                  expect(':');
+                  m.put(k, value());
+                  ws();
+                  if (s.charAt(i) == ',') {
+                     i++;
+                  } else {
+                     expect('}');
+                     return m;
+                  }
+               }
+            }
+            case '[' -> {
+               i++;
+               List<Object> l = new ArrayList<>();
+               ws();
+               if (s.charAt(i) == ']') {
+                  i++;
+                  return l;
+               }
+               while (true) {
+                  l.add(value());
+                  ws();
+                  if (s.charAt(i) == ',') {
+                     i++;
+                  } else {
+                     expect(']');
+                     return l;
+                  }
+               }
+            }
+            case '"' -> {
+               return string();
+            }
+            case 't' -> {
+               literal("true");
+               return Boolean.TRUE;
+            }
+            case 'f' -> {
+               literal("false");
+               return Boolean.FALSE;
+            }
+            case 'n' -> {
+               literal("null");
+               return null;
+            }
+            default -> {
+               return number();
+            }
+         }
+      }
+
+      void expect(char c) {
+         if (i >= s.length() || s.charAt(i) != c) {
+            throw new IllegalArgumentException("expected '" + c + "' at " + i);
+         }
+         i++;
+      }
+
+      void literal(String lit) {
+         if (!s.startsWith(lit, i)) {
+            throw new IllegalArgumentException("expected " + lit + " at " + i);
+         }
+         i += lit.length();
+      }
+
+      Object number() {
+         int start = i;
+         while (i < s.length() && "+-0123456789.eE".indexOf(s.charAt(i)) >= 0) {
+            i++;
+         }
+         String n = s.substring(start, i);
+         if (n.isEmpty()) {
+            throw new IllegalArgumentException("unexpected character at " + start);
+         }
+         if (n.indexOf('.') < 0 && n.indexOf('e') < 0 && n.indexOf('E') < 0) {
+            return Long.parseLong(n);
+         }
+         return Double.parseDouble(n);
+      }
+
+      String string() {
+         expect('"');
+         StringBuilder sb = new StringBuilder();
+         while (true) {
+            char c = s.charAt(i++);
+            if (c == '"') {
+               return sb.toString();
+            }
+            if (c != '\\') {
+               sb.append(c);
+               continue;
+            }
+            char e = s.charAt(i++);
+            switch (e) {
+               case 'n' -> sb.append('\n');
+               case 'r' -> sb.append('\r');
+               case 't' -> sb.append('\t');
+               case 'b' -> sb.append('\b');
+               case 'f' -> sb.append('\f');
+               case 'u' -> {
+                  sb.append((char) Integer.parseInt(s.substring(i, i + 4), 16));
+                  i += 4;
+               }
+               default -> sb.append(e);
+            }
+         }
+      }
    }
 }

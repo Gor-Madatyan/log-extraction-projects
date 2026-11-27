@@ -5,13 +5,14 @@ Compare several log-extraction runs and measure how deterministic the extracted 
 Usage:
     python3 determinism.py RUN_DIR [RUN_DIR ...] [--json report.json] [--examples N]
 
-Each RUN_DIR holds app-logs.jsonl, harness-logs.jsonl and run-info.json produced by one
-container execution. Sessions are aligned across runs with the run-independent session key
+Each RUN_DIR holds app-logs.jsonl, harness-logs.jsonl and run.json produced by one container execution
+(LogPath log-record standard 1.0.0). Sessions are aligned across runs with the run-independent session key
 (session.key, i.e. the JUnit unique id) and compared stream by stream at several levels:
 
   count     same number of records
   multiset  same multiset of event templates (order ignored)
-  template  same ordered sequence of event templates (logger + message_template)
+  template  same ordered sequence of event templates (logger + message_template; console lines: record_type +
+            fully masked line)
   L0..L4    same ordered sequence of messages after progressively masking variable tokens:
             L0 raw, L1 +timestamps, L2 +ids (uuid / object id / hex / hash), L3 +temp paths and
             ports, L4 +every remaining number
@@ -70,13 +71,13 @@ def template_of(r):
         # Mask the template too: some libraries log pre-formatted strings (no placeholders) that embed
         # object hashes, ports or PIDs.
         return "%s|%s" % (r["logger"], normalize_levels(r["message_template"])[4])
-    # stdout / stderr: no template, use the fully masked line.
-    return "%s|%s" % (r["logger"], normalize_levels(r["message"])[4])
+    # stdout / stderr: no logger and no template, use the channel and the fully masked line.
+    return "%s|%s" % (r["logger"] or r["record_type"], normalize_levels(r["message"])[4])
 
 
 def load_run(path):
     run = {"path": path, "streams": {}, "info": None}
-    info_path = os.path.join(path, "run-info.json")
+    info_path = os.path.join(path, "run.json")
     if os.path.exists(info_path):
         with open(info_path) as f:
             run["info"] = json.load(f)
@@ -87,7 +88,7 @@ def load_run(path):
             for line in f:
                 r = json.loads(line)
                 records.append(r)
-        # File order is the emission order (forks run sequentially, seq is monotonic within a fork).
+        # File order is the emission order (processes run sequentially, seq is monotonic within a process).
         for r in records:
             key = r["session"].get("key") or r["session"]["id"]
             sessions.setdefault(key, []).append(r)
@@ -120,7 +121,7 @@ def test_outcomes(run):
     for r in run["streams"]["harness"]["records"]:
         lc = r.get("lifecycle")
         if r["record_type"] == "lifecycle" and lc and lc["event"] in ("test_finished", "skipped") \
-                and r["session"]["type"] == "test":
+                and r["session"]["scope"] == "test":
             out[r["session"]["key"]] = lc["status"]
     return out
 
@@ -135,10 +136,9 @@ def session_key(r):
 
 
 def class_key(r):
-    """Group by test class (all tests + class-level records of a class); fork scope stays per module."""
-    s = r["session"]
-    if s.get("test_class"):
-        return "class:" + s["test_class"]
+    """Group by test class (all tests + class-level records of a class); process scope stays per module."""
+    if r["test"]:
+        return "class:" + r["test"]["class"]
     return session_key(r)
 
 
