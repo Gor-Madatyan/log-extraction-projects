@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Logback configuration of the test JVMs during log extraction (Spring Boot modules whose tests log through Logback:
+  standalone, mock-embedded). Passed as -Dlogback.configurationFile (JVM start-up) and -Dlogging.config (so that
+  Spring Boot re-applies this file when a test application context starts).
+
+  It reproduces the modules' own src/test/resources/logback-test.xml (same console pattern; io.atlasmap and root at
+  INFO) and adds the JSONL appender that writes app-logs.jsonl / harness-logs.jsonl. The FILE appender of the
+  original (target/runtime.log) is left out. The console appender is kept: its lines are recognised as Logback
+  output and not recorded twice.
+  LOG_LEVEL sets the io.atlasmap level (default DEBUG), LOGEXTRACT_ROOT_LEVEL the root level (default INFO).
+-->
+<configuration scan="false">
+  <statusListener class="ch.qos.logback.core.status.NopStatusListener"/>
+
+  <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
+    <encoder>
+      <pattern>%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n</pattern>
+    </encoder>
+  </appender>
+  <appender name="JSONL" class="logpath.logextract.LogbackJsonlAppender"/>
+
+  <logger name="io.atlasmap" level="${LOG_LEVEL:-DEBUG}"/>
+
+  <root level="${LOGEXTRACT_ROOT_LEVEL:-INFO}">
+    <appender-ref ref="STDOUT"/>
+    <appender-ref ref="JSONL"/>
+  </root>
+</configuration>
