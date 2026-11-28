@@ -1,0 +1,8 @@
+# Build context is the repository root. BuildKit uses this file instead of a root .dockerignore.
+.git
+**/target
+.idea
+.vscode
+log-extraction/output
+log-extraction/runs
+log-extraction/extractor/target
