@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://logpath.local/schemas/log-record/ext/openapi-generator/1.0.0",
+  "title": "openapi-generator log record (LogPath base 1.0.0 + openapi-generator extension 1.0.0)",
+  "description": "openapi-generator (multi-module Maven build, Java 11 code run on JDK 17). The harness runs the tests of modules/openapi-generator, the core library, in one Surefire JVM on the JUnit Platform: TestNG tests through testng-engine (engine id 'testng') and JUnit 5 tests through the Jupiter engine (engine id 'junit-jupiter'), one after the other, never in parallel. The module logs through SLF4J 1.7 into Logback 1.2 (test classpath); some statements go through org.openapitools.codegen.utils.OnceLogger, which drops repeated messages and marks the ones it lets through with the SLF4J marker ONCE. The base record carries the session / test correlation; the extension adds the time since the JVM started, the SLF4J marker names and a template-independent statement location id. Human-readable description: log-extraction/SCHEMA.md.",
+  "allOf": [
+    { "$ref": "https://logpath.local/schemas/log-record/1.0.0/base.schema.json" }
+  ],
+  "properties": {
+    "schema_extension": { "const": "openapi-generator/1.0.0" },
+    "project": { "const": "openapi-generator" },
+    "process": {
+      "type": "object",
+      "properties": {
+        "module": {
+          "description": "Maven artifactId of the module whose tests the JVM runs.",
+          "enum": ["openapi-generator"]
+        }
+      }
+    },
+    "test": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "properties": {
+            "engine": {
+              "description": "JUnit Platform engine of the test: testng (TestNG through testng-engine) or junit-jupiter.",
+              "enum": ["testng", "junit-jupiter"]
+            }
+          }
+        }
+      ]
+    },
+    "ext": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["elapsed_ms", "markers", "location_id"],
+      "properties": {
+        "elapsed_ms": {
+          "description": "Milliseconds between process.started_at and timestamp. Log events carry Logback 1.2's millisecond timestamp, so values of log records have millisecond precision; others have microsecond precision. Slightly negative values are possible for the few events stamped by Logback before the recorder started.",
+          "type": "number"
+        },
+        "markers": {
+          "description": "SLF4J marker names of a record_type=log event (the marker followed by its references); ['ONCE'] for statements logged through OnceLogger; [] when none and for every other record type.",
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "location_id": {
+          "description": "First 16 hex chars of SHA-1(\"<caller.class>#<caller.method>:<caller.line>\"): statement_id without the template. Stable across runs also for statements that concatenate values into their message (\"Processing operation \" + id), whose message_template, and so statement_id, carries run-specific values. null iff caller is null.",
+          "oneOf": [ { "type": "null" }, { "type": "string", "pattern": "^[0-9a-f]{16}$" } ]
+        }
+      }
+    }
+  }
+}

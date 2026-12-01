@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Logback configuration of the test JVM during log extraction. Passed as -Dlogback.configurationFile, so it replaces
+  modules/openapi-generator/src/test/resources/logback.xml.
+
+  It reproduces that file (console appender, pattern "[%thread] %-5level %logger - %msg%n", root INFO) and adds the
+  JSONL appender that writes app-logs.jsonl / harness-logs.jsonl. Differences, on purpose (SCHEMA.md, "Decisions"):
+    - org.openapitools is set to LOG_LEVEL (default DEBUG), so the generator's debug statements are captured;
+    - the console appender only prints INFO and above, so the console (raw/console.log) shows what `mvn test` shows.
+      Its lines are recognised as Logback output and not recorded twice.
+  LOGEXTRACT_ROOT_LEVEL changes the root level (default INFO, as in the module's logback.xml).
+  The JSONL appender must stay synchronous: the emitting statement is found by walking the caller's stack.
+-->
+<configuration scan="false">
+  <statusListener class="ch.qos.logback.core.status.NopStatusListener"/>
+  <contextName>openapi-generator</contextName>
+
+  <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
+    <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
+      <level>INFO</level>
+    </filter>
+    <encoder>
+      <pattern>[%thread] %-5level %logger - %msg%n</pattern>
+    </encoder>
+  </appender>
+  <appender name="JSONL" class="logpath.logextract.JsonlAppender"/>
+
+  <logger name="org.openapitools" level="${LOG_LEVEL:-DEBUG}"/>
+
+  <root level="${LOGEXTRACT_ROOT_LEVEL:-INFO}">
+    <appender-ref ref="STDOUT"/>
+    <appender-ref ref="JSONL"/>
+  </root>
+</configuration>
