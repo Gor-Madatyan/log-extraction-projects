@@ -1,0 +1,29 @@
+# Representative selection of metastore2's tests (LogPath PROCEDURE.md, Phase 3). One fully-qualified class per line.
+# metastore2 has one Gradle project and one test engine (JUnit 4, run by the JUnit Vintage engine).
+# Plain unit tests, no Spring context (baseline; @BeforeClass / @Before / @After / @AfterClass hooks, empty)
+edu.kit.datamanager.metastore2.domain.acl.AclEntryTest
+org.openarchives.oai._2.VerbTypeTest
+# Unit tests running service code that logs a lot (JSON / XML schema handling, no Spring context)
+edu.kit.datamanager.metastore2.util.JsonUtilsTest
+edu.kit.datamanager.metastore2.validation.impl.XmlValidatorTest
+edu.kit.datamanager.metastore2.util.SchemaUtilsTest
+# Unit tests that download from URLs (live network: httpbin.org, zenodo.org, unreachable hosts)
+edu.kit.datamanager.metastore2.util.DownloadUtilTest
+# Spring Boot test context, Spring Data JPA on in-memory H2 (DAO tests; a disabled test)
+edu.kit.datamanager.metastore2.dao.IUrl2PathDaoTest
+edu.kit.datamanager.metastore2.dao.IIpMonitoringDaoTest
+# Spring Boot test context, REST controllers through MockMvc (schema registry, metadata, filter), with
+# @DirtiesContext; with authentication enabled (JWT) and disabled tests
+edu.kit.datamanager.metastore2.test.MetadataControllerFilterTest
+edu.kit.datamanager.metastore2.test.SchemaRegistryControllerTestAccessWithAuthenticationEnabled
+# Spring REST Docs (snippets written to build/generated-snippets)
+edu.kit.datamanager.metastore2.documentation.SchemaRegistryControllerDocumentationTest
+# OAI-PMH endpoint (Spring context)
+edu.kit.datamanager.metastore2.oaipmh.web.OaiPmhControllerTest
+# Command-line runners (CommandLineRunner beans; System.exit caught with system-lambda)
+edu.kit.datamanager.metastore2.runner.ElasticIndexerRunnerTest
+edu.kit.datamanager.metastore2.runner.Migrate2DataciteTest
+# Scheduled monitoring service and actuator endpoints (scheduler threads, Prometheus registry)
+edu.kit.datamanager.metastore2.runner.MonitoringSchedulerTest
+edu.kit.datamanager.metastore2.service.MetaStoreMonitoringServiceTest
+edu.kit.datamanager.metastore2.test.ActuatorPrometheusTest
