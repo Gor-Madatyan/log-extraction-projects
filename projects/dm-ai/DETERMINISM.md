@@ -1,0 +1,248 @@
+# Determinism study: dm.ai (dmtools-core)
+
+Question: does running the same tests again produce the same logs, and where it does not, why?
+
+**Short answer**
+
+- **Outcomes: deterministic.** Five whole-suite runs give the same 8,034 tests with the same
+  outcomes (8,015 passed, 12 failed, 1 aborted, 6 skipped), the same 12 failing tests, and the same
+  execution order. No test changes outcome.
+- **Harness stream (`harness-logs.jsonl`): deterministic** except for `LLMOptimizedJsonTest`'s timing
+  printouts. 8,638 sessions; 99.99 % have the same record count in all five runs, 99.98 % the same
+  template sequence, 99.98 % identical messages after masking numbers (L4). 4 of the 34,622 records
+  appear in one run only.
+- **Application stream (`app-logs.jsonl`): the events are deterministic, the texts are not always.**
+  41,771 records in every run. 3,855 sessions: 100 % have the same record count and the same
+  multiset of event templates; 99.35 % the same template sequence; all 2,304 distinct templates
+  occur in every run with the same frequency. The rest is order only (25 sessions, all caused by
+  threads other than the test thread). Message *texts* are identical in 73.2 % of the sessions
+  as written, in 83.4 % after masking ids (L2), in 95.1 % after masking numbers too (L4).
+- **What the variation depends on:** temporary directory names (`/tmp/junit-…`), measured durations
+  ("in 945ms"), random Mockito class names, epoch-millisecond file names, and the interleaving of
+  worker threads (`pool-N-thread-N`, `jsr-worker`) with the test thread. Nothing in these logs depends on
+  the clock of the host, on the network or on the order of tests (that order is fixed).
+- **For anomaly detection:** use `ext.location_id` as the event key (99.35 % of the sessions identical
+  as is, 99.95 % when only the test thread is kept), align sessions on `session.key`, and mask
+  before comparing texts (section 6).
+
+The whole suite was run (it is within the 5 min / 1 GB rule of PROCEDURE.md Phase 5), so there is no
+selection to extrapolate from, and experiments B and C (slowed-down and isolated runs) were not
+needed. Everything below was measured with `LOGEXTRACT_PRESERVE_LOG_LEVELS=true`: Log4j 2 stays on for
+the whole run. With the default, about 70 % of the suite logs nothing through Log4j 2 after the first
+`McpCliHandler` is created (SCHEMA.md §11), which would make the application stream look *more*
+deterministic only because it would be mostly empty.
+
+## 1. Setup
+
+| Item | Value |
+|---|---|
+| System under test | dm.ai (DMTools), module `dmtools-core`, version 1.7.291, upstream commit `30e0bc11072db6ab65dabb364b50f73346b33469` |
+| Image | `dm-ai-test-logs`, digest `sha256:543c43ab165f1d9d5fb7c59b1a2fc760983506b98b89bf4af54cf47dddb58d10`, built with `--build-arg GIT_COMMIT=30e0bc11…`, JDK 17.0.21.1 (Temurin), Gradle 9.9.2 |
+| Host | Apple Silicon Mac, Docker Desktop with 6 CPUs and 4.1 GB; container `Linux 7.0.14-linuxkit aarch64` |
+| Selection | The whole suite: empty `TEST_CLASSES`, `TEST_SCOPE=all`: 593 test classes, 8,034 tests, 603 containers |
+| Settings | defaults except `LOGEXTRACT_PRESERVE_LOG_LEVELS=true` (`LOG_LEVEL=DEBUG`, console captured) |
+| Runs | one discarded warm-up (`runs/warmup`) and five runs back to back, a fresh container each (`runs/run-1` … `runs/run-5`), 2026-12-01 20:48–21:03 UTC |
+| Duration per run | 141, 148, 147, 129 and 159 s (warm-up 155 s) |
+| Validation | `validate.py` prints `OK` for the warm-up and all five runs; every `run.json` has `complete: true` and `exit_code: 1` (12 failing tests, SCHEMA.md §11). Each run has one `timestamp_order` warning (107–170 reversals, SCHEMA.md §11) |
+| Analysis | `analysis/determinism.py` on `run-1` … `run-5`; report in `runs/determinism-report.json` |
+
+A first series of the same size (six runs, started 20:32 UTC) was discarded: every run ended with
+exit 3 and `complete: false` because `VacationsCoverageTest`'s own class loader started a second
+recorder (SCHEMA.md §10, decision 11). The harness was fixed, the image rebuilt, and the series repeated;
+all numbers here come from the repeated series. The first series gave the same test counts and
+outcomes and the same 41,775 application records (4 are the Apache POI lines of the second recorder).
+
+## 2. Method
+
+`determinism.py` aligns sessions across runs on `session.key` (the JUnit unique id) and compares, per
+session and per stream, in increasing strictness: record count; multiset of event templates;
+template sequence (logger + `message_template`; console lines by record type and masked text);
+event-key sequence (`statement_id`, `ext.location_id`); rendered messages at the mask levels of
+standard §13: L0 raw, L1 timestamps, L2 ids (UUID, object id, hex, hash), L3 temp paths and ports,
+L4 every remaining number. A session is "equal" when it is equal in all five runs.
+
+Filtered views: **test thread only** (records with `session.attribution != "concurrent"`) isolates
+the effect of worker threads; **by test class** groups the records of all tests of a class in one
+sequence, so a difference in the order of two tests' records would show up. There is no
+rate-limited logger and no SLF4J marker in dm.ai, so there is no "without ONCE" view.
+
+## 3. Results
+
+### 3.1 Tests and volume per run
+
+| Run | Exit | Tests (passed / failed / aborted / skipped) | `app-logs.jsonl` records / MB | `harness-logs.jsonl` records / MB | Duration |
+|---|---|---|---|---|---|
+| run-1 | 1 | 8,034 (8,015 / 12 / 1 / 6) | 41,771 / 82.9 | 34,622 / 60.6 | 141 s |
+| run-2 | 1 | 8,034 (8,015 / 12 / 1 / 6) | 41,771 / 81.5 | 34,622 / 60.6 | 148 s |
+| run-3 | 1 | 8,034 (8,015 / 12 / 1 / 6) | 41,771 / 82.3 | 34,622 / 60.6 | 147 s |
+| run-4 | 1 | 8,034 (8,015 / 12 / 1 / 6) | 41,771 / 84.2 | 34,626 / 60.6 | 129 s |
+| run-5 | 1 | 8,034 (8,015 / 12 / 1 / 6) | 41,771 / 82.7 | 34,622 / 60.6 | 159 s |
+
+The application stream holds 36,666 `app` records and 5,105 `app_library` records (GraalVM / Truffle
+warnings and Apache POI); 39,391 are attributed to the test thread and 2,380 to other threads
+(`concurrent`). Run 4's four extra harness records are four more `stdout` lines of
+`LLMOptimizedJsonTest#testAdvancedOptimizations` (section 4.5).
+
+### 3.2 Session level
+
+| Check | Application: 3,855 sessions | Harness: 8,638 sessions |
+|---|---|---|
+| Present in all runs | 100 % | 100 % |
+| Same record count | 100 % | 99.99 % |
+| Same multiset of templates | 100 % | 99.98 % |
+| Same template sequence | 99.35 % | 99.98 % |
+| Identical messages, L0 (as written) | 73.18 % | 99.76 % |
+| L1 (timestamps masked) | 73.23 % | 99.77 % |
+| L2 (+ ids) | 83.37 % | 99.77 % |
+| L3 (+ paths, ports) | 86.33 % | 99.84 % |
+| L4 (+ numbers) | 95.10 % | 99.98 % |
+| Same `ext.location_id` sequence | 99.35 % | 98.67 % of the 75 sessions that have one |
+| Same `statement_id` sequence | 97.51 % | 98.67 % |
+
+`statement_id` is less stable than `location_id` in the application stream because dm.ai builds many
+messages by concatenation; the template then contains the data (SCHEMA.md §8).
+
+Filtered views (application stream):
+
+| View | Sessions | Same template sequence | Identical at L4 | Records in sessions with a stable template sequence |
+|---|---|---|---|---|
+| all records | 3,855 | 99.35 % | 95.10 % | n/a |
+| test thread only | 3,847 | **99.95 %** | 95.68 % | 99.98 % |
+| by test class | 245 | 95.92 % | 93.06 % | 86.19 % |
+| by test class, test thread only | 245 | 99.59 % | 96.73 % | 99.49 % |
+
+The 25 sessions (0.65 %) whose template *sequence* differs have the same multiset of templates:
+the records are the same, in another order. With worker-thread records removed, 2 of 3,847 sessions
+still differ.
+
+### 3.3 Record level
+
+In the 3,830 application sessions whose template sequence is identical in all runs, the 39,420
+records align one to one. 94.31 % of them have identical messages; the other 5.69 % differ only in
+values: ids and temp paths 1,300 records (removed at L2), numbers 447 (L4), temp paths and ports 290
+(L3), timestamps 34 (L1), and 171 that need masks beyond L4 (section 4.3). In the harness stream
+34,586 records align: 99.86 % identical, 30 differ in numbers, 15 in paths and ports, 2 in timestamps.
+The thread name (modulo the number of a pool thread) is the same in 100 % of the aligned records.
+
+## 4. Sources of non-determinism
+
+### 4.1 Temporary directories (value)
+
+Tests create `@TempDir` / `Files.createTempDirectory` directories (`/tmp/junit-13297615848002259475`,
+`/tmp/teams-auth-tools-test2979185066428767872`). Classes whose application code logs such a path:
+`Bitrise` ("Reading bitrise.yml from file: …"), `CliAgent` ("Prepared outputs folder: …"),
+`JobJavaScriptBridge`, `TokenCache`, `TeamsAuthTools`, `CliExecutionHelper`. This is the largest source
+(1,300 records, 391 sessions at session level). Removed by masking temp paths and ids (L2/L3).
+
+### 4.2 Measured durations (value)
+
+Messages that print how long something took: `AbstractRestClient` ("POST response received … in 945ms"),
+`JobJavaScriptBridge` ("JavaScript context initialized in 19ms"), `McpCliHandler` ("Non-AI client
+instances initialized in 8ms"), `ContextOrchestrator` ("TIMING: … completed in 1ms") and, in the harness
+stream, test code that prints its own timings. 447 application records, 338 sessions. Removed at L4.
+
+### 4.3 Random class names and epoch-millisecond file names (value, beyond L4)
+
+171 records in 164 sessions stay different after L4. Examples: Mockito generates class names with a
+random suffix (`…cacheBitbucket$MockitoMock$morH0VnY`, `TrackerClient$MockitoMock$tC2qbxn9`), and
+`CommandLineUtils` names its transcript after the time (`…/.dmtools-logs/cli/1796158276843-be1c1ac8.log`).
+Removed by two extra masks: `\$MockitoMock\$\w+` and `\d{13}-[0-9a-f]{8}`.
+
+### 4.4 Worker threads (order, attribution)
+
+The 25 sessions with a different template sequence are those in which code logs from threads other
+than the test thread, so the interleaving with the test thread's records changes. Records attributed
+to `concurrent` come from: `pool-N-thread-N` (`TestCasesGenerator` 1,476 records, mostly one test,
+`findAndLink_parallelChunkProcessing_collectsDeduplicatedResults`; `XrayRestClient`;
+`InstructionsGenerator`), `jsr-worker` (`JobJavaScriptBridge`; `RunAsyncJobTest` alone has 471
+records, `JsCrossRuntimeConformanceTest` 127), `Time-limited test` (JUnit 4 `timeout=`, in
+`CommandLineUtils` and `CliCommandExecutor`) and `Thread-N` (`OAuth2AuthenticationFlow`). Top loggers of
+the order-only sessions: `JobJavaScriptBridge` (52), `XrayRestClient` (38), `stderr` (20, GraalVM
+warnings printed on the `jsr-worker` thread), `TestCasesGenerator` (15). The *content* is the same in
+every run (templates equal in 100 % of the sessions); only the order changes. This is also why the
+validator warns about `timestamp_order` (SCHEMA.md §11). Removed by keeping the test thread only
+(99.95 % identical sequences) or by comparing the multiset of templates.
+
+### 4.5 Test-printed timing comparisons (structural, harness stream)
+
+`LLMOptimizedJsonTest` (JUnit 4) prints performance comparisons: "Final vs StringUtils: N% faster ⚡"
+or "… slower", "wellFormed vs regular: -N% faster ⚡", and, when its own thresholds are met, extra
+verdict lines ("✅ One-pass processing", "🎊 ADVANCED OPTIMIZATIONS SUCCESSFUL!"). Which line is printed
+depends on the measured time, so whole `stdout` records appear or disappear: 2 harness sessions, 14
+templates present in some runs only (all `stdout`), 4 extra records in run 4. In the application
+stream there is no such effect: all 2,304 templates occur in every run with identical frequency.
+Removed by dropping the `stdout` records of these two tests.
+
+### 4.6 Timestamps printed by tests (value)
+
+Tests that print the current time (`created: "2026-12-01T20:51:14.266574339Z"`, "Individual call times:
+[1796158268678, …]"): 34 application records, 2 harness records. Removed at L1.
+
+### 4.7 Not sources of variation
+
+- **Outcomes and order of tests**: identical in all five runs (one JVM, one worker, no parallel forks,
+  no re-runs, stable class order).
+- **Which events are logged**: the same templates with the same frequencies in every run (application
+  stream), apart from section 4.5.
+- **The network**: none is used (V11 ran the selection with `--network none`; the whole-suite runs
+  needed none).
+- **The wall clock inside messages**: only where a test prints it (4.6).
+- **Logging switched off part-way (SCHEMA.md §11)**: that is *order-dependent* but deterministic. With
+  `LOGEXTRACT_PRESERVE_LOG_LEVELS=true` it does not happen.
+
+## 5. Estimate for the whole suite
+
+Not needed: the whole suite was run (section 1). One run takes 129–159 s and writes 143 MB of
+JSONL (164–184 MB with `raw/`), a series of six about 15 minutes and about 1 GB, inside the estimate of
+USAGE.md §2.
+
+## 6. Recommendations for using these logs
+
+- **Align** application and test records on `session.key`; join outcomes on `session.id` /
+  `session.class_session_id` (USAGE.md §6).
+- **Event key:** `ext.location_id` (99.35 % of the sessions identical as is, 99.95 % for the test
+  thread). `statement_id` only for statements that use `{}` placeholders.
+- **Filter:** compare `attribution = test_thread` records when the order matters; keep
+  `concurrent` records for volume or content checks (multiset of templates), not for sequences.
+- **Masks** before comparing texts: standard §13 L0–L4, plus `\$MockitoMock\$\w+` and
+  `\d{13}-[0-9a-f]{8}`. With them the application stream is identical in about 95–99 % of the sessions.
+- **Do not use `stdout` records of `LLMOptimizedJsonTest`** as a training signal; they are the only
+  records that exist in some runs and not in others.
+- **Choose the log-level setting on purpose.** `LOGEXTRACT_PRESERVE_LOG_LEVELS=true` gives
+  41,771 application records instead of a mostly empty stream for the last 70 % of the suite, at the
+  price of three more failing tests (`McpCliHandlerTest`, SCHEMA.md §10 decision 4). Use the same
+  value in every run you compare.
+
+## 7. Reproducing
+
+From `LogPath-Projects/dm.ai/` (about 25 s for the build when the layers are cached, 15 minutes for the series):
+
+```bash
+docker build -f log-extraction/Dockerfile -t dm-ai-test-logs --build-arg GIT_COMMIT=30e0bc11072db6ab65dabb364b50f73346b33469 .
+```
+
+```bash
+WARMUP=true log-extraction/scripts/run-repeated.sh 5 log-extraction/runs -- -e LOGEXTRACT_PRESERVE_LOG_LEVELS=true
+```
+
+Validate each run (from `LogPath-Projects/`, `pip install jsonschema referencing` first):
+
+```bash
+for r in warmup run-1 run-2 run-3 run-4 run-5; do python3 log-record-standard/tools/validate.py dm.ai/log-extraction/runs/$r; done
+```
+
+Analyse (from `LogPath-Projects/dm.ai/`; the runs are large):
+
+```bash
+python3 log-extraction/analysis/determinism.py log-extraction/runs/run-{1,2,3,4,5} --json log-extraction/runs/determinism-report.json
+```
+
+The runs are in `log-extraction/runs/` and the report in `log-extraction/runs/determinism-report.json`
+(both git-ignored). The failing tests are listed in the report under `tests.always_failing`. The check
+that the log-level setting changes outcomes:
+
+```bash
+docker run --rm -v "$PWD/log-extraction/output/preserve-vs-default:/output" -e TEST_CLASSES=McpCliHandlerTest,CliCommandExecutorTest -e LOGEXTRACT_PRESERVE_LOG_LEVELS=true dm-ai-test-logs
+```
+
+(12 failures with `true`, 9 with `false`; run it once with each value and a different output directory.)

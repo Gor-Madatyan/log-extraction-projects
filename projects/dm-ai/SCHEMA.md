@@ -437,7 +437,12 @@ on JDK 17), and why. Everything below happens inside the image only, through the
    (`/opt/logextract/debug-mode/log4j2-extract.xml`), so levels stay as configured; the handler
    then logs one `ERROR` line "[DEBUG] Debug mode enabled, preserving log configuration" each time
    it is created. On the selection: the same 714 outcomes, 6,797 instead of 3,594 application
-   records (`output/checks/preserve-log-levels`).
+   records (`output/checks/preserve-log-levels`). **On the whole suite the outcomes are not the
+   same:** the handler's debug mode also makes error messages include stack traces, so three
+   `McpCliHandlerTest` tests (`testErrorMessagesWithoutStackTrace`, `testVerboseFlagExplicitlyIgnored`,
+   `testUnifiedJsonParsing`) fail with `true` and pass with `false` (checked with
+   `TEST_CLASSES=McpCliHandlerTest,CliCommandExecutorTest`: 9 failures with `false`, 12 with `true`).
+   The determinism study ran with `true`.
 5. **How tests are started.** Classes are compiled when the image is built; a run executes
    `./gradlew --offline --no-daemon -I logextract.init.gradle :dmtools-core:test` with every
    compile task excluded (`-x compileJava -x processResources -x classes -x compileTestJava
@@ -465,6 +470,15 @@ on JDK 17), and why. Everything below happens inside the image only, through the
     deleted afterwards (it leaves no other file in the workspace). Each container starts from the
     image, so files the tests write (`dmtools-core/temp/`, `dmtools-core/.dmtools-logs/`,
     `/root/.dmtools/cache`, `/tmp/junit*`) never carry over to the next run.
+
+11. **One recorder per JVM, whatever the class loader.** `VacationsCoverageTest` builds a child
+    `URLClassLoader` with the whole classpath, which loads a second copy of the extractor and of
+    Log4j 2 (with the JSONL appender). That copy would open a second "process" with the same `pid`,
+    never see `plan_finished`, and `run.json` would say `complete: false` (exit 3; seen in the first
+    whole-suite series). The first `Recorder` therefore sets the JVM-wide system property
+    `logextract.recorder.owner`, and a `Recorder` created later in another class loader disables
+    itself. The few records that code logs inside that child loader (Apache POI, 4 records) are
+    not captured (section 11).
 
 ## 11. Known gaps
 
@@ -516,7 +530,17 @@ on JDK 17), and why. Everything below happens inside the image only, through the
   `raw/console.log`.
 - **Whole suite.** The harness was checked (PROCEDURE.md Phase 3) on a fixed selection of 21
   classes, 714 tests ([scripts/sample-classes.txt](scripts/sample-classes.txt)), on throw-away
-  probe classes, on the `common` and `atlassian` packages (193 classes, 2,654 tests, exploratory
-  run) and on the single runs listed in [USAGE.md §7](USAGE.md#7-how-it-works). The **whole suite
-  (593 classes, about 8,000 tests) has not been run** with the harness; USAGE.md §2 gives its
-  estimated cost.
+  probe classes and on the single runs listed in [USAGE.md §7](USAGE.md#7-how-it-works). The
+  **whole suite (593 classes, 8,034 tests) was run** six times for the determinism study
+  ([DETERMINISM.md](DETERMINISM.md)), with `LOGEXTRACT_PRESERVE_LOG_LEVELS=true`: 8,015 passed, 12
+  failed, 1 aborted, 6 skipped in every run, exit code 1, `complete: true`.
+- **The 12 failures.** Nine are `CliCommandExecutorTest` tests that run `git` and fail with "not a
+  git repository": the image has no `.git` directory (`Dockerfile.dockerignore` excludes it), upstream's
+  CI runs in a checkout. The same nine fail with `LOGEXTRACT_PRESERVE_LOG_LEVELS=false`. Three are
+  `McpCliHandlerTest` tests that fail only with `true` (section 10, decision 4).
+- **Logging inside a test's own class loader.** Records logged by a second copy of the code (decision
+  11) are not captured. In the first whole-suite series this was 4 Apache POI `DEBUG` lines of
+  `VacationsCoverageTest` (and the second recorder's own `process_started` record).
+- **Many `timestamp_order` reversals on the whole suite.** The validator warns in every
+  whole-suite run (107–170 reversals per run, the same cause as above: worker threads of
+  `TestCasesGenerator`, `JobJavaScriptBridge` and the Xray client). Order records by `seq`.

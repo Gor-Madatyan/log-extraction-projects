@@ -85,10 +85,12 @@ docker run --rm -v "$PWD/log-extraction/output/run:/output" -e TEST_CLASSES="$(g
 Whole suite (empty `TEST_CLASSES`): every class `gradle :dmtools-core:test` runs, 593 test classes
 with 7,918 `@Test` / `@ParameterizedTest` methods (3,399 in 233 Jupiter classes, 4,520 in 360
 JUnit 4 classes; 6 parameterised methods, 6 disabled), about 8,000 tests once parameterised rows are
-counted. **The whole suite has not been run with the harness.** Estimated cost of one run
-(PROCEDURE.md Phase 5): about **2–4 minutes** and **60–150 MB** at the defaults (100–250 MB with
-`LOGEXTRACT_PRESERVE_LOG_LEVELS=true`); the basis is in the table below. It needs no network as far
-as the 3,368 tests run so far show (section 9).
+counted (8,034 tests in a run). **The whole suite was run** six times (warm-up + 5 runs, with
+`LOGEXTRACT_PRESERVE_LOG_LEVELS=true`, [DETERMINISM.md](DETERMINISM.md)): 129–159 s and 143 MB of JSONL
+(164–184 MB with `raw/`) per run, exit code 1 (12 tests fail, SCHEMA.md §11), `complete: true`.
+Estimated before the runs (PROCEDURE.md Phase 5): about **2–4 minutes** and **60–150 MB** at the
+defaults (100–250 MB with `LOGEXTRACT_PRESERVE_LOG_LEVELS=true`); the basis is in the table below.
+It needs no network (the runs used the image only).
 
 ```bash
 docker run --rm -v "$PWD/log-extraction/output/run:/output" dm-ai-test-logs
@@ -100,7 +102,7 @@ docker run --rm -v "$PWD/log-extraction/output/run:/output" dm-ai-test-logs
 | `common` and `atlassian` packages (exploratory run, logging never switched off) | 2,654 tests, test plan 37.2 s (14 ms per test), 47 s per container run; 33.8 MB (13 KB per test) |
 | One ordinary class alone (`ReportUtilsTest`) | 8 s per container run: Gradle and JVM start-up |
 | Whole suite | ~8,000 tests × 14–25 ms + ~10 s start-up ≈ **2–4 min**; at the defaults about 70 % of the tests run after Log4j 2 has been switched off (SCHEMA.md §11) and add mainly lifecycle records (~7 KB per test), giving ≈ **60–150 MB**; with preserved levels 13–29 KB per test ≈ **100–250 MB** |
-| Phase 6 (warm-up + 5 runs, whole suite) | ≈ 15–25 minutes, 0.4–1.5 GB |
+| Phase 6 (warm-up + 5 runs, whole suite) | Estimated ≈ 15–25 minutes, 0.4–1.5 GB; **measured** 15 min 4 s (6 runs) and about 1 GB |
 
 A simple class name matches every test class with that simple name; use the fully-qualified name
 to pick one. `scripts/run-repeated.sh` runs a selection several times in a row
@@ -127,7 +129,7 @@ dm-ai-specific variables:
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `LOGEXTRACT_PRESERVE_LOG_LEVELS` | `false` | `false`: as upstream, the first `McpCliHandler` a test creates switches every Log4j 2 logger to `OFF` for the rest of the JVM. `true`: the harness Log4j 2 file is passed under a path containing `debug`, which the handler treats like the CLI's `--debug` flag, so levels stay as configured (SCHEMA.md §10, decision 4; §11). Outcomes are the same either way. |
+| `LOGEXTRACT_PRESERVE_LOG_LEVELS` | `false` | `false`: as upstream, the first `McpCliHandler` a test creates switches every Log4j 2 logger to `OFF` for the rest of the JVM. `true`: the harness Log4j 2 file is passed under a path containing `debug`, which the handler treats like the CLI's `--debug` flag, so levels stay as configured (SCHEMA.md §10, decision 4; §11). On the whole suite this changes outcomes: three `McpCliHandlerTest` tests fail with `true` (SCHEMA.md §10, decision 4). |
 | `LOGEXTRACT_ROOT_LEVEL` | `DEBUG` | Level of the Log4j 2 root logger (libraries); `DEBUG` as upstream's `log4j2.xml`. |
 | `PHASE_AGENT` | `true` | Load the extractor as a Java agent that marks the `test_body` / `after_each` boundaries of JUnit 4 tests. `false`: each JUnit 4 test is recorded entirely in `test_body`. Jupiter tests always get the boundaries. |
 | `GRADLE_OFFLINE` | `true` | Run Gradle with `--offline`; the image already holds every dependency. |
@@ -297,7 +299,7 @@ switch (SCHEMA.md §11, new opt-in variable `LOGEXTRACT_PRESERVE_LOG_LEVELS`), a
 listing names for runs stopped before Gradle (fixed). V12: `git status` lists nothing outside
 `log-extraction/`. V13: the schema is registered as
 `log-record-standard/extensions/dm-ai.schema.json` and the validator finds it without
-`--extension`. **The whole suite was not run** (section 2).
+`--extension`. **The whole suite was not run during Phase 3** (it was run for Phase 6: section 2, DETERMINISM.md). Phase 6 found and fixed one harness defect: a test that builds its own class loader (`VacationsCoverageTest`) created a second recorder and made every whole-suite run `complete: false` (SCHEMA.md §10, decision 11); the selection was re-run after the fix with the same counts (714 tests, 3,594 / 3,941 records, exit 0, `validate.py` `OK`).
 
 ## 8. Differences from gradle test
 
@@ -327,4 +329,6 @@ Everything below happens inside the image only; no file of the repository is cha
 | `timestamp_order` warning from the validator | Two threads logged within microseconds; order by `seq` (SCHEMA.md §11). |
 | Output files owned by root on Linux | The entrypoint hands them to the owner of the mounted directory; if that is root too, `chown` them afterwards. |
 | Build fails in the warm-up step | The warm-up run must pass with exit 0; see the build output. |
-| A test of the whole suite fails only in the container | Not seen on the 3,368 tests run so far. Possible causes: a test that reaches a live service (none known), or one that reads an environment variable upstream's CI sets (`GITHUB_TOKEN`). Compare with the plain upstream command in the same image (V8). |
+| Exit 1 on the whole suite, 9 `CliCommandExecutorTest` tests fail with "not a git repository" | The image has no `.git` (SCHEMA.md §11); upstream's CI runs in a checkout. |
+| Exit 1, three `McpCliHandlerTest` tests fail | `LOGEXTRACT_PRESERVE_LOG_LEVELS=true` (SCHEMA.md §10, decision 4); they pass with `false`. |
+| A test of the whole suite fails only in the container | Beyond the 12 above, not seen on the 8,034 tests of the whole-suite runs. Possible causes: a test that reaches a live service (none known), or one that reads an environment variable upstream's CI sets (`GITHUB_TOKEN`). Compare with the plain upstream command in the same image (V8). |

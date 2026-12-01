@@ -72,6 +72,8 @@ public final class Recorder {
    private static final String[] LOGGING_FRAMEWORK_OUTPUT = { "ch.qos.logback.", "org.slf4j.",
          "org.apache.logging.log4j.", "org.apache.log4j." };
 
+   /** System property naming the Recorder that owns this JVM (shared by every class loader). */
+   private static final String OWNER_PROPERTY = "logextract.recorder.owner";
    private static volatile Recorder instance;
    private static volatile boolean disabled;
    private static final PrintStream ORIGINAL_ERR = System.err;
@@ -154,9 +156,17 @@ public final class Recorder {
                disabled = true;
                return null;
             }
+            // A test that builds its own class loader (e.g. VacationsCoverageTest) loads a second copy of this class,
+            // with its own static state. That copy must not open a second "process" in the same JVM (it would never
+            // see plan_finished, so run.json would say complete=false): the JVM-wide system property marks the owner.
+            if (System.getProperty(OWNER_PROPERTY) != null) {
+               disabled = true;
+               return null;
+            }
             try {
                Recorder created = new Recorder(Path.of(dir));
                instance = created;
+               System.setProperty(OWNER_PROPERTY, created.processId);
                Map<String, Object> details = new LinkedHashMap<>();
                details.put("runtime_version", System.getProperty("java.version"));
                details.put("runtime_vendor", System.getProperty("java.vendor"));
