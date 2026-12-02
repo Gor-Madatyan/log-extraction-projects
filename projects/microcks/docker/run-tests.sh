@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs Microcks tests inside the container and writes their logs in the LogPath log-record standard 1.0.0
-# (app-logs.jsonl, harness-logs.jsonl, run.json, raw/). See log-extraction/README.md and EXTENSION.md.
+# (app-logs.jsonl, harness-logs.jsonl, run.json, raw/). See projects/microcks/README.md and EXTENSION.md.
 #
 # Standard variables (LogPath README, section 11):
 #   TEST_CLASSES     Tests to run, comma- or space-separated: simple or fully-qualified class names, Class#method,

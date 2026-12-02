@@ -1,6 +1,6 @@
 /*
  * LogPath test-log extractor for ai-git-bot. Derived from the LogPath microcks harness
- * (microcks-test-extraction/log-extraction/extractor, Apache License 2.0, The Microcks Authors).
+ * (projects/microcks/extractor, Apache License 2.0, The Microcks Authors).
  */
 package logpath.logextract;
 
@@ -27,7 +27,7 @@ import logpath.logextract.OriginClassifier.Origin;
 
 /**
  * Process-wide singleton that owns the two JSONL output files and builds LogPath standard 1.0.0 records (see
- * log-extraction/SCHEMA.md). It survives Logback re-configurations (Spring Boot resets the logger context when an
+ * projects/ai-git-bot/SCHEMA.md). It survives Logback re-configurations (Spring Boot resets the logger context when an
  * application context starts), since appenders only delegate to it.
  */
 public final class Recorder {

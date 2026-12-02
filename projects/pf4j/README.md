@@ -9,7 +9,7 @@ Runs pf4j's JUnit tests in a Docker container and writes every log record produc
 | `harness-logs.jsonl` | Everything else: lifecycle events (process, plan, container and test start/finish, phase changes, skips), `System.out`/`System.err` lines from test classes, and output from JUnit or other test libraries. |
 | `run.json` | Run manifest, written last: selection, settings, environment, counts, exit code, `complete`. |
 
-The standard, in `log-record-standard/` next to this repository in the LogPath workspace, defines every field.
+The standard, in `log-record-standard/` at the root of this repository, defines every field.
 [EXTENSION.md](EXTENSION.md) lists what pf4j adds to it: origin rules, process model, known gaps.
 [`schema/log-record.md`](schema/log-record.md) is a short guide to the output, and
 [`schema/log-record.schema.json`](schema/log-record.schema.json) is the extension schema (it `$ref`s the base
@@ -20,19 +20,19 @@ schema). [docker.md](docker.md) is the usage guide for the image.
 From the repository root:
 
 ```bash
-docker build -f log-extraction/Dockerfile --build-arg GIT_COMMIT=$(git rev-parse HEAD) -t pf4j-test-logs .
+tools/build.sh pf4j
 ```
 
 Run the entire suite (Surefire's and Failsafe's default test classes):
 
 ```bash
-docker run --rm -v "$PWD/out:/output" pf4j-test-logs
+docker run --rm -v "$PWD/data/pf4j/out:/output" pf4j-test-logs
 ```
 
 Run selected test classes:
 
 ```bash
-docker run --rm -v "$PWD/out:/output" -e TEST_CLASSES="DefaultPluginManagerTest,org.pf4j.LoadPluginsTest" pf4j-test-logs
+docker run --rm -v "$PWD/data/pf4j/out:/output" -e TEST_CLASSES="DefaultPluginManagerTest,org.pf4j.LoadPluginsTest" pf4j-test-logs
 ```
 
 `TEST_CLASSES` takes comma- or space-separated names. Each name can be:
@@ -88,16 +88,21 @@ pip install jsonschema
 ```
 
 ```bash
-python3 log-extraction/validate_logs.py out
+python3 projects/pf4j/validate_logs.py data/pf4j/out
 ```
 
 `validate_logs.py` runs the standard's validator (`log-record-standard/tools/validate.py`, schema and every
 invariant) with this extension schema, then the pf4j checks of [EXTENSION.md](EXTENSION.md). It finds the
 standard next to the repository, or in `--standard DIR` / `$LOGPATH_STANDARD`. The standard's validator can also
-be run on its own: `python3 ../log-record-standard/tools/validate.py out`.
+be run on its own: `python3 log-record-standard/tools/validate.py data/pf4j/out`.
 
 To check how repeatable the logs are, run the same selection several times and compare the runs with
 `compare_runs.py`. [DETERMINISM.md](DETERMINISM.md) has the results for five full-suite runs.
+
+The full run in `data/pf4j/output/std-full` recorded the fork's harness commit as `git_commit`
+(`dc5808a225390e5e13d6140ce36dd12c32485753`), which disappeared with the fork. During the move to
+this repository (2026-12-02) it was set to the upstream commit the run tested,
+`beb598090b6f58ce78988cb781ee71c289131df1` (the pin in `upstream.env`).
 
 ## How it works
 

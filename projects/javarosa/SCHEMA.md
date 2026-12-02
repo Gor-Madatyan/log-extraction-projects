@@ -66,7 +66,7 @@ In the reference run of the representative selection (15 classes, 261 tests;
 
 ## 3. Example
 
-An application record from the reference run (`log-extraction/output/sample`): a warning of the
+An application record from the reference run (`data/javarosa/output/sample`): a warning of the
 form parser, logged while a test of `TriggerableDagTest` builds its form.
 
 ```json

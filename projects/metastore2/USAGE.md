@@ -29,11 +29,11 @@ Contents:
 
 ## 1. Build the image
 
-From the project folder (`log-extraction-projects/metastore2-test-extraction/`, the repository root),
+From the repository root (`log-extraction-projects/`),
 with Docker (BuildKit) running:
 
 ```bash
-docker build -f log-extraction/Dockerfile -t metastore2-test-logs --build-arg GIT_COMMIT=$(git rev-parse HEAD) .
+tools/build.sh metastore2
 ```
 
 The build downloads the Gradle 9.2.1 distribution and every dependency, compiles MetaStore2's main
@@ -41,7 +41,7 @@ and test classes, records which jars are application libraries, builds the extra
 with a short warm-up test run (three classes, one of them a Spring Boot test). It needs network
 access and took **202 seconds** with `--no-cache` (332 s the very first time, when the base images
 were downloaded too; 6 CPUs, 4 GB for Docker);
-later builds reuse the compiled layers as long as no file outside `log-extraction/` changes (about
+later builds reuse the compiled layers as long as no file outside `projects/metastore2/` changes (about
 40 seconds after a harness change). The image is 1.73 GB on disk. `GIT_COMMIT` is optional; it is
 copied into `run.json` (`git_commit`); `project_version` comes from `gradle.properties`.
 
@@ -53,22 +53,22 @@ example.org; SCHEMA.md §11): without it, 31 of the representative selection's 1
 ## 2. Run tests
 
 Commands are run from the project folder. Output goes to the directory mounted on `/output`;
-existing output files there are replaced. `log-extraction/output/` is git-ignored.
+existing output files there are replaced. `data/metastore2/output/` is git-ignored.
 
 Selected classes (comma- or space-separated simple or fully-qualified names; **recommended**):
 
 ```bash
-docker run --rm -v "$PWD/log-extraction/output/run:/output" -e TEST_CLASSES="JsonUtilsTest,MetadataControllerFilterTest" metastore2-test-logs
+docker run --rm -v "$PWD/data/metastore2/output/run:/output" -e TEST_CLASSES="JsonUtilsTest,MetadataControllerFilterTest" metastore2-test-logs
 ```
 
 One method (`Class#method`) or a Gradle test-filter pattern:
 
 ```bash
-docker run --rm -v "$PWD/log-extraction/output/run:/output" -e TEST_CLASSES="AclEntryTest#testHashCode" metastore2-test-logs
+docker run --rm -v "$PWD/data/metastore2/output/run:/output" -e TEST_CLASSES="AclEntryTest#testHashCode" metastore2-test-logs
 ```
 
 ```bash
-docker run --rm -v "$PWD/log-extraction/output/run:/output" -e TEST_CLASSES="*DaoTest" metastore2-test-logs
+docker run --rm -v "$PWD/data/metastore2/output/run:/output" -e TEST_CLASSES="*DaoTest" metastore2-test-logs
 ```
 
 The representative selection used to check the harness
@@ -78,7 +78,7 @@ with a Spring application context; about 80 seconds per run; 5,037–5,038 appli
 at `LOG_LEVEL=TRACE`, upstream's level):
 
 ```bash
-docker run --rm -v "$PWD/log-extraction/output/run:/output" -e TEST_CLASSES="$(grep -v '^#' log-extraction/scripts/sample-classes.txt | paste -sd, -)" metastore2-test-logs
+docker run --rm -v "$PWD/data/metastore2/output/run:/output" -e TEST_CLASSES="$(grep -v '^#' projects/metastore2/scripts/sample-classes.txt | paste -sd, -)" metastore2-test-logs
 ```
 
 Whole suite (empty `TEST_CLASSES`): every class `gradle test` runs, 82 test classes with 942 test
@@ -88,12 +88,12 @@ run (PROCEDURE.md Phase 5, from the reference run and from two classes timed alo
 minutes** and **250–450 MB** at `LOG_LEVEL=DEBUG` (0.7–1 GB at `TRACE`); it needs network access.
 
 ```bash
-docker run --rm -v "$PWD/log-extraction/output/run:/output" metastore2-test-logs
+docker run --rm -v "$PWD/data/metastore2/output/run:/output" metastore2-test-logs
 ```
 
 A simple class name matches every test class with that simple name; use the fully-qualified name
 to pick one. `scripts/run-repeated.sh` runs a selection several times in a row
-(`CLASSES_FILE=log-extraction/scripts/sample-classes.txt`), `scripts/run-isolated.sh` runs each
+(`CLASSES_FILE=projects/metastore2/scripts/sample-classes.txt`), `scripts/run-isolated.sh` runs each
 class of the selection in its own container; both are for the determinism study.
 
 ## 3. Environment variables
@@ -140,7 +140,7 @@ pip install jsonschema referencing
 ```
 
 ```bash
-python3 log-record-standard/tools/validate.py metastore2-test-extraction/log-extraction/output/run --extension metastore2-test-extraction/log-extraction/schema/log-record.schema.json
+python3 log-record-standard/tools/validate.py data/metastore2/output/run --extension projects/metastore2/schema/log-record.schema.json
 ```
 
 It prints `OK` (exit 0) or the failed checks; it takes about 13 seconds on the representative
@@ -245,7 +245,7 @@ docker run ─► run-tests.sh (entrypoint)
   [Dockerfile.dockerignore](Dockerfile.dockerignore).
 
 **Checked on…** (PROCEDURE.md Phase 3, on image `sha256:6e4f7ace8091…`, commit `7c8dec288`, on
-2026-12-01; run outputs in `log-extraction/output/sample` and `log-extraction/output/checks`).
+2026-12-01; run outputs in `data/metastore2/output/sample` and `data/metastore2/output/checks`).
 V1: the final Dockerfile builds with `--no-cache` in 202 s and the warm-up passes (later harness
 changes rebuild in about 40 s). V2/V3: the representative selection ran twice, exit 0 both times, 130
 tests (129 passed, 1 `@Ignore` skipped), 5,037 and 5,038 application and 24,493 harness records,
@@ -281,7 +281,7 @@ failed tests, all of them network fetches (`JsonUtilsTest` 15, `MetadataControll
 `DownloadUtilTest` 2, `ElasticIndexerRunnerTest` 2, `OaiPmhControllerTest` 1; SCHEMA.md §11);
 `RUNTIME_OPTS=-Xmx8m` exits 3 with `complete: false`. Found on the way and fixed: upstream's
 `build.gradle` configures `maxHeapSize` and JaCoCo after the init script, so both are now applied
-after project evaluation. V12: `git status` lists nothing outside `log-extraction/`. V13: the
+after project evaluation. V12: `git status` lists nothing outside `projects/metastore2/`. V13: the
 schema is registered as `log-record-standard/extensions/metastore2.schema.json` and the validator
 finds it without `--extension`. **The whole suite was not run** (section 2).
 

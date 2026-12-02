@@ -2,9 +2,9 @@
 # Run the log-extraction container several times in a row with the same selection, one output directory per run.
 # Used for the determinism study (DETERMINISM.md).
 #
-# Usage: log-extraction/scripts/run-repeated.sh [RUNS] [OUT_DIR] [-- extra "docker run" args]
+# Usage: projects/dependency-check/scripts/run-repeated.sh [RUNS] [OUT_DIR] [-- extra "docker run" args]
 #   RUNS     number of runs (default 5)
-#   OUT_DIR  parent directory for run-1 .. run-N (default log-extraction/runs)
+#   OUT_DIR  parent directory for run-1 .. run-N (default data/dependency-check/runs)
 # Environment:
 #   IMAGE         image to run (default dependency-check-test-logs)
 #   TEST_SCOPE    selection when TEST_CLASSES and CLASSES_FILE are empty (default unit: every unit test)
@@ -16,7 +16,8 @@ set -euo pipefail
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 RUNS=${1:-5}
-OUT_DIR=${2:-"$HERE/../runs"}
+ROOT=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
+OUT_DIR=${2:-"$ROOT/data/dependency-check/runs"}
 shift $(( $# > 2 ? 2 : $# ))
 [ "${1:-}" = "--" ] && shift
 IMAGE=${IMAGE:-dependency-check-test-logs}

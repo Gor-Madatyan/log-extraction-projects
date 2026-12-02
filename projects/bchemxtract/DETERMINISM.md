@@ -252,36 +252,36 @@ a fixed machine. The part that can move is the value of a few numbers, not the s
 
 ## 7. Reproducing
 
-From `BChemXtract-test-extraction/`, with the image built ([USAGE.md §1](USAGE.md#1-build-the-image)):
+From the repository root (`log-extraction-projects/`), with the image built ([USAGE.md §1](USAGE.md#1-build-the-image)):
 
 ```bash
-WARMUP=true CLASSES_FILE=log-extraction/scripts/sample-classes.txt log-extraction/scripts/run-repeated.sh 5 log-extraction/runs
+WARMUP=true CLASSES_FILE=projects/bchemxtract/scripts/sample-classes.txt projects/bchemxtract/scripts/run-repeated.sh 5 data/bchemxtract/runs
 ```
 
 ```bash
-PREFIX=slow CLASSES_FILE=log-extraction/scripts/sample-classes.txt log-extraction/scripts/run-repeated.sh 2 log-extraction/runs -- --cpus=1
+PREFIX=slow CLASSES_FILE=projects/bchemxtract/scripts/sample-classes.txt projects/bchemxtract/scripts/run-repeated.sh 2 data/bchemxtract/runs -- --cpus=1
 ```
 
 ```bash
-log-extraction/scripts/run-isolated.sh log-extraction/runs/isolated
+projects/bchemxtract/scripts/run-isolated.sh data/bchemxtract/runs/isolated
 ```
 
 ```bash
-python3 log-extraction/analysis/determinism.py log-extraction/runs/run-{1,2,3,4,5} --json log-extraction/runs/determinism-report.json
+python3 projects/bchemxtract/analysis/determinism.py data/bchemxtract/runs/run-{1,2,3,4,5} --json data/bchemxtract/runs/determinism-report.json
 ```
 
 ```bash
-python3 log-extraction/analysis/determinism.py log-extraction/runs/run-1 log-extraction/runs/run-2 log-extraction/runs/slow-1 log-extraction/runs/slow-2 --json log-extraction/runs/determinism-report-slow.json
+python3 projects/bchemxtract/analysis/determinism.py data/bchemxtract/runs/run-1 data/bchemxtract/runs/run-2 data/bchemxtract/runs/slow-1 data/bchemxtract/runs/slow-2 --json data/bchemxtract/runs/determinism-report-slow.json
 ```
 
 ```bash
-python3 log-extraction/analysis/isolation.py log-extraction/runs/run-1 log-extraction/runs/isolated --json log-extraction/runs/isolation-report.json
+python3 projects/bchemxtract/analysis/isolation.py data/bchemxtract/runs/run-1 data/bchemxtract/runs/isolated --json data/bchemxtract/runs/isolation-report.json
 ```
 
 Check every run, from `log-extraction-projects/` (`pip install jsonschema referencing`):
 
 ```bash
-python3 log-record-standard/tools/validate.py BChemXtract-test-extraction/log-extraction/runs/run-1 --extension BChemXtract-test-extraction/log-extraction/schema/log-record.schema.json
+python3 log-record-standard/tools/validate.py data/bchemxtract/runs/run-1 --extension projects/bchemxtract/schema/log-record.schema.json
 ```
 
 The series takes about 9 minutes of container time (warm-up, 5 runs, 2 slow runs, 17 isolated

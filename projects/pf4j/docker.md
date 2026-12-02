@@ -21,7 +21,7 @@ All commands below run from the **repository root**.
 ## Build
 
 ```bash
-docker build -f log-extraction/Dockerfile --build-arg GIT_COMMIT=$(git rev-parse HEAD) -t pf4j-test-logs .
+tools/build.sh pf4j
 ```
 
 - **`GIT_COMMIT` is optional.** It is recorded in `run.json` (`git_commit`). Leave it out and that field is `null`.
@@ -35,7 +35,7 @@ Mount a host directory on `/output`. The log files are written there.
 ### Entire test suite
 
 ```bash
-docker run --rm -v "$PWD/out:/output" pf4j-test-logs
+docker run --rm -v "$PWD/data/pf4j/out:/output" pf4j-test-logs
 ```
 
 This runs every class that Maven would run in `mvn verify`, using Surefire's and Failsafe's default name patterns.
@@ -46,13 +46,13 @@ This runs every class that Maven would run in `mvn verify`, using Surefire's and
 Through the environment variable:
 
 ```bash
-docker run --rm -v "$PWD/out:/output" -e TEST_CLASSES="DefaultPluginManagerTest,LoadPluginsTest" pf4j-test-logs
+docker run --rm -v "$PWD/data/pf4j/out:/output" -e TEST_CLASSES="DefaultPluginManagerTest,LoadPluginsTest" pf4j-test-logs
 ```
 
 Or as arguments. Arguments take precedence over `TEST_CLASSES`:
 
 ```bash
-docker run --rm -v "$PWD/out:/output" pf4j-test-logs DefaultPluginManagerTest LoadPluginsTest
+docker run --rm -v "$PWD/data/pf4j/out:/output" pf4j-test-logs DefaultPluginManagerTest LoadPluginsTest
 ```
 
 Each name can be:
@@ -87,7 +87,7 @@ code 2 before anything is written.
 Example, with every level captured, a fixed run id and a label:
 
 ```bash
-docker run --rm -v "$PWD/out/trace-run:/output" -e LOG_LEVEL=TRACE -e RUN_ID=trace-run -e RUN_LABEL=trace pf4j-test-logs
+docker run --rm -v "$PWD/data/pf4j/out/trace-run:/output" -e LOG_LEVEL=TRACE -e RUN_ID=trace-run -e RUN_LABEL=trace pf4j-test-logs
 ```
 
 ## Output
@@ -136,37 +136,37 @@ Each record carries its test context, so the files can be used directly. These e
 Merge both files back into the original order:
 
 ```bash
-cat out/app-logs.jsonl out/harness-logs.jsonl | jq -s -c 'sort_by(.seq)[]' > out/all.jsonl
+cat data/pf4j/out/app-logs.jsonl data/pf4j/out/harness-logs.jsonl | jq -s -c 'sort_by(.seq)[]' > data/pf4j/out/all.jsonl
 ```
 
 Get the outcome of every test, to label app sessions:
 
 ```bash
-jq -r 'select(.lifecycle.event == "test_finished") | [.session.id, .test.class, .test.method, .lifecycle.status] | @tsv' out/harness-logs.jsonl
+jq -r 'select(.lifecycle.event == "test_finished") | [.session.id, .test.class, .test.method, .lifecycle.status] | @tsv' data/pf4j/out/harness-logs.jsonl
 ```
 
 Count app sessions, one per test execution that logged anything:
 
 ```bash
-jq -s 'group_by(.session.id) | length' out/app-logs.jsonl
+jq -s 'group_by(.session.id) | length' data/pf4j/out/app-logs.jsonl
 ```
 
 Get the app logs of one test's body only, without setup or teardown:
 
 ```bash
-jq -c 'select(.test.method == "unloadPlugin" and .session.phase == "test_body")' out/app-logs.jsonl
+jq -c 'select(.test.method == "unloadPlugin" and .session.phase == "test_body")' data/pf4j/out/app-logs.jsonl
 ```
 
 Get the event-key sequence (`statement_id`) of every test session, keyed by the stable JUnit id:
 
 ```bash
-jq -s -c 'group_by(.session.key)[] | {key: .[0].session.key, events: map(.statement_id)}' out/app-logs.jsonl
+jq -s -c 'group_by(.session.key)[] | {key: .[0].session.key, events: map(.statement_id)}' data/pf4j/out/app-logs.jsonl
 ```
 
 To check a run against the standard and the pf4j extension (the schema check needs `pip install jsonschema`):
 
 ```bash
-python3 log-extraction/validate_logs.py out
+python3 projects/pf4j/validate_logs.py data/pf4j/out
 ```
 
 The extension schema also ships inside the image, at `/workspace/schema/log-record.schema.json`.

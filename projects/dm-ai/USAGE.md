@@ -35,7 +35,7 @@ From the project folder (`log-extraction-projects/dm.ai/`, the repository root),
 running:
 
 ```bash
-docker build -f log-extraction/Dockerfile -t dm-ai-test-logs --build-arg GIT_COMMIT=$(git rev-parse HEAD) .
+tools/build.sh dm-ai
 ```
 
 The build downloads the Gradle 9.9.2 distribution and every dependency, compiles dmtools-core's
@@ -43,7 +43,7 @@ main and test classes (and the two projects it needs), records which jars are ap
 libraries, builds the extractor jar and ends with a short warm-up test run (three small classes, one
 JUnit 4, two Jupiter). It needs network access and took **111 seconds** with `--no-cache` (base
 images already present; 6 CPUs, 4 GB for Docker); later builds reuse the compiled layers as long as
-no file outside `log-extraction/` changes. The image is 1.53 GB on disk. `GIT_COMMIT` is optional;
+no file outside `projects/dm-ai/` changes. The image is 1.53 GB on disk. `GIT_COMMIT` is optional;
 it is copied into `run.json` (`git_commit`); `project_version` comes from `gradle.properties`.
 
 The image contains JDK 17 (Temurin 17.0.21.1), git, the Gradle distribution and Gradle's dependency
@@ -54,22 +54,22 @@ cache, the compiled project in `/dm.ai`, and the extraction tooling in `/opt/log
 ## 2. Run tests
 
 Commands are run from the project folder. Output goes to the directory mounted on `/output`;
-existing output files there are replaced. `log-extraction/output/` is git-ignored.
+existing output files there are replaced. `data/dm-ai/output/` is git-ignored.
 
 Selected classes (comma- or space-separated simple or fully-qualified names; **recommended**):
 
 ```bash
-docker run --rm -v "$PWD/log-extraction/output/run:/output" -e TEST_CLASSES="KBOrchestratorTest,RetryUtilTest" dm-ai-test-logs
+docker run --rm -v "$PWD/data/dm-ai/output/run:/output" -e TEST_CLASSES="KBOrchestratorTest,RetryUtilTest" dm-ai-test-logs
 ```
 
 One method (`Class#method`) or a Gradle test-filter pattern:
 
 ```bash
-docker run --rm -v "$PWD/log-extraction/output/run:/output" -e TEST_CLASSES="ChangelogTest#testGetErrorMessages" dm-ai-test-logs
+docker run --rm -v "$PWD/data/dm-ai/output/run:/output" -e TEST_CLASSES="ChangelogTest#testGetErrorMessages" dm-ai-test-logs
 ```
 
 ```bash
-docker run --rm -v "$PWD/log-extraction/output/run:/output" -e TEST_CLASSES="com.github.istin.dmtools.common.kb.*" dm-ai-test-logs
+docker run --rm -v "$PWD/data/dm-ai/output/run:/output" -e TEST_CLASSES="com.github.istin.dmtools.common.kb.*" dm-ai-test-logs
 ```
 
 The representative selection used to check the harness
@@ -79,7 +79,7 @@ harness records (7.0 MB) at the defaults; 6,797 application records with
 `LOGEXTRACT_PRESERVE_LOG_LEVELS=true`):
 
 ```bash
-docker run --rm -v "$PWD/log-extraction/output/run:/output" -e TEST_CLASSES="$(grep -v '^#' log-extraction/scripts/sample-classes.txt | paste -sd, -)" dm-ai-test-logs
+docker run --rm -v "$PWD/data/dm-ai/output/run:/output" -e TEST_CLASSES="$(grep -v '^#' projects/dm-ai/scripts/sample-classes.txt | paste -sd, -)" dm-ai-test-logs
 ```
 
 Whole suite (empty `TEST_CLASSES`): every class `gradle :dmtools-core:test` runs, 593 test classes
@@ -93,7 +93,7 @@ defaults (100–250 MB with `LOGEXTRACT_PRESERVE_LOG_LEVELS=true`); the basis is
 It needs no network (the runs used the image only).
 
 ```bash
-docker run --rm -v "$PWD/log-extraction/output/run:/output" dm-ai-test-logs
+docker run --rm -v "$PWD/data/dm-ai/output/run:/output" dm-ai-test-logs
 ```
 
 | Basis of the estimate | Measured |
@@ -106,7 +106,7 @@ docker run --rm -v "$PWD/log-extraction/output/run:/output" dm-ai-test-logs
 
 A simple class name matches every test class with that simple name; use the fully-qualified name
 to pick one. `scripts/run-repeated.sh` runs a selection several times in a row
-(`CLASSES_FILE=log-extraction/scripts/sample-classes.txt`), `scripts/run-isolated.sh` runs each
+(`CLASSES_FILE=projects/dm-ai/scripts/sample-classes.txt`), `scripts/run-isolated.sh` runs each
 class of the selection in its own container; both are for the determinism study.
 
 ## 3. Environment variables
@@ -154,7 +154,7 @@ pip install jsonschema referencing
 ```
 
 ```bash
-python3 log-record-standard/tools/validate.py dm.ai/log-extraction/output/run --extension dm.ai/log-extraction/schema/log-record.schema.json
+python3 log-record-standard/tools/validate.py data/dm-ai/output/run --extension projects/dm-ai/schema/log-record.schema.json
 ```
 
 It prints `OK` (exit 0) or the failed checks; it takes about 3 seconds on the representative
@@ -260,7 +260,7 @@ docker run ─► run-tests.sh (entrypoint)
   [Dockerfile](Dockerfile), [Dockerfile.dockerignore](Dockerfile.dockerignore).
 
 **Checked on…** (PROCEDURE.md Phase 3, on image `sha256:e4274bfe09bd…`, commit `30e0bc11`, on
-2026-12-01/02; run outputs in `log-extraction/output/sample` and `log-extraction/output/checks`).
+2026-12-01/02; run outputs in `data/dm-ai/output/sample` and `data/dm-ai/output/checks`).
 V1: the final Dockerfile builds with `--no-cache` in 111 s and the warm-up passes (9 tests, exit 0).
 V2/V3: the representative selection ran three times on the final harness (reference run, V4's second
 run, V11's offline run), exit 0 each time, 714 tests (708 passed, 6 skipped), 3,594 application and
@@ -297,7 +297,7 @@ directory replaced all files. V11: the selection with `--network none` exits 0 w
 `RUNTIME_OPTS=-Xmx8m` exits 3 with `complete: false`. Found on the way: the `McpCliHandler` logging
 switch (SCHEMA.md §11, new opt-in variable `LOGEXTRACT_PRESERVE_LOG_LEVELS`), and `unmatched_selection`
 listing names for runs stopped before Gradle (fixed). V12: `git status` lists nothing outside
-`log-extraction/`. V13: the schema is registered as
+`projects/dm-ai/`. V13: the schema is registered as
 `log-record-standard/extensions/dm-ai.schema.json` and the validator finds it without
 `--extension`. **The whole suite was not run during Phase 3** (it was run for Phase 6: section 2, DETERMINISM.md). Phase 6 found and fixed one harness defect: a test that builds its own class loader (`VacationsCoverageTest`) created a second recorder and made every whole-suite run `complete: false` (SCHEMA.md §10, decision 11); the selection was re-run after the fix with the same counts (714 tests, 3,594 / 3,941 records, exit 0, `validate.py` `OK`).
 

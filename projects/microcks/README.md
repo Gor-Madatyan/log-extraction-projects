@@ -23,14 +23,14 @@ No Microcks source file or POM is modified. The extractor is injected at test ti
 
 ```bash
 # 1. Build (from the repository root)
-docker build -f log-extraction/Dockerfile -t microcks-test-logs --build-arg GIT_COMMIT=$(git rev-parse HEAD) .
+tools/build.sh microcks
 
 # 2. Run the entire suite (unit + integration tests) into ./out
 docker run --rm --privileged -v microcks-test-logs-docker:/var/lib/docker \
-  -v "$PWD/out:/output" microcks-test-logs
+  -v "$PWD/data/microcks/out:/output" microcks-test-logs
 
 # 3. Or only some test classes
-docker run --rm -v "$PWD/out:/output" \
+docker run --rm -v "$PWD/data/microcks/out:/output" \
   -e TEST_CLASSES=OpenAPIImporterTest,ServiceServiceTest microcks-test-logs
 ```
 
@@ -44,7 +44,7 @@ The container exits with `0` (all tests passed), `1` (a test or container failed
 Check an output directory against the standard (`pip install jsonschema`):
 
 ```bash
-python3 log-extraction/analysis/validate.py out
+python3 projects/microcks/analysis/validate.py data/microcks/out
 ```
 
 ## Documentation
@@ -59,7 +59,7 @@ python3 log-extraction/analysis/validate.py out
 ## Layout
 
 ```
-log-extraction/
+projects/microcks/
 ├── README.md
 ├── EXTENSION.md                    # microcks extension of the LogPath standard
 ├── SCHEMA.md / USAGE.md / DETERMINISM.md
@@ -115,3 +115,7 @@ A unit-scope run with the standard harness (`-e TEST_SCOPE=unit`, no Docker, 202
 JVMs, 670 tests passed, 1 container failed (`OAuth2AuthorizeClientProviderTest` needs Docker, exit
 code 1), 2,971 application and 3,464 harness records, 270 distinct application statements;
 `validate.py` prints `OK`.
+Its output is in `data/microcks/output/unit`. Its `run.json` recorded the fork's harness commit as
+`git_commit` (`1220839942a94dec11205016ef655ccb558ae06e`), which disappeared with the fork. During
+the move to this repository (2026-12-02) it was set to the upstream commit the run tested,
+`dada0b444657328a0a78161c58bb425bf579af9f` (the pin in `upstream.env`).

@@ -218,31 +218,31 @@ USAGE.md §2.
 From `log-extraction-projects/dm.ai/` (about 25 s for the build when the layers are cached, 15 minutes for the series):
 
 ```bash
-docker build -f log-extraction/Dockerfile -t dm-ai-test-logs --build-arg GIT_COMMIT=30e0bc11072db6ab65dabb364b50f73346b33469 .
+tools/build.sh dm-ai
 ```
 
 ```bash
-WARMUP=true log-extraction/scripts/run-repeated.sh 5 log-extraction/runs -- -e LOGEXTRACT_PRESERVE_LOG_LEVELS=true
+WARMUP=true projects/dm-ai/scripts/run-repeated.sh 5 data/dm-ai/runs -- -e LOGEXTRACT_PRESERVE_LOG_LEVELS=true
 ```
 
 Validate each run (from `log-extraction-projects/`, `pip install jsonschema referencing` first):
 
 ```bash
-for r in warmup run-1 run-2 run-3 run-4 run-5; do python3 log-record-standard/tools/validate.py dm.ai/log-extraction/runs/$r; done
+for r in warmup run-1 run-2 run-3 run-4 run-5; do python3 log-record-standard/tools/validate.py data/dm-ai/runs/$r; done
 ```
 
 Analyse (from `log-extraction-projects/dm.ai/`; the runs are large):
 
 ```bash
-python3 log-extraction/analysis/determinism.py log-extraction/runs/run-{1,2,3,4,5} --json log-extraction/runs/determinism-report.json
+python3 projects/dm-ai/analysis/determinism.py data/dm-ai/runs/run-{1,2,3,4,5} --json data/dm-ai/runs/determinism-report.json
 ```
 
-The runs are in `log-extraction/runs/` and the report in `log-extraction/runs/determinism-report.json`
+The runs are in `data/dm-ai/runs/` and the report in `data/dm-ai/runs/determinism-report.json`
 (both git-ignored). The failing tests are listed in the report under `tests.always_failing`. The check
 that the log-level setting changes outcomes:
 
 ```bash
-docker run --rm -v "$PWD/log-extraction/output/preserve-vs-default:/output" -e TEST_CLASSES=McpCliHandlerTest,CliCommandExecutorTest -e LOGEXTRACT_PRESERVE_LOG_LEVELS=true dm-ai-test-logs
+docker run --rm -v "$PWD/data/dm-ai/output/preserve-vs-default:/output" -e TEST_CLASSES=McpCliHandlerTest,CliCommandExecutorTest -e LOGEXTRACT_PRESERVE_LOG_LEVELS=true dm-ai-test-logs
 ```
 
 (12 failures with `true`, 9 with `false`; run it once with each value and a different output directory.)

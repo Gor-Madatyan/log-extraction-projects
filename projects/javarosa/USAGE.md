@@ -32,14 +32,14 @@ From the project folder (`log-extraction-projects/javarosa/`, the repository roo
 running:
 
 ```bash
-docker build -f log-extraction/Dockerfile -t javarosa-test-logs --build-arg GIT_COMMIT=$(git rev-parse HEAD) .
+tools/build.sh javarosa
 ```
 
 The build downloads the Gradle 9.3.1 distribution and every dependency, compiles JavaRosa's main
 and test classes, records which jars are application libraries, builds the extractor jar and ends
 with a short warm-up test run. It needs network access and took **342 seconds** from a clean state
 (`--no-cache`, 6 CPUs); later builds reuse the compiled layers as long as no file outside
-`log-extraction/` changes (about 25 seconds after a harness change). The image is 1.74 GB on disk
+`projects/javarosa/` changes (about 25 seconds after a harness change). The image is 1.74 GB on disk
 (571 MB compressed). `GIT_COMMIT` is optional; it is copied into `run.json` (`git_commit`, and
 `project_version` derived from it).
 
@@ -51,22 +51,22 @@ need no network access: Gradle runs offline, and the representative selection pa
 ## 2. Run tests
 
 Commands are run from the project folder. Output goes to the directory mounted on `/output`;
-existing output files there are replaced. `log-extraction/output/` is git-ignored.
+existing output files there are replaced. `data/javarosa/output/` is git-ignored.
 
 Selected classes (comma- or space-separated simple or fully-qualified names; **recommended**):
 
 ```bash
-docker run --rm -v "$PWD/log-extraction/output/run:/output" -e TEST_CLASSES="XFormParserTest,TriggerableDagTest" javarosa-test-logs
+docker run --rm -v "$PWD/data/javarosa/output/run:/output" -e TEST_CLASSES="XFormParserTest,TriggerableDagTest" javarosa-test-logs
 ```
 
 One method (`Class#method`) or a Gradle test-filter pattern:
 
 ```bash
-docker run --rm -v "$PWD/log-extraction/output/run:/output" -e TEST_CLASSES="IntegerDataTests#testGetData" javarosa-test-logs
+docker run --rm -v "$PWD/data/javarosa/output/run:/output" -e TEST_CLASSES="IntegerDataTests#testGetData" javarosa-test-logs
 ```
 
 ```bash
-docker run --rm -v "$PWD/log-extraction/output/run:/output" -e TEST_CLASSES="*DataTests" javarosa-test-logs
+docker run --rm -v "$PWD/data/javarosa/output/run:/output" -e TEST_CLASSES="*DataTests" javarosa-test-logs
 ```
 
 The representative selection used to check the harness
@@ -75,7 +75,7 @@ rows of parameterised tests; about 24 seconds per run; 65,500 application record
 default `LOG_LEVEL=DEBUG`; 4,290 records, 8 MB, at `LOG_LEVEL=INFO`):
 
 ```bash
-docker run --rm -v "$PWD/log-extraction/output/run:/output" -e TEST_CLASSES="$(grep -v '^#' log-extraction/scripts/sample-classes.txt | paste -sd, -)" javarosa-test-logs
+docker run --rm -v "$PWD/data/javarosa/output/run:/output" -e TEST_CLASSES="$(grep -v '^#' projects/javarosa/scripts/sample-classes.txt | paste -sd, -)" javarosa-test-logs
 ```
 
 Whole suite (empty `TEST_CLASSES`): every class `gradle test` runs, 123 test classes with 762 test
@@ -85,12 +85,12 @@ selection, but the **whole suite was run** for the determinism study ([DETERMINI
 `LOG_LEVEL=DEBUG`, all validated `OK`:
 
 ```bash
-docker run --rm -v "$PWD/log-extraction/output/run:/output" javarosa-test-logs
+docker run --rm -v "$PWD/data/javarosa/output/run:/output" javarosa-test-logs
 ```
 
 A simple class name matches every test class with that simple name; use the fully-qualified name
 to pick one. `scripts/run-repeated.sh` runs a selection several times in a row
-(`CLASSES_FILE=log-extraction/scripts/sample-classes.txt`), `scripts/run-isolated.sh` runs each
+(`CLASSES_FILE=projects/javarosa/scripts/sample-classes.txt`), `scripts/run-isolated.sh` runs each
 class of the selection in its own container; both are used for the determinism study.
 
 ## 3. Environment variables
@@ -137,7 +137,7 @@ pip install jsonschema referencing
 ```
 
 ```bash
-python3 log-record-standard/tools/validate.py javarosa/log-extraction/output/run --extension javarosa/log-extraction/schema/log-record.schema.json
+python3 log-record-standard/tools/validate.py data/javarosa/output/run --extension projects/javarosa/schema/log-record.schema.json
 ```
 
 It prints `OK` (exit 0) or the failed checks; it takes about 40 seconds on the representative
@@ -262,7 +262,7 @@ the same outcomes. V9: `IntegerDataTests#testGetData` exit 0 (1 test); an unknow
 assertion; `RUN_ID` / `RUN_LABEL` appear in the records / `run.json`; a second run into the same
 directory replaced all files. V11: the selection with `--network none` exit 0 with the same counts;
 `RUNTIME_OPTS=-Xmx8m` exit 3, `complete: false`. V12: `git status` lists nothing outside
-`log-extraction/`. V13: the schema is registered as
+`projects/javarosa/`. V13: the schema is registered as
 `log-record-standard/extensions/javarosa.schema.json` and the validator finds it without
 `--extension`. These checks used the selection; the whole suite was run later for the
 determinism study (DETERMINISM.md), validated `OK` each time.

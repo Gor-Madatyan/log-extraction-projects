@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://logpath.local/schemas/log-record/ext/atlasmap/1.0.0",
   "title": "atlasmap log record (LogPath base 1.0.0 + atlasmap extension 1.0.0)",
-  "description": "AtlasMap (multi-module Maven build, Java 8 code run on JDK 17) runs the JUnit 5 / JUnit 4 (vintage) tests of each Maven module in its own Surefire JVM, one JVM after another. Modules log through SLF4J into Log4j 2 (lib/*, camel, kafka-smt, maven-plugin tests) or Logback (Spring Boot modules standalone and mock-embedded). The base record carries the session / test correlation; the extension adds the logging backend, the SLF4J / Log4j marker names, the time since the JVM started and a template-independent statement location id. Human-readable description: log-extraction/SCHEMA.md.",
+  "description": "AtlasMap (multi-module Maven build, Java 8 code run on JDK 17) runs the JUnit 5 / JUnit 4 (vintage) tests of each Maven module in its own Surefire JVM, one JVM after another. Modules log through SLF4J into Log4j 2 (lib/*, camel, kafka-smt, maven-plugin tests) or Logback (Spring Boot modules standalone and mock-embedded). The base record carries the session / test correlation; the extension adds the logging backend, the SLF4J / Log4j marker names, the time since the JVM started and a template-independent statement location id. Human-readable description: projects/atlasmap/SCHEMA.md.",
   "allOf": [
     { "$ref": "https://logpath.local/schemas/log-record/1.0.0/base.schema.json" }
   ],

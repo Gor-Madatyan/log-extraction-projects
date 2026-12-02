@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Run the log-extraction container several times in a row, one output directory per run.
 #
-# Usage: log-extraction/scripts/run-repeated.sh [RUNS] [OUT_DIR] [-- extra "docker run" args]
+# Usage: projects/microcks/scripts/run-repeated.sh [RUNS] [OUT_DIR] [-- extra "docker run" args]
 #   RUNS     number of runs (default 5)
-#   OUT_DIR  parent directory for run-1 .. run-N (default log-extraction/runs). Each run directory holds the
+#   OUT_DIR  parent directory for run-1 .. run-N (default data/microcks/runs). Each run directory holds the
 #            standard output (app-logs.jsonl, harness-logs.jsonl, run.json, raw/); the docker output of run N is
 #            also kept in raw/console.log by the container itself.
 # Environment:
@@ -14,7 +14,8 @@
 set -euo pipefail
 
 RUNS=${1:-5}
-OUT_DIR=${2:-"$(dirname "$0")/../runs"}
+ROOT=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
+OUT_DIR=${2:-"$ROOT/data/microcks/runs"}
 shift $(( $# > 2 ? 2 : $# ))
 [ "${1:-}" = "--" ] && shift
 IMAGE=${IMAGE:-microcks-test-logs}

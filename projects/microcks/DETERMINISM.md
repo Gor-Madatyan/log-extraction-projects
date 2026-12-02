@@ -29,7 +29,7 @@ out the same?
 | Suite | Entire suite: 744 tests in `commons/util`, `commons/model`, `commons/util-el`, `webapp`. Unit tests in one JVM per module, then each `*IT` class in a fresh JVM (`REUSE_FORKS=auto`). |
 | Docker mode | Docker-in-Docker (`--privileged`), image cache volume pre-filled |
 | Host | Docker Desktop 29.9.3, Linux VM 7.0.14-linuxkit aarch64, 6 vCPU, 4 GB RAM |
-| Runs | 5 measured runs (`log-extraction/runs/run-1..5`), executed with `scripts/run-repeated.sh`. Runs 1–2: 2026-11-26 20:28–20:36 UTC. Runs 3–5: 2026-11-27 05:10–05:20 UTC. The series was interrupted, so it was resumed after a Docker Desktop restart. Each half was preceded by one discarded warm-up run. |
+| Runs | 5 measured runs (`data/microcks/runs/run-1..5`), executed with `scripts/run-repeated.sh`. Runs 1–2: 2026-11-26 20:28–20:36 UTC. Runs 3–5: 2026-11-27 05:10–05:20 UTC. The series was interrupted, so it was resumed after a Docker Desktop restart. Each half was preceded by one discarded warm-up run. |
 | Duration | 3 min 07 s – 3 min 48 s per run |
 | Analysis | `python3 analysis/determinism.py runs/run-{1..5} --json runs/determinism-report.json` |
 

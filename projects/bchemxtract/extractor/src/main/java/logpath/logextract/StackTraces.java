@@ -1,7 +1,7 @@
 /*
  * LogPath test-log extractor for BChemXtract. Derived from the LogPath signservice harness (itself from dependency-check)
  * (itself derived from the atlasmap / ai-git-bot / microcks harnesses,
- * microcks-test-extraction/log-extraction/extractor, Apache License 2.0, The Microcks Authors).
+ * projects/microcks/extractor, Apache License 2.0, The Microcks Authors).
  */
 package logpath.logextract;
 

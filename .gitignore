@@ -17,3 +17,4 @@
 /openapi-generator-test-extraction/
 /pf4j-test-extraction/
 /signservice-test-extraction/
+__pycache__/

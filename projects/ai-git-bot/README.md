@@ -2,7 +2,7 @@
 
 Runs ai-git-bot's JUnit tests in a self-contained Docker image and captures every log line
 produced during the run as JSON lines, in the **LogPath log-record standard 1.0.0**
-(`log-record-standard/` next to this repository) with the **ai-git-bot extension 1.0.0**:
+(`log-record-standard/` at the root of this repository) with the **ai-git-bot extension 1.0.0**:
 
 | File | Content |
 |---|---|
@@ -24,19 +24,19 @@ No ai-git-bot source file or POM is modified. The extractor is injected at test 
 From the repository root:
 
 ```bash
-docker build -f log-extraction/Dockerfile -t ai-git-bot-test-logs --build-arg GIT_COMMIT=$(git rev-parse HEAD) .
+tools/build.sh ai-git-bot
 ```
 
 Selected test classes (comma- or space-separated; `Class#method` and Surefire patterns work too):
 
 ```bash
-docker run --rm -v "$PWD/out:/output" -e TEST_CLASSES="WebhookIntegrationTest,SshEndpointTest" ai-git-bot-test-logs
+docker run --rm -v "$PWD/data/ai-git-bot/out:/output" -e TEST_CLASSES="WebhookIntegrationTest,SshEndpointTest" ai-git-bot-test-logs
 ```
 
 Whole suite (empty `TEST_CLASSES`; ~350 classes, ~3,100 test methods):
 
 ```bash
-docker run --rm -v "$PWD/out:/output" ai-git-bot-test-logs
+docker run --rm -v "$PWD/data/ai-git-bot/out:/output" ai-git-bot-test-logs
 ```
 
 The container exits with `0` (all tests passed), `1` (a test failed; logs complete), `2` (bad
@@ -46,7 +46,7 @@ On Linux, add `--user "$(id -u):$(id -g)"` if `out/` is not writable by uid 1000
 Check an output directory against the standard (`pip install jsonschema`):
 
 ```bash
-python3 ../log-record-standard/tools/validate.py out --extension log-extraction/schema/log-record.schema.json
+python3 log-record-standard/tools/validate.py data/ai-git-bot/out --extension projects/ai-git-bot/schema/log-record.schema.json
 ```
 
 ## Documentation
@@ -61,7 +61,7 @@ python3 ../log-record-standard/tools/validate.py out --extension log-extraction/
 ## Layout
 
 ```
-log-extraction/
+projects/ai-git-bot/
 ├── README.md / USAGE.md / SCHEMA.md / DETERMINISM.md
 ├── Dockerfile                      # image: JDK 21 + Maven + compiled ai-git-bot + offline deps + git/ssh/python3/ctags
 ├── Dockerfile.dockerignore

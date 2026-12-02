@@ -1,6 +1,6 @@
 # Representative selection of modules/openapi-generator test classes, used to check the harness instead of the whole
 # suite (about 300 classes, 4,000 @Test methods plus data-provider invocations). One class per line; run with
-#   docker run --rm -v "$PWD/out:/output" -e TEST_CLASSES="$(grep -v '^#' log-extraction/scripts/sample-classes.txt | paste -sd, -)" openapi-generator-test-logs
+#   docker run --rm -v "$PWD/data/openapi-generator/out:/output" -e TEST_CLASSES="$(grep -v '^#' projects/openapi-generator/scripts/sample-classes.txt | paste -sd, -)" openapi-generator-test-logs
 # It covers every kind of test the module has:
 #
 # TestNG, small unit tests: plain, @BeforeMethod / @BeforeClass set-up, data providers, skipped tests, OnceLogger.

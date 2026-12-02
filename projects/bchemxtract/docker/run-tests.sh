@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs BChemXtract tests inside the container and writes their logs in the LogPath log-record standard 1.0.0 with the
 # bchemxtract extension 1.0.0 (app-logs.jsonl, harness-logs.jsonl, run.json, raw/).
-# See log-extraction/USAGE.md and log-extraction/SCHEMA.md.
+# See projects/bchemxtract/USAGE.md and projects/bchemxtract/SCHEMA.md.
 #
 # Standard variables (LogPath README, section 11):
 #   TEST_CLASSES     Tests to run, comma- or space-separated: simple or fully-qualified class names, Class#method,

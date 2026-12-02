@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://logpath.local/schemas/log-record/ext/bchemxtract/1.0.0",
   "title": "bchemxtract log record (LogPath base 1.0.0 + bchemxtract extension 1.0.0)",
-  "description": "BChemXtract (single-module Maven build, Java 25) runs its JUnit 6 Jupiter tests in one Surefire JVM. The code logs through SLF4J 2 into Log4j 2 (log4j-slf4j2-impl), upstream's own backend. The base record carries the session / test correlation; the extension adds the time since the JVM started and a template-independent statement location id. Human-readable description: log-extraction/SCHEMA.md.",
+  "description": "BChemXtract (single-module Maven build, Java 25) runs its JUnit 6 Jupiter tests in one Surefire JVM. The code logs through SLF4J 2 into Log4j 2 (log4j-slf4j2-impl), upstream's own backend. The base record carries the session / test correlation; the extension adds the time since the JVM started and a template-independent statement location id. Human-readable description: projects/bchemxtract/SCHEMA.md.",
   "allOf": [
     { "$ref": "https://logpath.local/schemas/log-record/1.0.0/base.schema.json" }
   ],

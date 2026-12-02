@@ -2,7 +2,7 @@
 
 Runs AtlasMap's JUnit tests in a self-contained Docker image and captures every log line produced
 during the run as JSON lines, in the **LogPath log-record standard 1.0.0**
-(`log-record-standard/` next to this repository) with the **atlasmap extension 1.0.0**:
+(`log-record-standard/` at the root of this repository) with the **atlasmap extension 1.0.0**:
 
 | File | Content |
 |---|---|
@@ -23,22 +23,22 @@ binding) are listed in [SCHEMA.md §10](SCHEMA.md#10-decisions).
 
 ## Quick start
 
-From the repository root (`atlasmap-test-extraction/`):
+From the repository root (`log-extraction-projects/`):
 
 ```bash
-docker build -f log-extraction/Dockerfile -t atlasmap-test-logs --build-arg GIT_COMMIT=$(git rev-parse HEAD) .
+tools/build.sh atlasmap
 ```
 
 Selected test classes (comma- or space-separated; `Class#method` and Surefire patterns work too):
 
 ```bash
-docker run --rm -v "$PWD/out:/output" -e TEST_CLASSES="DefaultAtlasContextTest,JsonJsonComplexTest,RestTest" atlasmap-test-logs
+docker run --rm -v "$PWD/data/atlasmap/out:/output" -e TEST_CLASSES="DefaultAtlasContextTest,JsonJsonComplexTest,RestTest" atlasmap-test-logs
 ```
 
 Whole suite (empty `TEST_CLASSES`; 207 test classes, 1,646 tests in 27 modules, about 100 s):
 
 ```bash
-docker run --rm --network none -v "$PWD/out:/output" atlasmap-test-logs
+docker run --rm --network none -v "$PWD/data/atlasmap/out:/output" atlasmap-test-logs
 ```
 
 The container exits with `0` (all tests passed), `1` (a test failed; logs complete), `2` (bad
@@ -47,7 +47,7 @@ selection, e.g. an unknown class name, or no test ran) or `3` (harness error; ou
 Check an output directory against the standard (`pip install jsonschema`, from `log-extraction-projects/`):
 
 ```bash
-python3 log-record-standard/tools/validate.py atlasmap-test-extraction/out --extension atlasmap-test-extraction/log-extraction/schema/log-record.schema.json
+python3 log-record-standard/tools/validate.py data/atlasmap/out --extension projects/atlasmap/schema/log-record.schema.json
 ```
 
 ## Documentation
@@ -62,7 +62,7 @@ python3 log-record-standard/tools/validate.py atlasmap-test-extraction/out --ext
 ## Layout
 
 ```
-log-extraction/
+projects/atlasmap/
 ├── README.md / USAGE.md / SCHEMA.md / DETERMINISM.md
 ├── Dockerfile                      # image: JDK 17 + Maven + compiled AtlasMap + offline deps (UI not built)
 ├── Dockerfile.dockerignore

@@ -28,15 +28,15 @@ Contents:
 
 ## 1. Build the image
 
-From the **repository root** (`DependencyCheck-test-extraction/`):
+From the **repository root** (`log-extraction-projects/`):
 
 ```bash
-docker build -f log-extraction/Dockerfile -t dependency-check-test-logs --build-arg GIT_COMMIT=$(git rev-parse HEAD) .
+tools/build.sh dependency-check
 ```
 
 `GIT_COMMIT` is optional and only ends up in `run.json`. The build needs network access (Maven
 Central, and the published suppression file that `core`'s build downloads). The first build takes
-several minutes, mostly downloading dependencies; changes under `log-extraction/` rebuild in about a
+several minutes, mostly downloading dependencies; changes under `projects/dependency-check/` rebuild in about a
 minute because the compiled project is in an earlier layer.
 
 What the image contains (`maven:3.9.11-eclipse-temurin-25`, JDK 25 as dependency-check CI's
@@ -59,17 +59,17 @@ Output goes to the directory mounted on `/output`; existing output files there a
 Selected classes (comma- or space-separated simple or fully-qualified names; **recommended**):
 
 ```bash
-docker run --rm -v "$PWD/out:/output" -e TEST_CLASSES="EngineTest,JarAnalyzerTest,AppTest" dependency-check-test-logs
+docker run --rm -v "$PWD/data/dependency-check/out:/output" -e TEST_CLASSES="EngineTest,JarAnalyzerTest,AppTest" dependency-check-test-logs
 ```
 
 One method, or a Surefire pattern:
 
 ```bash
-docker run --rm -v "$PWD/out:/output" -e TEST_CLASSES="EngineTest#testScanFile" dependency-check-test-logs
+docker run --rm -v "$PWD/data/dependency-check/out:/output" -e TEST_CLASSES="EngineTest#testScanFile" dependency-check-test-logs
 ```
 
 ```bash
-docker run --rm -v "$PWD/out:/output" -e TEST_CLASSES="*AnalyzerTest" dependency-check-test-logs
+docker run --rm -v "$PWD/data/dependency-check/out:/output" -e TEST_CLASSES="*AnalyzerTest" dependency-check-test-logs
 ```
 
 The representative selection used to check the harness (31 classes from all five modules, 249
@@ -77,24 +77,24 @@ tests in 5 JVMs, about 20 seconds per run; the very first run on a fresh machine
 80 seconds):
 
 ```bash
-docker run --rm -v "$PWD/out:/output" -e TEST_CLASSES="$(grep -v '^#' log-extraction/scripts/sample-classes.txt | paste -sd, -)" dependency-check-test-logs
+docker run --rm -v "$PWD/data/dependency-check/out:/output" -e TEST_CLASSES="$(grep -v '^#' projects/dependency-check/scripts/sample-classes.txt | paste -sd, -)" dependency-check-test-logs
 ```
 
 Only some modules (`utils`, `core`, `cli`, `ant`, `maven`), with all or selected classes:
 
 ```bash
-docker run --rm -v "$PWD/out:/output" -e TEST_MODULES="ant,maven" dependency-check-test-logs
+docker run --rm -v "$PWD/data/dependency-check/out:/output" -e TEST_MODULES="ant,maven" dependency-check-test-logs
 ```
 
 Unit tests only (`mvn test`'s set: about 140 classes, 3,853 tests, 30–90 s), or integration tests
 only (the `*IT` classes of `mvn verify`):
 
 ```bash
-docker run --rm -v "$PWD/out:/output" -e TEST_SCOPE=unit dependency-check-test-logs
+docker run --rm -v "$PWD/data/dependency-check/out:/output" -e TEST_SCOPE=unit dependency-check-test-logs
 ```
 
 ```bash
-docker run --rm -v "$PWD/out:/output" -e TEST_SCOPE=it -e NVD_API_KEY=<your key> dependency-check-test-logs
+docker run --rm -v "$PWD/data/dependency-check/out:/output" -e TEST_SCOPE=it -e NVD_API_KEY=<your key> dependency-check-test-logs
 ```
 
 Whole suite (empty `TEST_CLASSES`, `TEST_SCOPE=all`): about 140 unit-test classes and 22
@@ -104,7 +104,7 @@ integration-test classes. The unit part was run 5 times for the determinism stud
 NVD API key, so expect a long run and some failures without one. Run it only when needed:
 
 ```bash
-docker run --rm -v "$PWD/out:/output" dependency-check-test-logs
+docker run --rm -v "$PWD/data/dependency-check/out:/output" dependency-check-test-logs
 ```
 
 A simple class name that exists in several modules runs in every module that has it; use the
@@ -157,7 +157,7 @@ pip install jsonschema
 ```
 
 ```bash
-python3 log-record-standard/tools/validate.py DependencyCheck-test-extraction/out --extension DependencyCheck-test-extraction/log-extraction/schema/log-record.schema.json
+python3 log-record-standard/tools/validate.py data/dependency-check/out --extension projects/dependency-check/schema/log-record.schema.json
 ```
 
 It prints `OK` (exit 0) or the failed checks. A `timestamp_order` warning is expected: the Engine's

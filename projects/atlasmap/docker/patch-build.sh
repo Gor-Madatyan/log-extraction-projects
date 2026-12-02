@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build-configuration changes applied to the copy of AtlasMap inside the image only (never to the repository).
-# No production or test source file is changed. See log-extraction/SCHEMA.md, "Decisions".
+# No production or test source file is changed. See projects/atlasmap/SCHEMA.md, "Decisions".
 #
 #  1. parent/pom.xml: Surefire forkCount 2 -> 1. AtlasMap runs two test JVMs of a module at the same time and splits the
 #     test classes between them at random. With one fork per module, test JVMs run one after another (process model

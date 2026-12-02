@@ -4,8 +4,8 @@ The base standard was derived from the two pre-standard harnesses:
 
 | Harness | Legacy schema | Docs |
 |---|---|---|
-| pf4j | `1.0.0` | [schema/log-record.md](../pf4j-test-extraction/log-extraction/schema/log-record.md) |
-| microcks | `1.0` | [SCHEMA.md](../microcks-test-extraction/log-extraction/SCHEMA.md) |
+| pf4j | `1.0.0` | [schema/log-record.md](../projects/pf4j/schema/log-record.md) |
+| microcks | `1.0` | [SCHEMA.md](../projects/microcks/SCHEMA.md) |
 
 This page maps every legacy field to the standard, lists what changes in meaning, and lists what each
 harness must still change to write the standard natively. Until then, existing output can be
@@ -18,11 +18,11 @@ pip install jsonschema
 ```
 
 ```bash
-python3 log-record-standard/tools/migrate_legacy.py pf4j pf4j-test-extraction/log-extraction/output/full std/pf4j-full
+python3 log-record-standard/tools/migrate_legacy.py pf4j data/pf4j/output/full std/pf4j-full
 ```
 
 ```bash
-python3 log-record-standard/tools/migrate_legacy.py microcks microcks-test-extraction/log-extraction/runs/run-1 std/microcks-run-1
+python3 log-record-standard/tools/migrate_legacy.py microcks data/microcks/runs/run-1 std/microcks-run-1
 ```
 
 ```bash

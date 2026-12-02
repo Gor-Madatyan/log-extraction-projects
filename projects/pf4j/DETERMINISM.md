@@ -158,15 +158,15 @@ This was checked inside the container. `/tmp` is overlayfs. Its listing order de
 ## Reproducing
 
 ```bash
-docker build -f log-extraction/Dockerfile --build-arg GIT_COMMIT=$(git rev-parse HEAD) -t pf4j-test-logs .
+tools/build.sh pf4j
 ```
 
 ```bash
-for i in 1 2 3 4 5; do mkdir -p det/run-$i && docker run --rm -v "$PWD/det/run-$i:/output" -e RUN_ID=det-run-$i -e RUN_LABEL=det-run-$i pf4j-test-logs; done
+for i in 1 2 3 4 5; do mkdir -p data/pf4j/det/run-$i && docker run --rm -v "$PWD/data/pf4j/det/run-$i:/output" -e RUN_ID=det-run-$i -e RUN_LABEL=det-run-$i pf4j-test-logs; done
 ```
 
 ```bash
-python3 log-extraction/compare_runs.py det/run-1 det/run-2 det/run-3 det/run-4 det/run-5
+python3 projects/pf4j/compare_runs.py data/pf4j/det/run-1 data/pf4j/det/run-2 data/pf4j/det/run-3 data/pf4j/det/run-4 data/pf4j/det/run-5
 ```
 
 `compare_runs.py` prints the counts above and lists every difference left after normalisation, by test, with each run's variant. The runs it compares must contain the same tests, because it aligns records by `seq`.

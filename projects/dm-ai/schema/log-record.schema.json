@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://logpath.local/schemas/log-record/ext/dm-ai/1.0.0",
   "title": "dm-ai log record (LogPath base 1.0.0 + dm-ai extension 1.0.0)",
-  "description": "dm.ai (multi-project Gradle build, Java 17). The harness runs the tests of the dmtools-core project only, on JDK 17, in one Gradle test-worker JVM on the JUnit Platform: JUnit 4 tests through the vintage engine (engine id 'junit-vintage') and JUnit Jupiter tests (engine id 'junit-jupiter'), never in parallel. The application logs through the Log4j 2 API (and a few classes through SLF4J, bridged to Log4j 2 by log4j-slf4j2-impl). The base record carries the session / test correlation; the extension adds the time since the JVM started and a template-independent statement location id. Human-readable description: log-extraction/SCHEMA.md.",
+  "description": "dm.ai (multi-project Gradle build, Java 17). The harness runs the tests of the dmtools-core project only, on JDK 17, in one Gradle test-worker JVM on the JUnit Platform: JUnit 4 tests through the vintage engine (engine id 'junit-vintage') and JUnit Jupiter tests (engine id 'junit-jupiter'), never in parallel. The application logs through the Log4j 2 API (and a few classes through SLF4J, bridged to Log4j 2 by log4j-slf4j2-impl). The base record carries the session / test correlation; the extension adds the time since the JVM started and a template-independent statement location id. Human-readable description: projects/dm-ai/SCHEMA.md.",
   "allOf": [
     { "$ref": "https://logpath.local/schemas/log-record/1.0.0/base.schema.json" }
   ],

@@ -275,30 +275,30 @@ the `ONCE` warnings are the part that moves.
 
 ## 7. Reproducing
 
-From `openapi-generator-test-extraction/`, with the image built ([USAGE.md §1](USAGE.md#1-build-the-image)):
+From the repository root (`log-extraction-projects/`), with the image built ([USAGE.md §1](USAGE.md#1-build-the-image)):
 
 ```bash
-log-extraction/scripts/run-repeated.sh 5 log-extraction/runs
+projects/openapi-generator/scripts/run-repeated.sh 5 data/openapi-generator/runs
 ```
 
 ```bash
-PREFIX=slow log-extraction/scripts/run-repeated.sh 2 log-extraction/runs -- --cpus=1
+PREFIX=slow projects/openapi-generator/scripts/run-repeated.sh 2 data/openapi-generator/runs -- --cpus=1
 ```
 
 ```bash
-log-extraction/scripts/run-isolated.sh log-extraction/runs/isolated
+projects/openapi-generator/scripts/run-isolated.sh data/openapi-generator/runs/isolated
 ```
 
 ```bash
-python3 log-extraction/analysis/determinism.py log-extraction/runs/run-{1,2,3,4,5} --json log-extraction/runs/determinism-report.json
+python3 projects/openapi-generator/analysis/determinism.py data/openapi-generator/runs/run-{1,2,3,4,5} --json data/openapi-generator/runs/determinism-report.json
 ```
 
 ```bash
-python3 log-extraction/analysis/determinism.py log-extraction/runs/run-1 log-extraction/runs/run-2 log-extraction/runs/slow-1 log-extraction/runs/slow-2 --json log-extraction/runs/determinism-report-slow.json
+python3 projects/openapi-generator/analysis/determinism.py data/openapi-generator/runs/run-1 data/openapi-generator/runs/run-2 data/openapi-generator/runs/slow-1 data/openapi-generator/runs/slow-2 --json data/openapi-generator/runs/determinism-report-slow.json
 ```
 
 ```bash
-python3 log-extraction/analysis/isolation.py log-extraction/runs/run-1 log-extraction/runs/isolated --json log-extraction/runs/isolation-report.json
+python3 projects/openapi-generator/analysis/isolation.py data/openapi-generator/runs/run-1 data/openapi-generator/runs/isolated --json data/openapi-generator/runs/isolation-report.json
 ```
 
 The whole series takes about 6 minutes of container time; each `determinism.py` call takes about

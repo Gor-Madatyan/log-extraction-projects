@@ -2,14 +2,14 @@
 # Run the log-extraction container several times in a row with the same selection, one output directory per run.
 # Used for the determinism study (DETERMINISM.md).
 #
-# Usage: log-extraction/scripts/run-repeated.sh [RUNS] [OUT_DIR] [-- extra "docker run" args]
+# Usage: projects/signservice/scripts/run-repeated.sh [RUNS] [OUT_DIR] [-- extra "docker run" args]
 #   RUNS     number of runs (default 5)
-#   OUT_DIR  parent directory for run-1 .. run-N (default log-extraction/runs)
+#   OUT_DIR  parent directory for run-1 .. run-N (default data/signservice/runs)
 # Environment:
 #   IMAGE         image to run (default signservice-test-logs)
 #   TEST_SCOPE    selection when TEST_CLASSES and CLASSES_FILE are empty (default all)
 #   TEST_CLASSES  explicit selection, passed as is
-#   CLASSES_FILE  test classes, one per line, '#' comments (e.g. log-extraction/scripts/sample-classes.txt)
+#   CLASSES_FILE  test classes, one per line, '#' comments (e.g. projects/signservice/scripts/sample-classes.txt)
 #                 TEST_CLASSES and CLASSES_FILE both empty: the whole suite, as in the container
 #   PREFIX        name of the run directories (default run: run-1 .. run-N)
 # Extra "docker run" arguments after "--", e.g. "-- --cpus=1" for a slowed-down series.
@@ -19,7 +19,8 @@ set -euo pipefail
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 RUNS=${1:-5}
-OUT_DIR=${2:-"$HERE/../runs"}
+ROOT=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
+OUT_DIR=${2:-"$ROOT/data/signservice/runs"}
 shift $(( $# > 2 ? 2 : $# ))
 [ "${1:-}" = "--" ] && shift
 IMAGE=${IMAGE:-signservice-test-logs}

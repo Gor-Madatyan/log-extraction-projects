@@ -4,8 +4,8 @@
 Usage:
     migrate_legacy.py {pf4j,microcks} IN_DIR OUT_DIR
 
-IN_DIR is a legacy output directory (pf4j: schema 1.0.0 of pf4j-test-extraction; microcks: schema 1.0 of
-microcks-test-extraction, with run-info.json). OUT_DIR receives app-logs.jsonl, harness-logs.jsonl and run.json.
+IN_DIR is a legacy output directory (pf4j: schema 1.0.0 of the pf4j harness; microcks: schema 1.0 of
+the microcks harness, with run-info.json). OUT_DIR receives app-logs.jsonl, harness-logs.jsonl and run.json.
 The mapping is the one documented in MIGRATION.md. Records are never added or dropped; seq is kept, so a migrated
 record can always be traced back to its legacy line. Fields a legacy harness never recorded become null and are
 listed in MIGRATION.md as conformance gaps.

@@ -1,7 +1,7 @@
 /*
  * LogPath test-log extractor for JavaRosa. Derived from the LogPath dependency-check / atlasmap / ai-git-bot /
  * microcks harnesses
- * (microcks-test-extraction/log-extraction/extractor, Apache License 2.0, The Microcks Authors).
+ * (projects/microcks/extractor, Apache License 2.0, The Microcks Authors).
  */
 package logpath.logextract;
 
@@ -29,7 +29,7 @@ import logpath.logextract.OriginClassifier.Origin;
 
 /**
  * Process-wide singleton that owns the two JSONL output files and builds LogPath standard 1.0.0 records with the
- * javarosa extension 1.0.0 (see log-extraction/SCHEMA.md). One instance per test JVM (javarosa: a single Gradle
+ * javarosa extension 1.0.0 (see projects/javarosa/SCHEMA.md). One instance per test JVM (javarosa: a single Gradle
  * test worker). The Logback appender and the console capture only delegate to it, so it survives Logback
  * re-configurations.
  */

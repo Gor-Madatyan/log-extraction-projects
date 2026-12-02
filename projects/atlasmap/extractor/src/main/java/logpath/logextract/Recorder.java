@@ -1,6 +1,6 @@
 /*
  * LogPath test-log extractor for AtlasMap. Derived from the LogPath ai-git-bot / microcks harnesses
- * (microcks-test-extraction/log-extraction/extractor, Apache License 2.0, The Microcks Authors).
+ * (projects/microcks/extractor, Apache License 2.0, The Microcks Authors).
  */
 package logpath.logextract;
 
@@ -28,7 +28,7 @@ import logpath.logextract.OriginClassifier.Origin;
 
 /**
  * Process-wide singleton that owns the two JSONL output files and builds LogPath standard 1.0.0 records with the
- * AtlasMap extension 1.0.0 (see log-extraction/SCHEMA.md). One instance per test JVM (Surefire fork). The logging
+ * AtlasMap extension 1.0.0 (see projects/atlasmap/SCHEMA.md). One instance per test JVM (Surefire fork). The logging
  * backend adapters (Log4j 2, Logback) and the console capture only delegate to it, so it survives logging
  * re-configurations (Spring Boot, Camel test support).
  */

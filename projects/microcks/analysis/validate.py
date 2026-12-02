@@ -5,10 +5,10 @@ Validate an output directory against the LogPath log-record standard 1.0.0 and t
 Usage: python3 validate.py OUTPUT_DIR [--max-examples N]          (requires: pip install jsonschema)
 
 Runs the standard's validator (log-record-standard/tools/validate.py) with
---extension log-extraction/schema/log-record.schema.json. It checks every record against the schemas, run.json against
+--extension projects/microcks/schema/log-record.schema.json. It checks every record against the schemas, run.json against
 the manifest schema, and every invariant of the standard (routing, seq, sessions, lifecycle bracketing, phase_started
-events, statement_id, run.json counts). The standard is looked up in $LOGPATH_STANDARD, then next to this repository
-(../log-record-standard).
+events, statement_id, run.json counts). The standard is looked up in $LOGPATH_STANDARD, then at the root of this repository
+(found by searching the parent folders).
 """
 import os
 import pathlib

@@ -1,7 +1,7 @@
 # microcks extension of the LogPath log-record standard
 
 The harness writes the **LogPath log-record standard 1.0.0** (base record, `run.json`, file layout,
-variables, exit codes), defined in the `log-record-standard/` folder next to this repository
+variables, exit codes), defined in the `log-record-standard/` folder at the root of this repository
 (`log-record-standard/README.md`). This page lists only what microcks adds or decides on top of it,
 as the standard's section 12 asks.
 

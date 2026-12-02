@@ -23,23 +23,23 @@ upstream backend (Log4j 2 behind SLF4J) is kept: the harness adds an appender to
 
 ## Quick start
 
-From the repository root (`BChemXtract-test-extraction/`):
+From the repository root (`log-extraction-projects/`):
 
 ```bash
-docker build -f log-extraction/Dockerfile -t bchemxtract-test-logs --build-arg GIT_COMMIT=$(git rev-parse HEAD) .
+tools/build.sh bchemxtract
 ```
 
 Selected test classes (`Class#method` and Surefire patterns work too):
 
 ```bash
-docker run --rm -v "$PWD/out:/output" -e TEST_CLASSES="CDXReaderTest,ReactionIntegrationTest" bchemxtract-test-logs
+docker run --rm -v "$PWD/data/bchemxtract/out:/output" -e TEST_CLASSES="CDXReaderTest,ReactionIntegrationTest" bchemxtract-test-logs
 ```
 
 The 17-class representative selection (237 tests, 32–65 s, about 600 MB per run at `DEBUG`), used
 to check the harness and for the determinism study:
 
 ```bash
-docker run --rm -v "$PWD/out:/output" -e TEST_CLASSES="$(grep -v '^\s*#' log-extraction/scripts/sample-classes.txt | grep -v '^\s*$' | paste -sd, -)" bchemxtract-test-logs
+docker run --rm -v "$PWD/data/bchemxtract/out:/output" -e TEST_CLASSES="$(grep -v '^\s*#' projects/bchemxtract/scripts/sample-classes.txt | grep -v '^\s*$' | paste -sd, -)" bchemxtract-test-logs
 ```
 
 The whole suite (53 classes, 477 tests; **it was not run through the harness**: estimated 3.0–3.7 GB
@@ -47,7 +47,7 @@ and 2.5–3.5 min per run at `DEBUG`, 70–100 MB at `LOG_LEVEL=INFO`; upstream'
 in 20 s):
 
 ```bash
-docker run --rm -v "$PWD/out:/output" bchemxtract-test-logs
+docker run --rm -v "$PWD/data/bchemxtract/out:/output" bchemxtract-test-logs
 ```
 
 Exit codes: `0` all passed, `1` a test failed (logs complete), `2` bad selection or no tests, `3`
@@ -55,7 +55,7 @@ harness error (output incomplete). Check an output directory, from `log-extracti
 jsonschema referencing`):
 
 ```bash
-python3 log-record-standard/tools/validate.py BChemXtract-test-extraction/out --extension BChemXtract-test-extraction/log-extraction/schema/log-record.schema.json
+python3 log-record-standard/tools/validate.py data/bchemxtract/out --extension projects/bchemxtract/schema/log-record.schema.json
 ```
 
 ## Documentation
@@ -70,7 +70,7 @@ python3 log-record-standard/tools/validate.py BChemXtract-test-extraction/out --
 ## Layout
 
 ```
-log-extraction/
+projects/bchemxtract/
 ├── README.md / USAGE.md / SCHEMA.md / DETERMINISM.md
 ├── Dockerfile                      # image: JDK 25 + Maven + compiled BChemXtract + offline dependencies
 ├── Dockerfile.dockerignore

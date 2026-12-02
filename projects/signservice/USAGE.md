@@ -15,7 +15,7 @@ produced during the run as JSON lines:
 The record format, the routing rules and the session model are described in
 [SCHEMA.md](SCHEMA.md): the LogPath log-record standard 1.0.0
 ([log-record-standard/](../../log-record-standard)) with the `signservice/1.0.0` extension. The
-modules in scope are the selected and optional modules of [MODULES.md](../MODULES.md).
+modules in scope are the selected and optional modules of [MODULES.md](MODULES.md).
 
 Contents:
 [1 Build](#1-build-the-image) ·
@@ -30,16 +30,16 @@ Contents:
 
 ## 1. Build the image
 
-From the **repository root** (`signservice-test-extraction/`):
+From the **repository root** (`log-extraction-projects/`):
 
 ```bash
-docker build -f log-extraction/Dockerfile -t signservice-test-logs --build-arg GIT_COMMIT=$(git rev-parse HEAD) .
+tools/build.sh signservice
 ```
 
 `GIT_COMMIT` is optional and only ends up in `run.json`. The build needs network access (Maven
 Central and the Shibboleth repository for OpenSAML). A build from scratch took 108 s on a 6-CPU
 Docker Desktop VM (base image already pulled), most of it downloading dependencies and compiling;
-changes under `log-extraction/` rebuild in about 10 s because the compiled project is in an earlier
+changes under `projects/signservice/` rebuild in about 10 s because the compiled project is in an earlier
 layer. The image is about 1.0 GB.
 
 What the image contains (`maven:3.9.11-eclipse-temurin-17`, JDK 17 as signservice's CI):
@@ -58,31 +58,31 @@ Output goes to the directory mounted on `/output`; existing output files there a
 Selected classes (comma- or space-separated simple or fully-qualified names):
 
 ```bash
-docker run --rm -v "$PWD/out:/output" -e TEST_CLASSES="DefaultSignServiceEngineTest,DssProtocolHandlerTest" signservice-test-logs
+docker run --rm -v "$PWD/data/signservice/out:/output" -e TEST_CLASSES="DefaultSignServiceEngineTest,DssProtocolHandlerTest" signservice-test-logs
 ```
 
 One method, or a Surefire pattern:
 
 ```bash
-docker run --rm -v "$PWD/out:/output" -e TEST_CLASSES="DssProtocolHandlerTest#testDecodeRequest" signservice-test-logs
+docker run --rm -v "$PWD/data/signservice/out:/output" -e TEST_CLASSES="DssProtocolHandlerTest#testDecodeRequest" signservice-test-logs
 ```
 
 ```bash
-docker run --rm -v "$PWD/out:/output" -e TEST_CLASSES="*TBSDataProcessorTest" signservice-test-logs
+docker run --rm -v "$PWD/data/signservice/out:/output" -e TEST_CLASSES="*TBSDataProcessorTest" signservice-test-logs
 ```
 
 The representative selection used to check the harness (19 classes from all seven modules, 231
 tests in 7 JVMs, about 20 seconds per run):
 
 ```bash
-docker run --rm -v "$PWD/out:/output" -e TEST_CLASSES="$(grep -v '^\s*#' log-extraction/scripts/sample-classes.txt | grep -v '^\s*$' | paste -sd, -)" signservice-test-logs
+docker run --rm -v "$PWD/data/signservice/out:/output" -e TEST_CLASSES="$(grep -v '^\s*#' projects/signservice/scripts/sample-classes.txt | grep -v '^\s*$' | paste -sd, -)" signservice-test-logs
 ```
 
 Only some modules (`core`, `authn/saml`, `protocol/dss-ext11`, `signhandler`, `keycert/base`,
 `keycert/simple`, `engine`), with all or selected classes:
 
 ```bash
-docker run --rm -v "$PWD/out:/output" -e TEST_MODULES="engine" signservice-test-logs
+docker run --rm -v "$PWD/data/signservice/out:/output" -e TEST_MODULES="engine" signservice-test-logs
 ```
 
 Whole suite (empty `TEST_CLASSES`): every class `mvn verify` runs in the seven modules, 96 test
@@ -95,11 +95,11 @@ harness; 7.7 MB of JSON lines, 11 MB with `raw/`) per run at `LOG_LEVEL=DEBUG`, 
 still passes, SCHEMA.md §11):
 
 ```bash
-docker run --rm -v "$PWD/out:/output" signservice-test-logs
+docker run --rm -v "$PWD/data/signservice/out:/output" signservice-test-logs
 ```
 
 ```bash
-docker run --rm --network none -v "$PWD/out:/output" signservice-test-logs
+docker run --rm --network none -v "$PWD/data/signservice/out:/output" signservice-test-logs
 ```
 
 A simple class name that exists in several modules runs in every module that has it; use the
@@ -149,7 +149,7 @@ pip install jsonschema referencing
 ```
 
 ```bash
-python3 log-record-standard/tools/validate.py signservice-test-extraction/out --extension signservice-test-extraction/log-extraction/schema/log-record.schema.json
+python3 log-record-standard/tools/validate.py data/signservice/out --extension projects/signservice/schema/log-record.schema.json
 ```
 
 It prints `OK` (exit 0) or the failed checks. The extension is also registered as
@@ -269,7 +269,7 @@ docker run ─► run-tests.sh (entrypoint)
 | V9 | Interface | Pass: `DssProtocolHandlerTest#testDecodeRequest` exit 0 (1 test); `ChoiceTest,NoSuchTest` exit 2 with `unmatched_selection: ["NoSuchTest"]`; `TEST_SCOPE=bogus` exit 2; `TEST_SCOPE=it` exit 2 (no `*IT` classes); `TEST_SCOPE=unit TEST_MODULES=engine` exit 0, the module's 5 classes / 44 tests |
 | V10 | Variables | Pass: `DssProtocolHandlerTest` gives 25 application records at `DEBUG`, 17 at `INFO`, 47 at `TRACE`; `CAPTURE_CONSOLE=false` gives no stdout / stderr records (`DefaultSignatureHandlerTest`); `MAX_STACK_DEPTH=3` gives `frames_omitted` 81–94; `RUN_ID` / `RUN_LABEL` on every record / in `run.json`; a second run into the same directory replaced every file |
 | V11 | Offline; crash | Offline (`--network none`): exit 0, all 231 tests pass; 2 more application records, all in `SamlAuthenticationHandlerFactoryTest#testSeveralMetadataProviders` (live metadata download, SCHEMA.md §11). `RUNTIME_OPTS=-Xmx8m`: exit 3, `complete: false` |
-| V12 | Repository untouched | Pass: `git status --porcelain` lists only `MODULES.md` (added before the harness) and `log-extraction/` |
+| V12 | Repository untouched | Pass: `git status --porcelain` lists only `MODULES.md` (added before the harness) and `projects/signservice/` |
 | V13 | Extension registered | Pass: validator without `--extension` finds `log-record-standard/extensions/signservice.schema.json`, `OK` |
 
 The whole suite was later run through the harness five times with `--network none` (all 468 tests passed, validator `OK`; see [DETERMINISM.md](DETERMINISM.md)).

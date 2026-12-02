@@ -21,7 +21,7 @@ the same?
   source of variation (`HashMap` iteration order over enum keys). After the standard's masks, 94.0 %
   of application sessions are identical message by message.
 
-The method and masks are the same as in the microcks study (`microcks-test-extraction/log-extraction/DETERMINISM.md`),
+The method and masks are the same as in the microcks study ([projects/microcks/DETERMINISM.md](../microcks/DETERMINISM.md)),
 so the numbers can be compared directly. ai-git-bot is far more deterministic than microcks
 (application sessions 98.1 % vs 83.4 %), because only 2 % of its application records come from
 non-test threads (microcks: 54 %, Testcontainers-based integration tests over HTTP).
@@ -233,14 +233,14 @@ The process session is therefore never stable.
 ## 6. Reproducing
 
 ```bash
-WARMUP=true log-extraction/scripts/run-repeated.sh 5 log-extraction/runs
+WARMUP=true projects/ai-git-bot/scripts/run-repeated.sh 5 data/ai-git-bot/runs
 ```
 
 ```bash
-python3 log-extraction/analysis/determinism.py log-extraction/runs/run-{1..5} --json log-extraction/runs/determinism-report.json
+python3 projects/ai-git-bot/analysis/determinism.py data/ai-git-bot/runs/run-{1..5} --json data/ai-git-bot/runs/determinism-report.json
 ```
 
 `run-repeated.sh` runs the image once per run with the class list of
 [scripts/determinism-classes.txt](scripts/determinism-classes.txt) (or `TEST_CLASSES` if set) and
 prints each run's exit code and counts. The runs and the JSON report (with examples for every
-category) are in `log-extraction/runs/`, which is git-ignored.
+category) are in `data/ai-git-bot/runs/`, which is git-ignored.

@@ -28,16 +28,16 @@ Contents:
 
 ## 1. Build the image
 
-From the repository root (`openapi-generator-test-extraction/`), with Docker (BuildKit) running:
+From the repository root (`log-extraction-projects/`), with Docker (BuildKit) running:
 
 ```bash
-docker build -f log-extraction/Dockerfile -t openapi-generator-test-logs --build-arg GIT_COMMIT=$(git rev-parse HEAD) .
+tools/build.sh openapi-generator
 ```
 
 The build compiles `openapi-generator-core` and `openapi-generator` (main and test classes),
 records which jars are application libraries, builds the extractor jar and ends with a short
 warm-up test run. It needs network access and takes about 6 minutes the first time; later builds
-reuse the compiled layers as long as no file outside `log-extraction/` changes. `GIT_COMMIT` is
+reuse the compiled layers as long as no file outside `projects/openapi-generator/` changes. `GIT_COMMIT` is
 optional; it is copied into `run.json` (`git_commit`).
 
 The image contains JDK 17 (Temurin), Maven 3.9, the compiled module, every dependency in the local
@@ -52,17 +52,17 @@ Output goes to the directory mounted on `/output`; existing output files there a
 Selected classes (comma- or space-separated simple or fully-qualified names; **recommended**):
 
 ```bash
-docker run --rm -v "$PWD/out:/output" -e TEST_CLASSES="DefaultGeneratorTest,OpenAPINormalizerTest" openapi-generator-test-logs
+docker run --rm -v "$PWD/data/openapi-generator/out:/output" -e TEST_CLASSES="DefaultGeneratorTest,OpenAPINormalizerTest" openapi-generator-test-logs
 ```
 
 One method, or a Surefire pattern:
 
 ```bash
-docker run --rm -v "$PWD/out:/output" -e TEST_CLASSES="DefaultGeneratorTest#testIgnoreFileProcessing" openapi-generator-test-logs
+docker run --rm -v "$PWD/data/openapi-generator/out:/output" -e TEST_CLASSES="DefaultGeneratorTest#testIgnoreFileProcessing" openapi-generator-test-logs
 ```
 
 ```bash
-docker run --rm -v "$PWD/out:/output" -e TEST_CLASSES="*Php*Test" openapi-generator-test-logs
+docker run --rm -v "$PWD/data/openapi-generator/out:/output" -e TEST_CLASSES="*Php*Test" openapi-generator-test-logs
 ```
 
 The representative selection used to check the harness
@@ -71,7 +71,7 @@ data-provider rows, about 25 seconds per run; about 48,000 application records, 
 default `LOG_LEVEL=DEBUG`):
 
 ```bash
-docker run --rm -v "$PWD/out:/output" -e TEST_CLASSES="$(grep -v '^#' log-extraction/scripts/sample-classes.txt | paste -sd, -)" openapi-generator-test-logs
+docker run --rm -v "$PWD/data/openapi-generator/out:/output" -e TEST_CLASSES="$(grep -v '^#' projects/openapi-generator/scripts/sample-classes.txt | paste -sd, -)" openapi-generator-test-logs
 ```
 
 Whole suite (empty `TEST_CLASSES`): every class `mvn test` runs in the module, about 300 classes
@@ -80,7 +80,7 @@ with some 4,000 test methods plus data-provider rows. It was **not run** while b
 give Docker enough memory if you do run it:
 
 ```bash
-docker run --rm -v "$PWD/out:/output" openapi-generator-test-logs
+docker run --rm -v "$PWD/data/openapi-generator/out:/output" openapi-generator-test-logs
 ```
 
 A simple class name matches every test class with that simple name; use the fully-qualified name
@@ -129,7 +129,7 @@ pip install jsonschema referencing
 ```
 
 ```bash
-python3 log-record-standard/tools/validate.py openapi-generator-test-extraction/out --extension openapi-generator-test-extraction/log-extraction/schema/log-record.schema.json
+python3 log-record-standard/tools/validate.py data/openapi-generator/out --extension projects/openapi-generator/schema/log-record.schema.json
 ```
 
 It prints `OK` (exit 0) or the failed checks. A `timestamp_order` warning is expected: log events

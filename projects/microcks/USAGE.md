@@ -1,17 +1,17 @@
 # Usage
 
 How to build the image, run tests, and read the extracted logs. The output follows the LogPath
-log-record standard 1.0.0 (`log-record-standard/README.md`, next to this repository); the record
+log-record standard 1.0.0 (`log-record-standard/README.md`, at the root of this repository); the record
 format as microcks writes it is summarised in [SCHEMA.md](SCHEMA.md), and what microcks adds to the
 standard in [EXTENSION.md](EXTENSION.md).
 
 ## 1. Build the image
 
 Run from the **repository root**. The build context is the whole repository, and
-`log-extraction/Dockerfile.dockerignore` trims it.
+`projects/microcks/Dockerfile.dockerignore` trims it.
 
 ```bash
-docker build -f log-extraction/Dockerfile -t microcks-test-logs --build-arg GIT_COMMIT=$(git rev-parse HEAD) .
+tools/build.sh microcks
 ```
 
 `GIT_COMMIT` is optional; it ends up in `run.json` (`git_commit`), since `.git` is not part of the
@@ -38,7 +38,7 @@ change reuse the dependency layers.
 ```bash
 docker run --rm --privileged \
   -v microcks-test-logs-docker:/var/lib/docker \
-  -v "$PWD/out:/output" \
+  -v "$PWD/data/microcks/out:/output" \
   microcks-test-logs
 ```
 
@@ -55,7 +55,7 @@ docker run --rm --privileged \
 ```bash
 docker run --rm \
   -v /var/run/docker.sock:/var/run/docker.sock \
-  -v "$PWD/out:/output" \
+  -v "$PWD/data/microcks/out:/output" \
   microcks-test-logs
 ```
 
@@ -66,7 +66,7 @@ that hard-code `localhost:<mapped port>` fail in this mode. Their logs are still
 ### Without Docker
 
 ```bash
-docker run --rm -v "$PWD/out:/output" -e TEST_SCOPE=unit microcks-test-logs
+docker run --rm -v "$PWD/data/microcks/out:/output" -e TEST_SCOPE=unit microcks-test-logs
 ```
 
 Unit tests run fine. Tests that need Testcontainers fail (`OAuth2AuthorizeClientProviderTest` is
@@ -80,10 +80,10 @@ makes the run exit with code 2 (listed in `run.json` under `ext.unmatched_select
 
 ```bash
 # Two classes
-docker run --rm -v "$PWD/out:/output" -e TEST_CLASSES=URIBuilderTest,OpenAPIImporterTest microcks-test-logs
+docker run --rm -v "$PWD/data/microcks/out:/output" -e TEST_CLASSES=URIBuilderTest,OpenAPIImporterTest microcks-test-logs
 
 # One method, plus every class of a package
-docker run --rm -v "$PWD/out:/output" \
+docker run --rm -v "$PWD/data/microcks/out:/output" \
   -e TEST_CLASSES='ServiceServiceTest#testImportServiceDefinition,io/github/microcks/util/graphql/*' \
   microcks-test-logs
 ```
@@ -146,10 +146,10 @@ script below.
 ## 4. Repeated runs
 
 ```bash
-WARMUP=true log-extraction/scripts/run-repeated.sh 5 log-extraction/runs
+WARMUP=true projects/microcks/scripts/run-repeated.sh 5 data/microcks/runs
 ```
 
-This runs the container (Docker-in-Docker mode) 5 times into `log-extraction/runs/run-1` ..
+This runs the container (Docker-in-Docker mode) 5 times into `data/microcks/runs/run-1` ..
 `run-5`, each with `RUN_LABEL=run-N`, and prints the counts and `complete` flag of each `run.json`. `WARMUP=true` adds one discarded run first, so that image
 pulls do not appear only in the first measured run. `START=N` resumes an interrupted series at run N. Arguments after `--` go to `docker run`, for
 example `-- -e TEST_SCOPE=unit`.
@@ -158,12 +158,12 @@ example `-- -e TEST_SCOPE=unit`.
 
 ```bash
 # Check an output directory against the standard, the microcks extension and every run invariant
-# (pip install jsonschema; runs log-record-standard/tools/validate.py, found next to this repository
+# (pip install jsonschema; runs log-record-standard/tools/validate.py, found at the root of this repository
 # or in $LOGPATH_STANDARD)
-python3 log-extraction/analysis/validate.py out
+python3 projects/microcks/analysis/validate.py data/microcks/out
 
 # Compare runs and measure determinism (see DETERMINISM.md)
-python3 log-extraction/analysis/determinism.py log-extraction/runs/run-{1..5} --json report.json
+python3 projects/microcks/analysis/determinism.py data/microcks/runs/run-{1..5} --json report.json
 ```
 
 Rebuild sessions in Python:

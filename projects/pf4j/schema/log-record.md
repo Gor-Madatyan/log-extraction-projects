@@ -2,7 +2,7 @@
 
 `app-logs.jsonl` and `harness-logs.jsonl` follow the **LogPath log-record standard 1.0.0** with the extension
 `pf4j/1.0.0`. The standard defines every field. Its README, `log-record-standard/README.md` in the LogPath workspace
-next to this repository, is the field-by-field reference, and its `schema/log-record.base.schema.json` is
+at the root of this repository, is the field-by-field reference, and its `schema/log-record.base.schema.json` is
 authoritative. This page is a short guide to pf4j's output. What pf4j adds to the standard is in
 [EXTENSION.md](../EXTENSION.md). The formal schema of this harness is
 [`log-record.schema.json`](log-record.schema.json), which references the base schema.
@@ -20,7 +20,7 @@ emission order.
 
 ## Example
 
-A real application record from a full run (`output/std-full`), with the stack trace shortened. pf4j logged an error while the test
+A real application record from a full run (`data/pf4j/output/std-full`), with the stack trace shortened. pf4j logged an error while the test
 `DefaultPluginFactoryTest.testCreateFailNotFound` ran its test method.
 
 ```json
@@ -81,7 +81,7 @@ skipped has a session of its own with a single `skipped` record (level `WARN`, `
 ## Changes from the pre-standard pf4j format
 
 Output written by the harness before it adopted the standard (pf4j schema `1.0.0`, e.g. the runs under
-`output/full` and `output/determinism`) can be converted with `log-record-standard/tools/migrate_legacy.py pf4j`.
+`data/pf4j/output/full` and `data/pf4j/output/determinism`) can be converted with `log-record-standard/tools/migrate_legacy.py pf4j`.
 `log-record-standard/MIGRATION.md` maps every old field. In short:
 
 | Old | Standard |

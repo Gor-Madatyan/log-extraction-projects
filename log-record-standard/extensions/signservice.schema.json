@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://logpath.local/schemas/log-record/ext/signservice/1.0.0",
   "title": "signservice log record (LogPath base 1.0.0 + signservice extension 1.0.0)",
-  "description": "Sweden Connect SignService (multi-module Maven build, Java 17) runs the JUnit 5 tests of seven Maven modules (core, authn/saml, protocol/dss-ext11, signhandler, keycert/base, keycert/simple, engine), each in its own Surefire JVM, one JVM after another. Every module logs through SLF4J 2; the harness replaces the upstream slf4j-simple backend by Logback 1.5. The base record carries the session / test correlation; the extension adds the time since the JVM started and a template-independent statement location id. Human-readable description: log-extraction/SCHEMA.md.",
+  "description": "Sweden Connect SignService (multi-module Maven build, Java 17) runs the JUnit 5 tests of seven Maven modules (core, authn/saml, protocol/dss-ext11, signhandler, keycert/base, keycert/simple, engine), each in its own Surefire JVM, one JVM after another. Every module logs through SLF4J 2; the harness replaces the upstream slf4j-simple backend by Logback 1.5. The base record carries the session / test correlation; the extension adds the time since the JVM started and a template-independent statement location id. Human-readable description: projects/signservice/SCHEMA.md.",
   "allOf": [
     { "$ref": "https://logpath.local/schemas/log-record/1.0.0/base.schema.json" }
   ],

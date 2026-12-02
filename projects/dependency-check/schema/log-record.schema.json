@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://logpath.local/schemas/log-record/ext/dependency-check/1.0.0",
   "title": "dependency-check log record (LogPath base 1.0.0 + dependency-check extension 1.0.0)",
-  "description": "OWASP dependency-check (multi-module Maven build, Java 11 code run on JDK 25) runs the JUnit 5 tests of each Maven module (utils, core, cli, ant, maven) in its own Surefire JVM, one JVM after another. Every module logs through SLF4J 2 into Logback 1.5 (JUL and Commons Logging are bridged to SLF4J). The base record carries the session / test correlation; the extension adds the time since the JVM started, the SLF4J marker names and a template-independent statement location id. Human-readable description: log-extraction/SCHEMA.md.",
+  "description": "OWASP dependency-check (multi-module Maven build, Java 11 code run on JDK 25) runs the JUnit 5 tests of each Maven module (utils, core, cli, ant, maven) in its own Surefire JVM, one JVM after another. Every module logs through SLF4J 2 into Logback 1.5 (JUL and Commons Logging are bridged to SLF4J). The base record carries the session / test correlation; the extension adds the time since the JVM started, the SLF4J marker names and a template-independent statement location id. Human-readable description: projects/dependency-check/SCHEMA.md.",
   "allOf": [
     { "$ref": "https://logpath.local/schemas/log-record/1.0.0/base.schema.json" }
   ],

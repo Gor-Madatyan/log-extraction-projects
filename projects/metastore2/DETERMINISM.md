@@ -44,13 +44,13 @@ live network (json-schema.org meta-schemas, httpbin.org, example.org). See secti
 | System under test | MetaStore2 `2.1.3-SNAPSHOT`, commit `7c8dec28896e310937a1e5b5f4d9621edbda2f96` (`run.json`) |
 | Image | `metastore2-test-logs`, id `sha256:6e4f7ace80919af292999e260a6661ee8e390c2ade7309efb23a45f7dea71fc9` (`docker image inspect --format '{{.Id}}'`), built once and used for every run |
 | Host | Docker Desktop on macOS (Darwin 27.2.0), container `Linux 7.0.14-linuxkit`, `aarch64`, Eclipse Adoptium Java 23.0.2 |
-| Selection | **Representative selection**: 17 classes, 130 tests (129 run, 1 `@Ignore`), `CLASSES_FILE=log-extraction/scripts/sample-classes.txt`; one test JVM (`max_parallel_forks` 1) |
+| Selection | **Representative selection**: 17 classes, 130 tests (129 run, 1 `@Ignore`), `CLASSES_FILE=projects/metastore2/scripts/sample-classes.txt`; one test JVM (`max_parallel_forks` 1) |
 | Settings | `LOG_LEVEL=DEBUG` (default), console capture on, `-Xmx` as set by the harness |
 | Runs | 1 discarded warm-up, then `run-1` … `run-5` back to back on 2026-12-01, starting 18:43:45 UTC, fresh container each. Experiment B: `slow-1`, `slow-2` (`--cpus=1`) at 18:50 and 18:52. Experiment C: 17 containers, one class each, 18:54–18:59 |
 | Duration | 77.8–83.3 s per run (`started_at`/`finished_at` in `run.json`); `slow-1/2`: 122 and 132 s (wall clock from the script); isolated classes 7–33 s each |
 | Exit code / completeness | 0 and `complete: true` in all 8 runs, including the warm-up, and in the 17 isolated runs |
 | Validation | `validate.py` prints `OK` for `run-1` … `run-5`, `slow-1`, `slow-2`. One `timestamp_order` warning per run (1–2 backwards steps in the single process; expected, see [SCHEMA.md §11](SCHEMA.md#11-known-gaps)). The isolated runs were not validated one by one (only checked for `complete: true` and exit code 0 by the script) |
-| Analysis | `log-extraction/analysis/determinism.py` and `isolation.py` (reports: `runs/determinism-report.json`, `runs/determinism-report-slow.json`, `runs/isolation-report.json`) |
+| Analysis | `projects/metastore2/analysis/determinism.py` and `isolation.py` (reports: `runs/determinism-report.json`, `runs/determinism-report-slow.json`, `runs/isolation-report.json`) |
 
 `isolation.py` had a bug when this study was run (`KeyError: 'markers'`: it read
 `r["ext"]["markers"]`, which the metastore2 records do not carry); it now reads
@@ -293,7 +293,7 @@ shared JVM state (logging configuration).
 
 ## 7. Reproducing
 
-All commands from the project folder (`log-extraction-projects/metastore2-test-extraction`). The image is
+All commands from the repository root (`log-extraction-projects/`). The image is
 built once (see [USAGE.md §1](USAGE.md#1-build-the-image)).
 
 ```bash
@@ -303,42 +303,42 @@ docker image inspect --format '{{.Id}}' metastore2-test-logs
 Warm-up and five runs (about 8 minutes):
 
 ```bash
-WARMUP=true CLASSES_FILE=log-extraction/scripts/sample-classes.txt log-extraction/scripts/run-repeated.sh 5 log-extraction/runs
+WARMUP=true CLASSES_FILE=projects/metastore2/scripts/sample-classes.txt projects/metastore2/scripts/run-repeated.sh 5 data/metastore2/runs
 ```
 
 Experiment B (about 4.5 minutes):
 
 ```bash
-PREFIX=slow CLASSES_FILE=log-extraction/scripts/sample-classes.txt log-extraction/scripts/run-repeated.sh 2 log-extraction/runs -- --cpus=1
+PREFIX=slow CLASSES_FILE=projects/metastore2/scripts/sample-classes.txt projects/metastore2/scripts/run-repeated.sh 2 data/metastore2/runs -- --cpus=1
 ```
 
 Experiment C (17 containers, about 4.5 minutes; the script reads the selection itself):
 
 ```bash
-log-extraction/scripts/run-isolated.sh log-extraction/runs/isolated
+projects/metastore2/scripts/run-isolated.sh data/metastore2/runs/isolated
 ```
 
 Validation of every run (needs `pip install jsonschema referencing`; run from `log-extraction-projects`,
 one run at a time):
 
 ```bash
-python3 log-record-standard/tools/validate.py metastore2-test-extraction/log-extraction/runs/run-1 --extension metastore2-test-extraction/log-extraction/schema/log-record.schema.json
+python3 log-record-standard/tools/validate.py data/metastore2/runs/run-1 --extension projects/metastore2/schema/log-record.schema.json
 ```
 
 Analysis (a few seconds each):
 
 ```bash
-python3 log-extraction/analysis/determinism.py log-extraction/runs/run-{1,2,3,4,5} --json log-extraction/runs/determinism-report.json
+python3 projects/metastore2/analysis/determinism.py data/metastore2/runs/run-{1,2,3,4,5} --json data/metastore2/runs/determinism-report.json
 ```
 
 ```bash
-python3 log-extraction/analysis/determinism.py log-extraction/runs/run-1 log-extraction/runs/run-2 log-extraction/runs/slow-1 log-extraction/runs/slow-2 --json log-extraction/runs/determinism-report-slow.json
+python3 projects/metastore2/analysis/determinism.py data/metastore2/runs/run-1 data/metastore2/runs/run-2 data/metastore2/runs/slow-1 data/metastore2/runs/slow-2 --json data/metastore2/runs/determinism-report-slow.json
 ```
 
 ```bash
-python3 log-extraction/analysis/isolation.py log-extraction/runs/run-1 log-extraction/runs/isolated --json log-extraction/runs/isolation-report.json
+python3 projects/metastore2/analysis/isolation.py data/metastore2/runs/run-1 data/metastore2/runs/isolated --json data/metastore2/runs/isolation-report.json
 ```
 
 The runs (`runs/warmup`, `run-1` … `run-5`, `slow-1`, `slow-2`, about 60 MB each, and
-`runs/isolated/`, 63 MB for the 17 classes) and the three reports are in `log-extraction/runs/`;
+`runs/isolated/`, 63 MB for the 17 classes) and the three reports are in `data/metastore2/runs/`;
 they are git-ignored and excluded from the Docker build context.

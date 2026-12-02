@@ -27,15 +27,15 @@ Contents:
 
 ## 1. Build the image
 
-From the **repository root** (`atlasmap-test-extraction/`):
+From the **repository root** (`log-extraction-projects/`):
 
 ```bash
-docker build -f log-extraction/Dockerfile -t atlasmap-test-logs --build-arg GIT_COMMIT=$(git rev-parse HEAD) .
+tools/build.sh atlasmap
 ```
 
 `GIT_COMMIT` is optional and only ends up in `run.json`. The build needs network access (Maven
 Central); the containers it produces do not (they run with `--network none`). The first build takes
-about 10 minutes, mostly downloading dependencies; changes under `log-extraction/` rebuild in about
+about 10 minutes, mostly downloading dependencies; changes under `projects/atlasmap/` rebuild in about
 a minute.
 
 The image (`maven:3.9.9-eclipse-temurin-17`, JDK 17 as AtlasMap's CI) contains:
@@ -56,36 +56,36 @@ Output goes to the directory mounted on `/output`; existing output files there a
 Selected classes (comma- or space-separated simple or fully-qualified names; **recommended**):
 
 ```bash
-docker run --rm -v "$PWD/out:/output" -e TEST_CLASSES="DefaultAtlasContextTest,JsonJsonComplexTest,RestTest" atlasmap-test-logs
+docker run --rm -v "$PWD/data/atlasmap/out:/output" -e TEST_CLASSES="DefaultAtlasContextTest,JsonJsonComplexTest,RestTest" atlasmap-test-logs
 ```
 
 One method, or a Surefire pattern:
 
 ```bash
-docker run --rm -v "$PWD/out:/output" -e TEST_CLASSES="AtlasServiceTest#testListMappings*" atlasmap-test-logs
+docker run --rm -v "$PWD/data/atlasmap/out:/output" -e TEST_CLASSES="AtlasServiceTest#testListMappings*" atlasmap-test-logs
 ```
 
 The representative selection used to check the harness (26 classes from every module kind, 191
 tests in 24 JVMs, about one minute):
 
 ```bash
-docker run --rm -v "$PWD/out:/output" -e TEST_CLASSES="$(grep -v '^#' log-extraction/scripts/sample-classes.txt | paste -sd, -)" atlasmap-test-logs
+docker run --rm -v "$PWD/data/atlasmap/out:/output" -e TEST_CLASSES="$(grep -v '^#' projects/atlasmap/scripts/sample-classes.txt | paste -sd, -)" atlasmap-test-logs
 ```
 
 Only some modules (directories relative to the repository root), with all or selected classes:
 
 ```bash
-docker run --rm -v "$PWD/out:/output" -e TEST_MODULES="lib/core,camel" atlasmap-test-logs
+docker run --rm -v "$PWD/data/atlasmap/out:/output" -e TEST_MODULES="lib/core,camel" atlasmap-test-logs
 ```
 
 The integration-test modules (`lib/itests/*`) only, or everything but them:
 
 ```bash
-docker run --rm -v "$PWD/out:/output" -e TEST_SCOPE=it atlasmap-test-logs
+docker run --rm -v "$PWD/data/atlasmap/out:/output" -e TEST_SCOPE=it atlasmap-test-logs
 ```
 
 ```bash
-docker run --rm -v "$PWD/out:/output" -e TEST_SCOPE=unit atlasmap-test-logs
+docker run --rm -v "$PWD/data/atlasmap/out:/output" -e TEST_SCOPE=unit atlasmap-test-logs
 ```
 
 Whole suite (empty `TEST_CLASSES`): 207 test classes, 1,646 tests in 27 modules, including an
@@ -93,7 +93,7 @@ embedded Kafka cluster and two Spring Boot applications; about 100 s and ~64,500
 records on a 6-vCPU Docker Desktop (see [DETERMINISM.md](DETERMINISM.md) for 5 reference runs):
 
 ```bash
-docker run --rm -v "$PWD/out:/output" atlasmap-test-logs
+docker run --rm -v "$PWD/data/atlasmap/out:/output" atlasmap-test-logs
 ```
 
 A class name that exists in two modules (`DefaultAtlasContextTest`, `ExpressionTest`) runs in both.
@@ -144,7 +144,7 @@ pip install jsonschema
 ```
 
 ```bash
-python3 log-record-standard/tools/validate.py atlasmap-test-extraction/out --extension atlasmap-test-extraction/log-extraction/schema/log-record.schema.json
+python3 log-record-standard/tools/validate.py data/atlasmap/out --extension projects/atlasmap/schema/log-record.schema.json
 ```
 
 It prints `OK` (exit 0) or the failed checks. A `timestamp_order` warning is expected: concurrent

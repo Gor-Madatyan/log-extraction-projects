@@ -3,7 +3,7 @@
 Runs the tests of **dm.ai** (DMTools), module **`dmtools-core`** (Gradle, Java 17, JUnit Jupiter and
 JUnit 4 through the Vintage engine, Log4j 2), in a self-contained Docker image and captures every
 log line produced during the run as JSON lines, in the **LogPath log-record standard 1.0.0**
-(`log-record-standard/` next to this repository) with the **dm-ai extension 1.0.0**:
+(`log-record-standard/` at the root of this repository) with the **dm-ai extension 1.0.0**:
 
 | File | Content |
 |---|---|
@@ -24,32 +24,32 @@ From the project folder (`log-extraction-projects/dm.ai/`). The harness is commi
 commit, so pass the upstream commit to the build:
 
 ```bash
-docker build -f log-extraction/Dockerfile -t dm-ai-test-logs --build-arg GIT_COMMIT=$(git rev-parse HEAD~1) .
+tools/build.sh dm-ai
 ```
 
 Selected classes (recommended):
 
 ```bash
-docker run --rm -v "$PWD/log-extraction/output/run:/output" -e TEST_CLASSES="ChangelogTest,AIPromptConfigTest" dm-ai-test-logs
+docker run --rm -v "$PWD/data/dm-ai/output/run:/output" -e TEST_CLASSES="ChangelogTest,AIPromptConfigTest" dm-ai-test-logs
 ```
 
 The representative selection (21 classes, 714 tests, about 28 seconds):
 
 ```bash
-docker run --rm -v "$PWD/log-extraction/output/run:/output" -e TEST_CLASSES="$(grep -v '^#' log-extraction/scripts/sample-classes.txt | paste -sd, -)" dm-ai-test-logs
+docker run --rm -v "$PWD/data/dm-ai/output/run:/output" -e TEST_CLASSES="$(grep -v '^#' projects/dm-ai/scripts/sample-classes.txt | paste -sd, -)" dm-ai-test-logs
 ```
 
 Whole suite (593 classes, 8,034 tests, 129–159 s and about 143 MB of JSONL per run; **run six times**
 for the determinism study, with `LOGEXTRACT_PRESERVE_LOG_LEVELS=true`; exit code 1 because 12 tests fail):
 
 ```bash
-docker run --rm -v "$PWD/log-extraction/output/run:/output" -e LOGEXTRACT_PRESERVE_LOG_LEVELS=true dm-ai-test-logs
+docker run --rm -v "$PWD/data/dm-ai/output/run:/output" -e LOGEXTRACT_PRESERVE_LOG_LEVELS=true dm-ai-test-logs
 ```
 
 Validate (needs `pip install jsonschema referencing`; run from `log-extraction-projects/`):
 
 ```bash
-python3 log-record-standard/tools/validate.py dm.ai/log-extraction/output/run
+python3 log-record-standard/tools/validate.py data/dm-ai/output/run
 ```
 
 ## Documentation
@@ -64,7 +64,7 @@ python3 log-record-standard/tools/validate.py dm.ai/log-extraction/output/run
 ## Layout
 
 ```
-log-extraction/
+projects/dm-ai/
 ├── Dockerfile, Dockerfile.dockerignore
 ├── USAGE.md, SCHEMA.md, DETERMINISM.md, README.md
 ├── docker/            entrypoint (run-tests.sh), Gradle init scripts, log4j2-extract.xml

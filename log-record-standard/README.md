@@ -9,7 +9,7 @@ Each project's harness **extends** the standard: it uses the base record unchang
 project-specific under one field, `ext`, described by a small extension schema.
 
 The standard was derived from the two existing harnesses
-([pf4j](../pf4j-test-extraction/log-extraction) and [microcks](../microcks-test-extraction/log-extraction)):
+([pf4j](../projects/pf4j) and [microcks](../projects/microcks)):
 their common fields became the base, their naming was unified, and each one's extra fields went to
 its extension. [MIGRATION.md](MIGRATION.md) maps the old fields to the new ones and lists what each
 harness still has to change.
@@ -353,15 +353,20 @@ Warning only: `timestamp` going backwards in `seq` order (expected with concurre
 
 ## 11. Harness interface
 
-### Layout in the project repository
+### Layout in the project folder
+
+Each harness lives in `projects/<project>/` of the log-extraction-projects repository. The
+project's own sources are not committed: `upstream.env` names the upstream repository and the pinned
+commit, and the build fetches that commit.
 
 ```
-<repo>/log-extraction/
+projects/<project>/
+├── upstream.env                  UPSTREAM_URL, UPSTREAM_COMMIT (the pinned system under test)
 ├── README.md                     overview, quick start, results of the reference runs, limitations
 ├── SCHEMA.md                     the record in this project, including what it adds to the standard (§12)
 ├── USAGE.md                      build, run, variables, exit codes, validation, reading the logs
 ├── DETERMINISM.md                repeat-run study
-├── Dockerfile                    image <project>-test-logs, built from the repository root
+├── Dockerfile                    image <project>-test-logs; context = this folder, upstream = named context
 ├── Dockerfile.dockerignore
 ├── schema/log-record.schema.json extension schema, $ref to the base
 ├── scripts/                      sample-classes.txt (representative selection), run-repeated.sh
@@ -376,11 +381,11 @@ an `EXTENSION.md` instead of, or as well as, `SCHEMA.md`.
 ### Build and run
 
 ```bash
-docker build -f log-extraction/Dockerfile -t <project>-test-logs .
+tools/build.sh <project>
 ```
 
 ```bash
-docker run --rm -v "$PWD/out:/output" <project>-test-logs
+docker run --rm -v "$PWD/data/<project>/out:/output" <project>-test-logs
 ```
 
 The image must contain everything the tests need (dependencies, compiled classes) so that the run
@@ -415,7 +420,7 @@ its README and must not reuse a standard name with another meaning.
 ## 12. Writing an extension
 
 1. Copy [schema/extension.template.schema.json](schema/extension.template.schema.json) to
-   `log-extraction/schema/log-record.schema.json` and replace `PROJECT`.
+   `projects/<project>/schema/log-record.schema.json` and replace `PROJECT`.
 2. An extension may only:
    - fix `project` and `schema_extension` (`const`);
    - define the content of `ext` (with `additionalProperties: false`, every key required, same
@@ -425,13 +430,13 @@ its README and must not reuse a standard name with another meaning.
    It never adds a top-level field, never widens a base constraint and never changes a field's
    meaning. Data that some projects have and others do not (tracing ids, SLF4J markers,
    elapsed time) belongs in `ext`.
-3. Write `log-extraction/SCHEMA.md` (full section list in [PROCEDURE.md](../PROCEDURE.md), Phase 4).
+3. Write `projects/<project>/SCHEMA.md` (full section list in [PROCEDURE.md](../PROCEDURE.md), Phase 4).
    Among its sections, these four describe the extension:
    - **Origin rules** (§5 *Which file a record goes to*): which code locations are `app`; how runtime and test-only libraries are told apart.
    - **Process model** (§6 *Sessions*): how many processes a run has and what `process.module` holds.
    - **Extension fields** (§8): each `ext` field and its purpose.
    - **Known gaps** (§11): anything the harness cannot capture (output written natively by the JVM, mocked loggers...).
-4. Run `python3 <standard>/tools/validate.py OUTPUT_DIR --extension log-extraction/schema/log-record.schema.json`
+4. Run `python3 <standard>/tools/validate.py OUTPUT_DIR --extension projects/<project>/schema/log-record.schema.json`
    on every reference run; it must print `OK`. A reference run covers the whole suite, or a
    representative selection when the whole suite is too large to run. The documents say which.
 5. Copy the extension schema into [extensions/](extensions) as `<project>.schema.json`, so the

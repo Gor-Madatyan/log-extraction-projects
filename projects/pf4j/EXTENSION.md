@@ -1,7 +1,7 @@
 # pf4j extension of the LogPath log-record standard
 
 The harness writes **LogPath log-record standard 1.0.0** (`schema_version: "1.0.0"`) with the extension
-**`pf4j/1.0.0`** (`schema_extension`). The standard lives in `log-record-standard/`, next to this repository
+**`pf4j/1.0.0`** (`schema_extension`). The standard lives in `log-record-standard/`, at the root of this repository
 in the LogPath workspace. Its README defines every field, the routing rules, sessions, lifecycle events, `run.json` and the
 harness interface. This page lists only what pf4j adds or narrows, as section 12 of the standard requires.
 

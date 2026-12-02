@@ -3,15 +3,16 @@
 # test sessions of these runs with the same tests in a combined run shows whether a test's logs depend on the classes
 # that ran before it in the same JVM (static caches, one-time initialisation). Used for DETERMINISM.md.
 #
-# Usage: log-extraction/scripts/run-isolated.sh [OUT_DIR] [-- extra "docker run" args]
-#   OUT_DIR  parent directory, one sub-directory per class (default log-extraction/runs/isolated)
+# Usage: projects/bchemxtract/scripts/run-isolated.sh [OUT_DIR] [-- extra "docker run" args]
+#   OUT_DIR  parent directory, one sub-directory per class (default data/bchemxtract/runs/isolated)
 # Environment:
 #   IMAGE         image to run (default bchemxtract-test-logs)
 #   CLASSES_FILE  test classes, one per line, '#' comments (default scripts/sample-classes.txt)
 set -euo pipefail
 
 HERE=$(cd "$(dirname "$0")" && pwd)
-OUT_DIR=${1:-"$HERE/../runs/isolated"}
+ROOT=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
+OUT_DIR=${1:-"$ROOT/data/bchemxtract/runs/isolated"}
 shift $(( $# > 1 ? 1 : $# ))
 [ "${1:-}" = "--" ] && shift
 IMAGE=${IMAGE:-bchemxtract-test-logs}

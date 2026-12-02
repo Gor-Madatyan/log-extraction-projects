@@ -1,6 +1,6 @@
 /*
  * LogPath test-log extractor for ai-git-bot. Derived from the LogPath microcks harness
- * (microcks-test-extraction/log-extraction/extractor, Apache License 2.0, The Microcks Authors).
+ * (projects/microcks/extractor, Apache License 2.0, The Microcks Authors).
  */
 package logpath.logextract;
 

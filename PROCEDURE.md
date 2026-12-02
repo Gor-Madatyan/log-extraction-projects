@@ -1,7 +1,7 @@
 # Log-extraction harness procedure
 
 How to build, check and document a test-log extraction harness for a new project. Every project
-in this folder gets the same harness: a Docker image that runs the project's tests and writes the
+in this repository gets the same harness: a Docker image that runs the project's tests and writes the
 logs produced during the run as JSON lines, following the
 [LogPath log-record standard](log-record-standard/README.md) (base 1.0.0).
 
@@ -26,24 +26,39 @@ Contents:
 
 ## How to use this page
 
-Clone the project into `log-extraction-projects/<upstream-name>-test-extraction/` and start Claude Code
-in that folder. The work happens in two sessions, with your decision in between.
+Every project lives in `projects/<project-id>/` of this repository. The project's own sources are
+never committed or changed: they are a pinned upstream commit, checked out into `work/<project-id>/src`
+(git-ignored) and passed to the Docker build as a second build context. To start a project:
+
+1. Pick the commit to pin, normally the head of the upstream default branch on the day you start,
+   and write `projects/<project-id>/upstream.env`:
+
+   ```bash
+   UPSTREAM_URL=https://github.com/<owner>/<repo>.git
+   UPSTREAM_COMMIT=<full 40-character commit hash>
+   ```
+
+2. Check it out: `tools/fetch-upstream.sh <project-id>`. Phase 0 reads the sources in
+   `work/<project-id>/src`.
+3. Start Claude Code in the repository root (`log-extraction-projects/`).
+
+The work happens in two sessions, with your decision in between.
 
 **Prompt 1: harness, verification, schema and usage docs (phases 0–5).**
 
 ```
-Build the test-log extraction harness for this project by following ../PROCEDURE.md,
-phases 0 to 5. Stop at the cost gate and report the estimate for the whole suite.
+Build the test-log extraction harness for <project-id> (projects/<project-id>/) by following
+PROCEDURE.md, phases 0 to 5. Stop at the cost gate and report the estimate for the whole suite.
 ```
 
 **Prompt 2: determinism study and README (phases 6–7).** Pick one, based on the cost estimate:
 
 ```
-Continue with ../PROCEDURE.md phases 6 and 7 on the whole suite.
+Continue with PROCEDURE.md phases 6 and 7 for <project-id> on the whole suite.
 ```
 
 ```
-Continue with ../PROCEDURE.md phases 6 and 7 on the representative selection.
+Continue with PROCEDURE.md phases 6 and 7 for <project-id> on the representative selection.
 ```
 
 Requirements every harness meets, carried over from the original prompt:
@@ -65,34 +80,35 @@ this page); new ones follow them exactly.
 
 | Item | Convention |
 |---|---|
-| Project folder | `log-extraction-projects/<upstream-name>-test-extraction/`, the upstream repository unchanged |
-| Harness folder | `<project folder>/log-extraction/`. Nothing outside it is modified (Phase 3, check V12) |
+| Harness folder | `projects/<project-id>/`. Nothing outside it is modified, except the copy of the extension schema in `log-record-standard/extensions/` (Phase 3, check V12) |
+| Upstream | `projects/<project-id>/upstream.env` (`UPSTREAM_URL`, `UPSTREAM_COMMIT`); checked out by `tools/fetch-upstream.sh` into `work/<project-id>/src`, never edited. Build adjustments happen inside the image only |
 | Project id | lower-case letters, digits and `-`: `dependency-check`, `openapi-generator`. The same in `project`, the extension name and the image name |
 | Image name | `<project-id>-test-logs` |
-| Extension | `schema_extension = "<project-id>/1.0.0"`; schema in `log-extraction/schema/log-record.schema.json`, copied to `log-record-standard/extensions/<project-id>.schema.json` |
-| Capture code | `log-extraction/extractor/` (Java package `logpath.logextract`, harness name `logextract`) |
-| Container files | `log-extraction/docker/` (`run-tests.sh` entrypoint, logging configuration) |
-| Representative selection | `log-extraction/scripts/sample-classes.txt`: one fully-qualified class per line, `#` comments, one comment line per group saying what kind of test the group covers |
-| Run scripts | `log-extraction/scripts/run-repeated.sh [RUNS] [OUT_DIR] [-- docker run args]`, run from the project folder, with the variables `IMAGE`, `TEST_CLASSES`, `CLASSES_FILE`, `TEST_SCOPE`, `PREFIX`, `WARMUP`, `START`. Default `OUT_DIR` is `log-extraction/runs`. `TEST_CLASSES` and `CLASSES_FILE` both empty means the whole suite, as in the container. Combine openapi-generator's script (`PREFIX`, `TEST_SCOPE`) with atlasmap's selection default. `run-isolated.sh [OUT_DIR]` when Phase 6 runs on a selection |
-| Analysis | `log-extraction/analysis/determinism.py`; `isolation.py` when Phase 6 runs on a selection |
-| Run output | `log-extraction/output/sample/` (reference run), `log-extraction/runs/warmup`, `runs/run-1` … `runs/run-5`, `runs/slow-1..2`, `runs/isolated/<SimpleClassName>`, `runs/determinism-report*.json`. All git-ignored (`log-extraction/.gitignore`) and in `Dockerfile.dockerignore` |
-| Documents | `log-extraction/SCHEMA.md`, `USAGE.md`, `DETERMINISM.md`, `README.md`. `SCHEMA.md` contains the four parts the standard requires of an extension (standard §12, Phase 4); no separate `EXTENSION.md` |
+| Extension | `schema_extension = "<project-id>/1.0.0"`; schema in `projects/<project-id>/schema/log-record.schema.json`, copied to `log-record-standard/extensions/<project-id>.schema.json` |
+| Capture code | `extractor/` (Java package `logpath.logextract`, harness name `logextract`) |
+| Container files | `docker/` (`run-tests.sh` entrypoint, logging configuration) |
+| Representative selection | `scripts/sample-classes.txt`: one fully-qualified class per line, `#` comments, one comment line per group saying what kind of test the group covers |
+| Run scripts | `scripts/run-repeated.sh [RUNS] [OUT_DIR] [-- docker run args]`, run from any folder, with the variables `IMAGE`, `TEST_CLASSES`, `CLASSES_FILE`, `TEST_SCOPE`, `PREFIX`, `WARMUP`, `START`. Default `OUT_DIR` is `$ROOT/data/<project-id>/runs`, with `ROOT=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)`. `TEST_CLASSES` and `CLASSES_FILE` both empty means the whole suite, as in the container. Combine openapi-generator's script (`PREFIX`, `TEST_SCOPE`) with atlasmap's selection default. `run-isolated.sh [OUT_DIR]` when Phase 6 runs on a selection |
+| Analysis | `analysis/determinism.py`; `isolation.py` when Phase 6 runs on a selection |
+| Run output | `data/<project-id>/output/sample/` (reference run), `data/<project-id>/runs/warmup`, `runs/run-1` … `runs/run-5`, `runs/slow-1..2`, `runs/isolated/<SimpleClassName>`, `runs/determinism-report*.json`. `data/` is git-ignored and outside the Docker build context |
+| Documents | `SCHEMA.md`, `USAGE.md`, `DETERMINISM.md`, `README.md`. `SCHEMA.md` contains the four parts the standard requires of an extension (standard §12, Phase 4); no separate `EXTENSION.md` |
 
-Start from the newest existing harness with the same stack and adapt it; do not write the capture
-code from scratch:
+Paths in this table without a leading folder are relative to `projects/<project-id>/`. Start from
+the newest existing harness with the same stack and adapt it; do not write the capture code from
+scratch:
 
 | Stack of the new project | Start from |
 |---|---|
-| Maven, JUnit 5, Logback, one or few modules | `DependencyCheck-test-extraction`, `openapi-generator-test-extraction` |
-| TestNG (alone or with JUnit) | `openapi-generator-test-extraction` (`TestNgPhaseListener`) |
-| Log4j 2, or several logging backends | `atlasmap-test-extraction` (`Log4j2JsonlAppender` + `LogbackJsonlAppender`) |
-| Spring Boot application contexts, background threads | `ai-git-bot-test-extraction` |
-| Integration tests in separate forks, Testcontainers / Docker-in-Docker | `microcks-test-extraction` |
-| Determinism and isolation analysis | `openapi-generator-test-extraction/log-extraction/analysis/` (newest `determinism.py`, plus `isolation.py`) |
+| Maven, JUnit 5, Logback, one or few modules | `projects/dependency-check`, `projects/openapi-generator` |
+| TestNG (alone or with JUnit) | `projects/openapi-generator` (`TestNgPhaseListener`) |
+| Log4j 2, or several logging backends | `projects/atlasmap` (`Log4j2JsonlAppender` + `LogbackJsonlAppender`) |
+| Spring Boot application contexts, background threads | `projects/ai-git-bot` |
+| Integration tests in separate forks, Testcontainers / Docker-in-Docker | `projects/microcks` |
+| Determinism and isolation analysis | `projects/openapi-generator/analysis/` (newest `determinism.py`, plus `isolation.py`) |
 
 ## Phase 0: Survey the project
 
-Read before writing anything. Record what you find: it becomes `SCHEMA.md` §10 *Decisions* and
+Read the upstream sources in `work/<project-id>/src` before writing anything. Record what you find: it becomes `SCHEMA.md` §10 *Decisions* and
 §11 *Known gaps*.
 
 | Question | Where to look |
@@ -120,7 +136,7 @@ Before writing capture code, decide and write down what is project-specific:
 
 1. **Extension schema.** Copy
    [log-record-standard/schema/extension.template.schema.json](log-record-standard/schema/extension.template.schema.json)
-   to `log-extraction/schema/log-record.schema.json`, replace `PROJECT`, and define `ext` (standard
+   to `projects/<project-id>/schema/log-record.schema.json`, replace `PROJECT`, and define `ext` (standard
    §12: `additionalProperties: false`, every key required, `null` / `{}` / `[]` when not
    applicable). Reuse the names other projects already use when the meaning is the same:
 
@@ -151,12 +167,17 @@ Write these four decisions as the first draft of `SCHEMA.md` §5, §6, §8 befor
 
 ## Phase 2: Implement the harness
 
-### 2.1 Docker image (`log-extraction/Dockerfile`)
+### 2.1 Docker image (`Dockerfile`)
 
-Built from the repository root: `docker build -f log-extraction/Dockerfile -t <project-id>-test-logs --build-arg GIT_COMMIT=$(git rev-parse HEAD) .`
+Built with `tools/build.sh <project-id>` (from any folder). It fetches the pinned commit when
+needed and runs `docker build` with the harness folder `projects/<project-id>/` as the build context,
+the upstream checkout as a second named context `upstream`, and `GIT_COMMIT` set to the pinned
+commit. In the Dockerfile, harness files are copied from the main context (`COPY extractor/ …`) and
+upstream files with `COPY --from=upstream …`.
 
-- **Multi-stage:** (1) build the extractor jar; (2) copy the sources with
-  `COPY --exclude=log-extraction . .`, so harness changes do not rebuild the slow layers, and
+- **Multi-stage:** (1) build the extractor jar; (2) copy the upstream sources with
+  `COPY --from=upstream . .` (add `--exclude=` for large trees the tests do not read), so
+  harness changes do not rebuild the slow layers, and
   compile main and test classes with all dependencies in the local repository; (3) add the
   extractor, `run-tests.sh`, logging configuration and extension schema.
 - **Classpath split** recorded at build time into `/opt/logextract/` (`app-modules.txt`,
@@ -170,10 +191,11 @@ Built from the repository root: `docker build -f log-extraction/Dockerfile -t <p
   run offline. Remove its output and any files the tests left behind.
 - `ARG GIT_COMMIT` → `ENV GIT_COMMIT` (into `run.json`), `VOLUME ["/output"]`,
   `ENTRYPOINT ["bash", "/opt/logextract/run-tests.sh"]`.
-- `Dockerfile.dockerignore`: `.git`, `**/target`, IDE folders, large trees the tests do not read,
-  `log-extraction/output`, `log-extraction/runs`, `log-extraction/extractor/target`.
+- `Dockerfile.dockerignore`: only the harness's own build outputs (`extractor/target`) and anything a
+  script may write inside the folder. The upstream checkout is already clean (no `.git`, no build
+  outputs).
 
-### 2.2 Entrypoint (`log-extraction/docker/run-tests.sh`)
+### 2.2 Entrypoint (`docker/run-tests.sh`)
 
 - Accepts every standard variable with its standard meaning and default (standard §11):
   `TEST_CLASSES`, `TEST_SCOPE`, `OUTPUT_DIR`, `RUN_ID`, `RUN_LABEL`, `LOG_LEVEL`, `CAPTURE_CONSOLE`,
@@ -191,7 +213,7 @@ Built from the repository root: `docker build -f log-extraction/Dockerfile -t <p
   build tool's exit code through.
 - Replaces existing output files; hands them to the owner of the mounted directory.
 
-### 2.3 Extractor (`log-extraction/extractor/`)
+### 2.3 Extractor (`extractor/`)
 
 Same components as the existing harnesses:
 
@@ -232,8 +254,8 @@ A check that cannot be run is reported as not run, with the reason.
 | # | Check | Pass when |
 |---|---|---|
 | V1 | Image builds from a clean state; warm-up passes | Build exits 0 |
-| V2 | The selection runs (reference run into `output/sample/`) | Exit 0, or 1 with every failure explained (V8); `run.json` `complete: true`; both files non-empty |
-| V3 | Standard validator on every run produced in this phase, from `log-extraction-projects/` (needs `pip install jsonschema referencing`): `python3 log-record-standard/tools/validate.py <out> --extension <project folder>/log-extraction/schema/log-record.schema.json` | Prints `OK`. The only accepted warning is `timestamp_order`, and its cause is explained in `SCHEMA.md` §11 |
+| V2 | The selection runs (reference run into `data/<project-id>/output/sample/`) | Exit 0, or 1 with every failure explained (V8); `run.json` `complete: true`; both files non-empty |
+| V3 | Standard validator on every run produced in this phase, from `log-extraction-projects/` (needs `pip install jsonschema referencing`): `python3 log-record-standard/tools/validate.py <out> --extension projects/<project-id>/schema/log-record.schema.json` | Prints `OK`. The only accepted warning is `timestamp_order`, and its cause is explained in `SCHEMA.md` §11 |
 | V4 | Second run of the selection, compared with the first (`analysis/determinism.py` on the two runs) | Same test count and outcomes; record counts equal or the difference explained; event-key sequences identical in nearly every test session |
 | V5 | Routing: distribution of `stream` × `origin.category` × `origin.resolution` (below) | No test-class caller in `app-logs.jsonl`; the top loggers of `app-logs.jsonl` are production code or runtime libraries; `unknown` / `unresolved` absent or explained |
 | V6 | Capture completeness: sample about 20 lines of `raw/console.log` printed by application code and find each one in the JSONL files; check that every logging backend and bridge reached by the selection produced records | Every sampled line found; no backend silently bypassed |
@@ -242,7 +264,7 @@ A check that cannot be run is reported as not run, with the reason.
 | V9 | Interface: `TEST_CLASSES=OneClass#oneMethod` → exit 0; an unknown class → exit 2 with `ext.unmatched_selection`; invalid `TEST_SCOPE` → exit 2; `TEST_SCOPE=it` (and `unit`) → the expected classes, or exit 2 if none exist | As stated |
 | V10 | Variables: `LOG_LEVEL=INFO` gives fewer records; `CAPTURE_CONSOLE=false` gives no `stdout` / `stderr` records; `MAX_STACK_DEPTH=3` gives `frames_omitted > 0`; `RUN_ID` / `RUN_LABEL` appear in records / `run.json`; a second run into the same directory replaces the files | As stated |
 | V11 | Offline and error paths: the selection with `docker run --network none`; a crashing test JVM (e.g. `RUNTIME_OPTS=-Xmx8m`) | Offline run exits 0 (or the tests that need network are listed); crash gives exit 3 and `complete: false` |
-| V12 | Repository untouched: `git status --porcelain` lists nothing outside `log-extraction/` | Empty |
+| V12 | Nothing changed outside the harness: `git status --porcelain` lists nothing outside `projects/<project-id>/` and `log-record-standard/extensions/<project-id>.schema.json`; no build step writes to `work/<project-id>/src` | Empty |
 | V13 | Extension registered: schema copied to `log-record-standard/extensions/<project-id>.schema.json`; the validator without `--extension` finds it | Validator `OK` |
 
 V5 in practice (inside the output directory):
@@ -268,7 +290,7 @@ Fix and re-run until every check passes. Then copy the final extension schema to
 
 Two separate documents, in the section order of the existing projects so readers find the same
 thing in the same place. Every number in them comes from a real run (the reference run in
-`output/sample/` or the V-checks), and every command in them was executed.
+`data/<project-id>/output/sample/` or the V-checks), and every command in them was executed.
 
 **`SCHEMA.md`: the record.**
 
@@ -341,18 +363,18 @@ Question: does running the same tests again produce the same logs, and where it 
 
 - One image, built once; record its digest (`docker image inspect --format '{{.Id}}'`) and commit.
 - One discarded warm-up, then **5 runs back to back**, a fresh container each, default variables,
-  into `runs/run-1` … `runs/run-5`. Commands are run from the project folder.
+  into `runs/run-1` … `runs/run-5`. Commands are run from the repository root.
 
   Whole suite (add `TEST_SCOPE=unit` or similar if Phase 5 excluded something):
 
   ```bash
-  WARMUP=true log-extraction/scripts/run-repeated.sh 5 log-extraction/runs
+  WARMUP=true projects/<project-id>/scripts/run-repeated.sh 5 data/<project-id>/runs
   ```
 
   Representative selection:
 
   ```bash
-  WARMUP=true CLASSES_FILE=log-extraction/scripts/sample-classes.txt log-extraction/scripts/run-repeated.sh 5 log-extraction/runs
+  WARMUP=true CLASSES_FILE=projects/<project-id>/scripts/sample-classes.txt projects/<project-id>/scripts/run-repeated.sh 5 data/<project-id>/runs
   ```
 
 - Run the validator on every run: it must print `OK`, and `run.json` must say `complete: true`.
@@ -367,11 +389,11 @@ When Phase 6 uses the selection, also run experiments B and C:
 | C. Isolated: every class of the selection alone in its own container, compared with the same tests in run 1 | Whether a test's logs depend on the classes that ran before it in the same JVM (static caches, one-time warnings). This is what changes when a test runs inside the whole suite |
 
 ```bash
-PREFIX=slow CLASSES_FILE=log-extraction/scripts/sample-classes.txt log-extraction/scripts/run-repeated.sh 2 log-extraction/runs -- --cpus=1
+PREFIX=slow CLASSES_FILE=projects/<project-id>/scripts/sample-classes.txt projects/<project-id>/scripts/run-repeated.sh 2 data/<project-id>/runs -- --cpus=1
 ```
 
 ```bash
-log-extraction/scripts/run-isolated.sh log-extraction/runs/isolated
+projects/<project-id>/scripts/run-isolated.sh data/<project-id>/runs/isolated
 ```
 
 Experiment B is also worth running on the whole suite when Phase 0 found timing-dependent logging.
@@ -379,17 +401,17 @@ Experiment B is also worth running on the whole suite when Phase 0 found timing-
 ### 6.2 Analysis
 
 ```bash
-python3 log-extraction/analysis/determinism.py log-extraction/runs/run-{1,2,3,4,5} --json log-extraction/runs/determinism-report.json
+python3 projects/<project-id>/analysis/determinism.py data/<project-id>/runs/run-{1,2,3,4,5} --json data/<project-id>/runs/determinism-report.json
 ```
 
 With experiments B and C:
 
 ```bash
-python3 log-extraction/analysis/determinism.py log-extraction/runs/run-1 log-extraction/runs/run-2 log-extraction/runs/slow-1 log-extraction/runs/slow-2 --json log-extraction/runs/determinism-report-slow.json
+python3 projects/<project-id>/analysis/determinism.py data/<project-id>/runs/run-1 data/<project-id>/runs/run-2 data/<project-id>/runs/slow-1 data/<project-id>/runs/slow-2 --json data/<project-id>/runs/determinism-report-slow.json
 ```
 
 ```bash
-python3 log-extraction/analysis/isolation.py log-extraction/runs/run-1 log-extraction/runs/isolated --json log-extraction/runs/isolation-report.json
+python3 projects/<project-id>/analysis/isolation.py data/<project-id>/runs/run-1 data/<project-id>/runs/isolated --json data/<project-id>/runs/isolation-report.json
 ```
 
 `determinism.py` aligns sessions across runs on `session.key` and compares, per session and stream, in
@@ -439,7 +461,7 @@ Last, because it summarises everything else. Sections, as in the existing projec
 3. Quick start: build; run a selection; run the representative selection; the whole suite with its
    size and whether it was run; validate
 4. Documentation table (`USAGE.md`, `SCHEMA.md`, `DETERMINISM.md`, the schema file)
-5. Layout tree of `log-extraction/`
+5. Layout tree of `projects/<project-id>/`
 6. Results of the reference runs: table (tests, duration, records and sessions per file,
    validation) and the determinism highlights
 7. Requirements and limitations (Docker, network for the build only, process model, volume,
@@ -451,15 +473,15 @@ Last, because it summarises everything else. Sections, as in the existing projec
 |---|---|
 | Image builds; warm-up passes | V1 |
 | Every V-check passed, or reported as not run with the reason | V1–V13 |
-| Extension schema in `log-extraction/schema/` and in `log-record-standard/extensions/` | V13 |
-| Every run kept in `output/` or `runs/` validates `OK` and is `complete` | V3, 6.1 |
+| Extension schema in `projects/<project-id>/schema/` and in `log-record-standard/extensions/` | V13 |
+| Every run kept in `data/<project-id>/` validates `OK` and is `complete` | V3, 6.1 |
 | `SCHEMA.md`, `USAGE.md`, `DETERMINISM.md`, `README.md` written with the sections above | Phases 4, 6, 7 |
-| Every number in the documents traceable to a `run.json` or report in `output/` / `runs/` | Re-read against the reports |
+| Every number in the documents traceable to a `run.json` or report in `data/<project-id>/` | Re-read against the reports |
 | Every command in the documents executed as written, from the directory the document names | Copy-paste each one |
 | Every relative link in the documents resolves | Link check |
 | Whether the whole suite was run is stated in `README.md`, `USAGE.md`, `SCHEMA.md` §11 and `DETERMINISM.md` | Read |
-| No repository file changed outside `log-extraction/` | V12 |
-| `output/` and `runs/` git-ignored and excluded from the Docker context | `.gitignore`, `Dockerfile.dockerignore` |
+| No file changed outside `projects/<project-id>/` (and the extension copy) | V12 |
+| Run output only under `data/<project-id>/` (git-ignored, outside the Docker context) | `git status` |
 
 ## Lessons from earlier projects
 

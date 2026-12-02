@@ -1,6 +1,6 @@
 # signservice test-log extraction
 
-Runs the JUnit tests of Sweden Connect SignService (seven modules, see [MODULES.md](../MODULES.md)) in
+Runs the JUnit tests of Sweden Connect SignService (seven modules, see [MODULES.md](MODULES.md)) in
 a self-contained Docker image and captures every log line produced during the run as JSON lines, in
 the **LogPath log-record standard 1.0.0** ([log-record-standard/](../../log-record-standard)) with
 the **signservice extension 1.0.0**:
@@ -23,29 +23,29 @@ test runs ([SCHEMA.md §10](SCHEMA.md#10-decisions)).
 
 ## Quick start
 
-From the repository root (`signservice-test-extraction/`):
+From the repository root (`log-extraction-projects/`):
 
 ```bash
-docker build -f log-extraction/Dockerfile -t signservice-test-logs --build-arg GIT_COMMIT=$(git rev-parse HEAD) .
+tools/build.sh signservice
 ```
 
 Selected test classes (`Class#method` and Surefire patterns work too):
 
 ```bash
-docker run --rm -v "$PWD/out:/output" -e TEST_CLASSES="ChoiceTest,DssProtocolHandlerTest" signservice-test-logs
+docker run --rm -v "$PWD/data/signservice/out:/output" -e TEST_CLASSES="ChoiceTest,DssProtocolHandlerTest" signservice-test-logs
 ```
 
 The 19-class representative selection (231 tests, about 20 s), used to check the harness:
 
 ```bash
-docker run --rm -v "$PWD/out:/output" -e TEST_CLASSES="$(grep -v '^\s*#' log-extraction/scripts/sample-classes.txt | grep -v '^\s*$' | paste -sd, -)" signservice-test-logs
+docker run --rm -v "$PWD/data/signservice/out:/output" -e TEST_CLASSES="$(grep -v '^\s*#' projects/signservice/scripts/sample-classes.txt | grep -v '^\s*$' | paste -sd, -)" signservice-test-logs
 ```
 
 The whole suite (96 classes, 468 tests, about 25 s, 7.7 MB of JSON lines; **it was run**). `--network none`
 keeps one test that downloads live SAML metadata independent of that server:
 
 ```bash
-docker run --rm --network none -v "$PWD/out:/output" signservice-test-logs
+docker run --rm --network none -v "$PWD/data/signservice/out:/output" signservice-test-logs
 ```
 
 Exit codes: `0` all passed, `1` a test failed (logs complete), `2` bad selection or no tests, `3`
@@ -53,7 +53,7 @@ harness error (output incomplete). Check an output directory, from `log-extracti
 jsonschema referencing`):
 
 ```bash
-python3 log-record-standard/tools/validate.py signservice-test-extraction/out --extension signservice-test-extraction/log-extraction/schema/log-record.schema.json
+python3 log-record-standard/tools/validate.py data/signservice/out --extension projects/signservice/schema/log-record.schema.json
 ```
 
 ## Documentation
@@ -68,7 +68,7 @@ python3 log-record-standard/tools/validate.py signservice-test-extraction/out --
 ## Layout
 
 ```
-log-extraction/
+projects/signservice/
 ├── README.md / USAGE.md / SCHEMA.md / DETERMINISM.md
 ├── Dockerfile                      # image: JDK 17 + Maven + compiled SignService + offline dependencies + Logback
 ├── Dockerfile.dockerignore

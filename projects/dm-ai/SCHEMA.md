@@ -62,7 +62,7 @@ OUTPUT_DIR/
 
 Both JSONL files are UTF-8, one record per line, written and flushed line by line as events happen.
 In the reference run of the representative selection (21 classes, 714 tests;
-[scripts/sample-classes.txt](scripts/sample-classes.txt); `log-extraction/output/sample`)
+[scripts/sample-classes.txt](scripts/sample-classes.txt); `data/dm-ai/output/sample`)
 `app-logs.jsonl` holds 3,594 records (7.0 MB) and `harness-logs.jsonl` 3,941 records (7.0 MB),
 2,895 of them lifecycle records.
 

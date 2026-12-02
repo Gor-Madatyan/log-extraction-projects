@@ -254,17 +254,17 @@ at image build).
 
 ## 6. Reproducing
 
-From `DependencyCheck-test-extraction/`, after building the image ([USAGE.md §1](USAGE.md#1-build-the-image)):
+From the repository root (`log-extraction-projects/`), after building the image ([USAGE.md §1](USAGE.md#1-build-the-image)):
 
 ```bash
-log-extraction/scripts/run-repeated.sh 5 log-extraction/runs
+projects/dependency-check/scripts/run-repeated.sh 5 data/dependency-check/runs
 ```
 
 ```bash
-python3 log-extraction/analysis/determinism.py log-extraction/runs/run-{1,2,3,4,5} --json log-extraction/runs/determinism-report.json > /dev/null
+python3 projects/dependency-check/analysis/determinism.py data/dependency-check/runs/run-{1,2,3,4,5} --json data/dependency-check/runs/determinism-report.json > /dev/null
 ```
 
-`run-repeated.sh` runs `TEST_SCOPE=unit` by default; set `CLASSES_FILE=log-extraction/scripts/sample-classes.txt`
+`run-repeated.sh` runs `TEST_SCOPE=unit` by default; set `CLASSES_FILE=projects/dependency-check/scripts/sample-classes.txt`
 (or `TEST_CLASSES=…`) for a smaller selection. The report holds every number on this page:
 `tests`, then per stream the session-level checks, `event_keys`, `record_level`, `views` and
 examples. Each run directory also passes the standard's validator.

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://logpath.local/schemas/log-record/ext/ai-git-bot/1.0.0",
   "title": "ai-git-bot log record (LogPath base 1.0.0 + ai-git-bot extension 1.0.0)",
-  "description": "ai-git-bot (Spring Boot 4, single Maven module) runs its JUnit 5 suite through Surefire in one test JVM, with Logback. The base record carries the session / test correlation; the extension keeps the Logback / SLF4J 2 and tracing data the base standard does not define. Human-readable description: log-extraction/SCHEMA.md.",
+  "description": "ai-git-bot (Spring Boot 4, single Maven module) runs its JUnit 5 suite through Surefire in one test JVM, with Logback. The base record carries the session / test correlation; the extension keeps the Logback / SLF4J 2 and tracing data the base standard does not define. Human-readable description: projects/ai-git-bot/SCHEMA.md.",
   "allOf": [
     { "$ref": "https://logpath.local/schemas/log-record/1.0.0/base.schema.json" }
   ],

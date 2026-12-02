@@ -1,7 +1,7 @@
 /*
  * LogPath test-log extractor for dm.ai (dmtools-core). Derived from the LogPath metastore2 / javarosa / atlasmap / ai-git-bot /
  * microcks harnesses
- * (microcks-test-extraction/log-extraction/extractor, Apache License 2.0, The Microcks Authors).
+ * (projects/microcks/extractor, Apache License 2.0, The Microcks Authors).
  */
 package logpath.logextract;
 
@@ -29,7 +29,7 @@ import logpath.logextract.OriginClassifier.Origin;
 
 /**
  * Process-wide singleton that owns the two JSONL output files and builds LogPath standard 1.0.0 records with the
- * dm-ai extension 1.0.0 (see log-extraction/SCHEMA.md). One instance per test JVM (dmtools-core: a single Gradle
+ * dm-ai extension 1.0.0 (see projects/dm-ai/SCHEMA.md). One instance per test JVM (dmtools-core: a single Gradle
  * test worker). The Log4j 2 appender and the console capture only delegate to it, so it survives Log4j 2
  * re-configurations.
  */

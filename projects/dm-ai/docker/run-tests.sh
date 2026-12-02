@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs the tests of dm.ai's dmtools-core module inside the container and writes their logs in the LogPath log-record
 # standard 1.0.0 with the dm-ai extension 1.0.0 (app-logs.jsonl, harness-logs.jsonl, run.json, raw/).
-# See log-extraction/USAGE.md and log-extraction/SCHEMA.md.
+# See projects/dm-ai/USAGE.md and projects/dm-ai/SCHEMA.md.
 #
 # Standard variables (LogPath README, section 11):
 #   TEST_CLASSES     Tests to run, comma- or space-separated: simple or fully-qualified class names, Class#method,

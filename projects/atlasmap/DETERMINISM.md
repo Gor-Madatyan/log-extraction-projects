@@ -323,18 +323,18 @@ hashes in Spring's `Using TestExecutionListeners: […@7772ec28, …]`.
 
 ## 6. Reproducing
 
-From `atlasmap-test-extraction/` (image built as in [USAGE.md §1](USAGE.md#1-build-the-image)):
+From the repository root (`log-extraction-projects/`) (image built as in [USAGE.md §1](USAGE.md#1-build-the-image)):
 
 ```bash
-log-extraction/scripts/run-repeated.sh 5 log-extraction/runs/determinism
+projects/atlasmap/scripts/run-repeated.sh 5 data/atlasmap/runs/determinism
 ```
 
 ```bash
-python3 log-extraction/analysis/determinism.py log-extraction/runs/determinism/run-{1..5} --json log-extraction/runs/determinism/determinism-report.json
+python3 projects/atlasmap/analysis/determinism.py data/atlasmap/runs/determinism/run-{1..5} --json data/atlasmap/runs/determinism/determinism-report.json
 ```
 
 `run-repeated.sh` runs the whole suite by default (about 100 s per run on the host above); set
-`CLASSES_FILE=log-extraction/scripts/sample-classes.txt` or `TEST_CLASSES=…` for a selection, and
+`CLASSES_FILE=projects/atlasmap/scripts/sample-classes.txt` or `TEST_CLASSES=…` for a selection, and
 `WARMUP=true` for a discarded first run. The report (JSON) holds every number of section 3 plus
 example sessions and messages for each kind of variation (`examples`, `top_varying_templates`,
 `templates_only_in_some_runs`, `per_module`). The run directories and the report are git-ignored

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://logpath.local/schemas/log-record/ext/javarosa/1.0.0",
   "title": "javarosa log record (LogPath base 1.0.0 + javarosa extension 1.0.0)",
-  "description": "JavaRosa (single-module Gradle build, Java 17) runs its JUnit 4 tests on the JUnit Platform (vintage engine) in one Gradle test-worker JVM. The library logs through SLF4J into Logback (test classpath). The base record carries the session / test correlation; the extension adds the time since the JVM started and a template-independent statement location id. Human-readable description: log-extraction/SCHEMA.md.",
+  "description": "JavaRosa (single-module Gradle build, Java 17) runs its JUnit 4 tests on the JUnit Platform (vintage engine) in one Gradle test-worker JVM. The library logs through SLF4J into Logback (test classpath). The base record carries the session / test correlation; the extension adds the time since the JVM started and a template-independent statement location id. Human-readable description: projects/javarosa/SCHEMA.md.",
   "allOf": [
     { "$ref": "https://logpath.local/schemas/log-record/1.0.0/base.schema.json" }
   ],

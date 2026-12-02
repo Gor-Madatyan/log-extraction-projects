@@ -1,6 +1,6 @@
 #!/bin/sh
 # Container entrypoint: runs the tests named in TEST_CLASSES (or in the arguments), or the whole suite within
-# TEST_SCOPE, with log capture. See log-extraction/README.md.
+# TEST_SCOPE, with log capture. See projects/pf4j/README.md.
 set -eu
 
 WORKSPACE=/workspace

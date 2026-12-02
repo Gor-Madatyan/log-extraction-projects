@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Run the log-extraction container several times in a row with the same selection, one output directory per run.
 #
-# Usage: log-extraction/scripts/run-repeated.sh [RUNS] [OUT_DIR] [-- extra "docker run" args]
+# Usage: projects/ai-git-bot/scripts/run-repeated.sh [RUNS] [OUT_DIR] [-- extra "docker run" args]
 #   RUNS     number of runs (default 5)
-#   OUT_DIR  parent directory for run-1 .. run-N (default log-extraction/runs)
+#   OUT_DIR  parent directory for run-1 .. run-N (default data/ai-git-bot/runs)
 # Environment:
 #   IMAGE         image to run (default ai-git-bot-test-logs)
 #   CLASSES_FILE  test classes, one per line, '#' comments (default scripts/determinism-classes.txt);
@@ -14,7 +14,8 @@ set -euo pipefail
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 RUNS=${1:-5}
-OUT_DIR=${2:-"$HERE/../runs"}
+ROOT=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
+OUT_DIR=${2:-"$ROOT/data/ai-git-bot/runs"}
 shift $(( $# > 2 ? 2 : $# ))
 [ "${1:-}" = "--" ] && shift
 IMAGE=${IMAGE:-ai-git-bot-test-logs}

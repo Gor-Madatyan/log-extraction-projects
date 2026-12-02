@@ -38,7 +38,7 @@ import io.github.microcks.logextract.OriginClassifier.Origin;
 
 /**
  * Process-wide singleton that owns the two JSONL output files and builds LogPath standard 1.0.0 records (see
- * log-extraction/EXTENSION.md). It survives Logback re-configurations (Spring Boot resets the logger context when an
+ * projects/microcks/EXTENSION.md). It survives Logback re-configurations (Spring Boot resets the logger context when an
  * application context starts), since appenders only delegate to it.
  */
 public final class Recorder {

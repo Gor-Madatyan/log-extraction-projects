@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://logpath.local/schemas/log-record/ext/metastore2/1.0.0",
   "title": "metastore2 log record (LogPath base 1.0.0 + metastore2 extension 1.0.0)",
-  "description": "MetaStore2 (single-project Gradle build, Spring Boot 3.5, Java 17 bytecode, run on JDK 23) runs its JUnit 4 tests on the JUnit Platform (vintage engine) in one Gradle test-worker JVM. The service logs through SLF4J into Logback, configured by Spring Boot when a test application context starts. The base record carries the session / test correlation; the extension adds the time since the JVM started and a template-independent statement location id. Human-readable description: log-extraction/SCHEMA.md.",
+  "description": "MetaStore2 (single-project Gradle build, Spring Boot 3.5, Java 17 bytecode, run on JDK 23) runs its JUnit 4 tests on the JUnit Platform (vintage engine) in one Gradle test-worker JVM. The service logs through SLF4J into Logback, configured by Spring Boot when a test application context starts. The base record carries the session / test correlation; the extension adds the time since the JVM started and a template-independent statement location id. Human-readable description: projects/metastore2/SCHEMA.md.",
   "allOf": [
     { "$ref": "https://logpath.local/schemas/log-record/1.0.0/base.schema.json" }
   ],

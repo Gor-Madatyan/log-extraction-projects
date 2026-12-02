@@ -29,27 +29,27 @@ phases of JUnit 4 tests); the image's build changes are listed in
 From the project folder (`log-extraction-projects/javarosa/`):
 
 ```bash
-docker build -f log-extraction/Dockerfile -t javarosa-test-logs --build-arg GIT_COMMIT=$(git rev-parse HEAD) .
+tools/build.sh javarosa
 ```
 
 Selected test classes (names or Gradle patterns, comma- or space-separated; `Class#method` works):
 
 ```bash
-docker run --rm -v "$PWD/log-extraction/output/run:/output" -e TEST_CLASSES="*DataTests" javarosa-test-logs
+docker run --rm -v "$PWD/data/javarosa/output/run:/output" -e TEST_CLASSES="*DataTests" javarosa-test-logs
 ```
 
 The representative selection ([scripts/sample-classes.txt](scripts/sample-classes.txt): 15 classes,
 261 tests, about 24 s):
 
 ```bash
-docker run --rm -v "$PWD/log-extraction/output/run:/output" -e TEST_CLASSES="$(grep -v '^#' log-extraction/scripts/sample-classes.txt | paste -sd, -)" javarosa-test-logs
+docker run --rm -v "$PWD/data/javarosa/output/run:/output" -e TEST_CLASSES="$(grep -v '^#' projects/javarosa/scripts/sample-classes.txt | paste -sd, -)" javarosa-test-logs
 ```
 
 Whole suite (empty `TEST_CLASSES`; 937 tests in 273 containers, about 18 s, 117 MB + 16 MB at the
 default `LOG_LEVEL=DEBUG`). **The whole suite was run** (8 times, see below):
 
 ```bash
-docker run --rm -v "$PWD/log-extraction/output/run:/output" javarosa-test-logs
+docker run --rm -v "$PWD/data/javarosa/output/run:/output" javarosa-test-logs
 ```
 
 The container exits with `0` (all tests passed), `1` (a test failed; logs complete), `2` (bad
@@ -59,7 +59,7 @@ Check an output directory against the standard (`pip install jsonschema referenc
 `log-extraction-projects/`):
 
 ```bash
-python3 log-record-standard/tools/validate.py javarosa/log-extraction/output/run --extension javarosa/log-extraction/schema/log-record.schema.json
+python3 log-record-standard/tools/validate.py data/javarosa/output/run --extension projects/javarosa/schema/log-record.schema.json
 ```
 
 ## Documentation
@@ -74,7 +74,7 @@ python3 log-record-standard/tools/validate.py javarosa/log-extraction/output/run
 ## Layout
 
 ```
-log-extraction/
+projects/javarosa/
 ├── README.md / USAGE.md / SCHEMA.md / DETERMINISM.md
 ├── Dockerfile                      # image: JDK 17 + Gradle + compiled JavaRosa + offline dependencies + extractor
 ├── Dockerfile.dockerignore

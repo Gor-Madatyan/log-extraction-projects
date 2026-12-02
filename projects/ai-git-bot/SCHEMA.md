@@ -6,7 +6,7 @@ the **ai-git-bot extension 1.0.0** described here.
 
 | Source | Role |
 |---|---|
-| `log-record-standard/README.md` (next to this repository) | Authoritative definition of the base record, sessions, lifecycle events, `statement_id`, `run.json` and invariants. |
+| `log-record-standard/README.md` (at the root of this repository) | Authoritative definition of the base record, sessions, lifecycle events, `statement_id`, `run.json` and invariants. |
 | [schema/log-record.schema.json](schema/log-record.schema.json) | Machine-readable ai-git-bot schema (JSON Schema 2020-12). It `$ref`s the base schema `https://logpath.local/schemas/log-record/1.0.0/base.schema.json`. |
 | This page | The records as ai-git-bot writes them, and everything the extension decides on top of the standard (the standard's §12 "extension document"). |
 

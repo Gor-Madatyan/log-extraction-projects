@@ -68,7 +68,7 @@ MetaStore2's controller tests print every MockMvc request and response
 
 ## 3. Example
 
-An application record from the reference run (`log-extraction/output/sample`): a debug line of the
+An application record from the reference run (`data/metastore2/output/sample`): a debug line of the
 schema-record utilities, logged while the REST Docs test reads a schema through the controller.
 
 ```json

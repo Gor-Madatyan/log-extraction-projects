@@ -362,7 +362,7 @@ Written once, after the last JVM ended (schema:
 What the harness does differently from signservice's own `mvn verify`, and why. Everything below
 happens inside the image only; no file of the repository is changed.
 
-1. **Modules in scope.** The seven modules chosen in [MODULES.md](../MODULES.md) (selected:
+1. **Modules in scope.** The seven modules chosen in [MODULES.md](MODULES.md) (selected:
    `engine`, `protocol/dss-ext11`, `authn/saml`, `signhandler`; optional: `core`, `keycert/base`,
    `keycert/simple`). The tests of `authn/base`, `audit/base`, `audit/actuator`, `keycert/cmc` and
    `config/*` are not run; the code of `authn/base` and `audit/base` is still `app` when the seven

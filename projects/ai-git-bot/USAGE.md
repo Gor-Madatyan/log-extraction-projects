@@ -12,7 +12,7 @@ variable is empty) and writes every log line produced during the run as JSON lin
 | `raw/` | `console.log` (everything the container printed) and `surefire-reports/` |
 
 The record format is described in [SCHEMA.md](SCHEMA.md). It is the LogPath log-record standard
-1.0.0 (`log-record-standard/` next to this repository) with the `ai-git-bot/1.0.0` extension.
+1.0.0 (`log-record-standard/` at the root of this repository) with the `ai-git-bot/1.0.0` extension.
 No ai-git-bot source file or POM is modified: the extractor is injected at test time.
 
 Contents:
@@ -27,10 +27,10 @@ Contents:
 
 ## 1. Build the image
 
-From the **repository root** (`ai-git-bot-test-extraction/`):
+From the **repository root** (`log-extraction-projects/`):
 
 ```bash
-docker build -f log-extraction/Dockerfile -t ai-git-bot-test-logs --build-arg GIT_COMMIT=$(git rev-parse HEAD) .
+tools/build.sh ai-git-bot
 ```
 
 `GIT_COMMIT` is optional and only ends up in `run.json`. The build needs network access (Maven
@@ -51,34 +51,34 @@ The image (`maven:3.9.11-eclipse-temurin-21`, Ubuntu 24.04) contains:
 Selected classes (recommended: the full suite has ~350 test classes):
 
 ```bash
-docker run --rm -v "$PWD/out:/output" -e TEST_CLASSES="WebhookIntegrationTest,SshEndpointTest" ai-git-bot-test-logs
+docker run --rm -v "$PWD/data/ai-git-bot/out:/output" -e TEST_CLASSES="WebhookIntegrationTest,SshEndpointTest" ai-git-bot-test-logs
 ```
 
 One method, a fully-qualified class, or a Surefire pattern:
 
 ```bash
-docker run --rm -v "$PWD/out:/output" -e TEST_CLASSES="BotWebhookServiceTest#isReviewAgainRequest*" ai-git-bot-test-logs
+docker run --rm -v "$PWD/data/ai-git-bot/out:/output" -e TEST_CLASSES="BotWebhookServiceTest#isReviewAgainRequest*" ai-git-bot-test-logs
 ```
 
 ```bash
-docker run --rm -v "$PWD/out:/output" -e TEST_CLASSES="org.remus.giteabot.admin.*ControllerTest" ai-git-bot-test-logs
+docker run --rm -v "$PWD/data/ai-git-bot/out:/output" -e TEST_CLASSES="org.remus.giteabot.admin.*ControllerTest" ai-git-bot-test-logs
 ```
 
 Whole suite (no `TEST_CLASSES`), optionally restricted with `TEST_SCOPE`:
 
 ```bash
-docker run --rm -v "$PWD/out:/output" ai-git-bot-test-logs
+docker run --rm -v "$PWD/data/ai-git-bot/out:/output" ai-git-bot-test-logs
 ```
 
 ```bash
-docker run --rm -v "$PWD/out:/output" -e TEST_SCOPE=unit ai-git-bot-test-logs
+docker run --rm -v "$PWD/data/ai-git-bot/out:/output" -e TEST_SCOPE=unit ai-git-bot-test-logs
 ```
 
 On a **Linux** host, a bind-mounted directory must be writable by uid 1000, or run the container
 as your own user (Docker Desktop on macOS / Windows needs neither):
 
 ```bash
-docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/out:/output" -e TEST_CLASSES=SshEndpointTest ai-git-bot-test-logs
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/data/ai-git-bot/out:/output" -e TEST_CLASSES=SshEndpointTest ai-git-bot-test-logs
 ```
 
 Existing files in the output directory are replaced at the start of each run.
@@ -131,7 +131,7 @@ pip install jsonschema
 ```
 
 ```bash
-python3 ../log-record-standard/tools/validate.py out --extension log-extraction/schema/log-record.schema.json
+python3 log-record-standard/tools/validate.py data/ai-git-bot/out --extension projects/ai-git-bot/schema/log-record.schema.json
 ```
 
 It prints `OK` (exit 0) or the failed checks. A `timestamp_order` warning is expected (§11 of

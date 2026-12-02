@@ -4,7 +4,7 @@ Runs the tests of **MetaStore2** (KIT Data Manager's metadata repository and sch
 Spring Boot 3.5 service with REST controllers, JSON / XML validation, OAI-PMH, command-line runners
 and monitoring; one Gradle project, JUnit 4 tests run by the JUnit Vintage engine) in a
 self-contained Docker image and captures every log line produced during the run as JSON lines, in
-the **LogPath log-record standard 1.0.0** (`log-record-standard/` next to this repository) with the
+the **LogPath log-record standard 1.0.0** (`log-record-standard/` at the root of this repository) with the
 **metastore2 extension 1.0.0**:
 
 | File | Content |
@@ -21,35 +21,35 @@ scripts, a JUnit Platform listener and a ByteBuddy Java agent that marks the `@B
 
 ## Quick start
 
-From the project folder (`log-extraction-projects/metastore2-test-extraction/`):
+From the repository root (`log-extraction-projects/`):
 
 ```bash
-docker build -f log-extraction/Dockerfile -t metastore2-test-logs --build-arg GIT_COMMIT=$(git rev-parse HEAD) .
+tools/build.sh metastore2
 ```
 
 Selected classes (recommended):
 
 ```bash
-docker run --rm -v "$PWD/log-extraction/output/run:/output" -e TEST_CLASSES="JsonUtilsTest,MetadataControllerFilterTest" metastore2-test-logs
+docker run --rm -v "$PWD/data/metastore2/output/run:/output" -e TEST_CLASSES="JsonUtilsTest,MetadataControllerFilterTest" metastore2-test-logs
 ```
 
 The representative selection (17 classes, 130 tests, about 80 seconds):
 
 ```bash
-docker run --rm -v "$PWD/log-extraction/output/run:/output" -e TEST_CLASSES="$(grep -v '^#' log-extraction/scripts/sample-classes.txt | paste -sd, -)" metastore2-test-logs
+docker run --rm -v "$PWD/data/metastore2/output/run:/output" -e TEST_CLASSES="$(grep -v '^#' projects/metastore2/scripts/sample-classes.txt | paste -sd, -)" metastore2-test-logs
 ```
 
 Whole suite (82 classes, 942 tests, estimated 6–9 minutes and 250–450 MB per run; **not run with
 the harness**, needs network access):
 
 ```bash
-docker run --rm -v "$PWD/log-extraction/output/run:/output" metastore2-test-logs
+docker run --rm -v "$PWD/data/metastore2/output/run:/output" metastore2-test-logs
 ```
 
 Validate (needs `pip install jsonschema referencing`; run from `log-extraction-projects/`):
 
 ```bash
-python3 log-record-standard/tools/validate.py metastore2-test-extraction/log-extraction/output/run
+python3 log-record-standard/tools/validate.py data/metastore2/output/run
 ```
 
 ## Documentation
@@ -64,7 +64,7 @@ python3 log-record-standard/tools/validate.py metastore2-test-extraction/log-ext
 ## Layout
 
 ```
-log-extraction/
+projects/metastore2/
 ├── Dockerfile, Dockerfile.dockerignore
 ├── USAGE.md, SCHEMA.md, DETERMINISM.md, README.md
 ├── docker/            entrypoint (run-tests.sh), Gradle init scripts, logback-extract.xml

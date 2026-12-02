@@ -1,5 +1,5 @@
 # Representative selection used to check the harness (the full suite was not run; see USAGE.md).
-# One line per class; pass as TEST_CLASSES="$(grep -v '^#' log-extraction/scripts/sample-classes.txt | paste -sd, -)".
+# One line per class; pass as TEST_CLASSES="$(grep -v '^#' projects/dependency-check/scripts/sample-classes.txt | paste -sd, -)".
 # Covers every module (utils, core, cli, ant, maven) and every kind of test: plain unit tests, tests on the bundled
 # H2 vulnerability database (BaseDBTestCase), the Engine with its analyzer thread pool, Lucene CPE index, archive
 # extraction, XML parsers, network clients (Maven Central; they skip themselves without network), a test that

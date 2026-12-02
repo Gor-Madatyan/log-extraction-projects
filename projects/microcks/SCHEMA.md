@@ -3,7 +3,7 @@
 Every line in `app-logs.jsonl` and `harness-logs.jsonl` is one JSON object following the **LogPath
 log-record standard 1.0.0** with the **microcks extension 1.0.0**. Both files use the same schema.
 
-- The standard (`log-record-standard/README.md`, next to this repository) is the authoritative
+- The standard (`log-record-standard/README.md`, at the root of this repository) is the authoritative
   definition of every field, the session model, the lifecycle events, `statement_id` and `run.json`.
 - [schema/log-record.schema.json](schema/log-record.schema.json) is the machine-readable extension
   schema (JSON Schema 2020-12). It `$ref`s the base schema of the standard.

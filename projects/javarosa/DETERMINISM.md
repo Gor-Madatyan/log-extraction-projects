@@ -41,7 +41,7 @@ not, why?
 | Duration | 17.3–18.5 s per run (`started_at`/`finished_at` in `run.json`); `slow-1/2`: 41.8 and 44.0 s |
 | Exit code / completeness | 0 and `complete: true` in all 8 runs, including the warm-up |
 | Validation | `validate.py` prints `OK` for `run-1` … `run-5`, `slow-1`, `slow-2`. One `timestamp_order` warning per run (1–2 backwards steps in the single process; expected, see [SCHEMA.md §11](SCHEMA.md#11-known-gaps)) |
-| Analysis | `log-extraction/analysis/determinism.py` (reports: `runs/determinism-report.json`, `runs/determinism-report-slow.json`) |
+| Analysis | `projects/javarosa/analysis/determinism.py` (reports: `runs/determinism-report.json`, `runs/determinism-report-slow.json`) |
 
 Experiment C (every class alone in its own container) is not part of this study: it is for studies
 on a selection. The tests ran in one JVM exactly as `gradle test` runs them, so what is measured
@@ -228,32 +228,32 @@ docker image inspect --format '{{.Id}}' javarosa-test-logs
 Warm-up and five runs (about 2 minutes):
 
 ```bash
-WARMUP=true log-extraction/scripts/run-repeated.sh 5 log-extraction/runs
+WARMUP=true projects/javarosa/scripts/run-repeated.sh 5 data/javarosa/runs
 ```
 
 Experiment B (about 1.5 minutes):
 
 ```bash
-PREFIX=slow log-extraction/scripts/run-repeated.sh 2 log-extraction/runs -- --cpus=1
+PREFIX=slow projects/javarosa/scripts/run-repeated.sh 2 data/javarosa/runs -- --cpus=1
 ```
 
 Validation of every run (needs `pip install jsonschema referencing`; run from `log-extraction-projects`,
 one run at a time, about 36 s each):
 
 ```bash
-python3 log-record-standard/tools/validate.py javarosa/log-extraction/runs/run-1 --extension javarosa/log-extraction/schema/log-record.schema.json
+python3 log-record-standard/tools/validate.py data/javarosa/runs/run-1 --extension projects/javarosa/schema/log-record.schema.json
 ```
 
 Analysis (about 20 s each):
 
 ```bash
-python3 log-extraction/analysis/determinism.py log-extraction/runs/run-{1,2,3,4,5} --json log-extraction/runs/determinism-report.json
+python3 projects/javarosa/analysis/determinism.py data/javarosa/runs/run-{1,2,3,4,5} --json data/javarosa/runs/determinism-report.json
 ```
 
 ```bash
-python3 log-extraction/analysis/determinism.py log-extraction/runs/run-1 log-extraction/runs/run-2 log-extraction/runs/slow-1 log-extraction/runs/slow-2 --json log-extraction/runs/determinism-report-slow.json
+python3 projects/javarosa/analysis/determinism.py data/javarosa/runs/run-1 data/javarosa/runs/run-2 data/javarosa/runs/slow-1 data/javarosa/runs/slow-2 --json data/javarosa/runs/determinism-report-slow.json
 ```
 
 The runs (`runs/warmup`, `run-1` … `run-5`, `slow-1`, `slow-2`, 164 MB each) and the two reports are
-in `log-extraction/runs/`; they are git-ignored and excluded from the Docker build context.
+in `data/javarosa/runs/`; they are git-ignored and excluded from the Docker build context.
 `scripts/run-isolated.sh` and `analysis/isolation.py` (experiment C) were not used.

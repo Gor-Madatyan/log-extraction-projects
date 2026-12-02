@@ -1,6 +1,6 @@
 /*
  * LogPath test-log extractor for AtlasMap. Derived from the LogPath ai-git-bot / microcks harnesses
- * (microcks-test-extraction/log-extraction/extractor, Apache License 2.0, The Microcks Authors).
+ * (projects/microcks/extractor, Apache License 2.0, The Microcks Authors).
  */
 package logpath.logextract;
 

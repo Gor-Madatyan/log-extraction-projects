@@ -25,22 +25,22 @@ are applied inside the image only ([SCHEMA.md §10](SCHEMA.md#10-decisions)).
 
 ## Quick start
 
-From the repository root (`openapi-generator-test-extraction/`), with Docker running:
+From the repository root (`log-extraction-projects/`), with Docker running:
 
 ```bash
-docker build -f log-extraction/Dockerfile -t openapi-generator-test-logs --build-arg GIT_COMMIT=$(git rev-parse HEAD) .
+tools/build.sh openapi-generator
 ```
 
 Selected test classes (comma- or space-separated; `Class#method` and Surefire patterns work too):
 
 ```bash
-docker run --rm -v "$PWD/out:/output" -e TEST_CLASSES="DefaultGeneratorTest,OpenAPINormalizerTest" openapi-generator-test-logs
+docker run --rm -v "$PWD/data/openapi-generator/out:/output" -e TEST_CLASSES="DefaultGeneratorTest,OpenAPINormalizerTest" openapi-generator-test-logs
 ```
 
 The 26-class representative selection (about 25 s, 494 tests):
 
 ```bash
-docker run --rm -v "$PWD/out:/output" -e TEST_CLASSES="$(grep -v '^#' log-extraction/scripts/sample-classes.txt | paste -sd, -)" openapi-generator-test-logs
+docker run --rm -v "$PWD/data/openapi-generator/out:/output" -e TEST_CLASSES="$(grep -v '^#' projects/openapi-generator/scripts/sample-classes.txt | paste -sd, -)" openapi-generator-test-logs
 ```
 
 The whole suite (empty `TEST_CLASSES`) has about 300 classes and several thousand tests. It is
@@ -51,7 +51,7 @@ not run while building the harness. Prefer a selection, or `-e LOG_LEVEL=INFO`
 Check the output against the standard (from `log-extraction-projects/`, needs `pip install jsonschema referencing`):
 
 ```bash
-python3 log-record-standard/tools/validate.py openapi-generator-test-extraction/out --extension openapi-generator-test-extraction/log-extraction/schema/log-record.schema.json
+python3 log-record-standard/tools/validate.py data/openapi-generator/out --extension projects/openapi-generator/schema/log-record.schema.json
 ```
 
 ## Documentation
@@ -66,7 +66,7 @@ python3 log-record-standard/tools/validate.py openapi-generator-test-extraction/
 ## Layout
 
 ```
-log-extraction/
+projects/openapi-generator/
 ├── README.md / USAGE.md / SCHEMA.md / DETERMINISM.md
 ├── Dockerfile                      # image: JDK 17 + Maven + compiled openapi-generator + offline deps
 ├── Dockerfile.dockerignore

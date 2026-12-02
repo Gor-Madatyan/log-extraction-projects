@@ -21,29 +21,29 @@ No dependency-check source file or POM is modified. The extractor is injected at
 
 ## Quick start
 
-From the repository root (`DependencyCheck-test-extraction/`):
+From the repository root (`log-extraction-projects/`):
 
 ```bash
-docker build -f log-extraction/Dockerfile -t dependency-check-test-logs --build-arg GIT_COMMIT=$(git rev-parse HEAD) .
+tools/build.sh dependency-check
 ```
 
 Selected test classes (comma- or space-separated; `Class#method` and Surefire patterns work too):
 
 ```bash
-docker run --rm -v "$PWD/out:/output" -e TEST_CLASSES="EngineTest,JarAnalyzerTest,AppTest" dependency-check-test-logs
+docker run --rm -v "$PWD/data/dependency-check/out:/output" -e TEST_CLASSES="EngineTest,JarAnalyzerTest,AppTest" dependency-check-test-logs
 ```
 
 Every unit test of the five modules (~140 classes, 3,853 test methods, 30–90 s):
 
 ```bash
-docker run --rm -v "$PWD/out:/output" -e TEST_SCOPE=unit dependency-check-test-logs
+docker run --rm -v "$PWD/data/dependency-check/out:/output" -e TEST_SCOPE=unit dependency-check-test-logs
 ```
 
 Whole suite, unit and integration tests (empty `TEST_CLASSES`; many integration tests need network
 access and an NVD API key, see [USAGE.md](USAGE.md#2-run-tests)):
 
 ```bash
-docker run --rm -v "$PWD/out:/output" dependency-check-test-logs
+docker run --rm -v "$PWD/data/dependency-check/out:/output" dependency-check-test-logs
 ```
 
 The container exits with `0` (all tests passed), `1` (a test failed; logs complete), `2` (bad
@@ -52,7 +52,7 @@ selection, e.g. an unknown class name, or no test ran) or `3` (harness error; ou
 Check an output directory against the standard (`pip install jsonschema`), from `log-extraction-projects/`:
 
 ```bash
-python3 log-record-standard/tools/validate.py DependencyCheck-test-extraction/out --extension DependencyCheck-test-extraction/log-extraction/schema/log-record.schema.json
+python3 log-record-standard/tools/validate.py data/dependency-check/out --extension projects/dependency-check/schema/log-record.schema.json
 ```
 
 ## Documentation
@@ -67,7 +67,7 @@ python3 log-record-standard/tools/validate.py DependencyCheck-test-extraction/ou
 ## Layout
 
 ```
-log-extraction/
+projects/dependency-check/
 ├── README.md / USAGE.md / SCHEMA.md / DETERMINISM.md
 ├── Dockerfile                      # image: JDK 25 + Maven + Go + compiled dependency-check + offline deps
 ├── Dockerfile.dockerignore

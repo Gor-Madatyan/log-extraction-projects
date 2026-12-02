@@ -28,17 +28,17 @@ Contents:
 
 ## 1. Build the image
 
-From the **repository root** (`BChemXtract-test-extraction/`):
+From the **repository root** (`log-extraction-projects/`):
 
 ```bash
-docker build -f log-extraction/Dockerfile -t bchemxtract-test-logs --build-arg GIT_COMMIT=$(git rev-parse HEAD) .
+tools/build.sh bchemxtract
 ```
 
 `GIT_COMMIT` is optional and only ends up in `run.json`. The build needs network access: Maven
 Central, and `raw.githubusercontent.com` for the abbreviation list that BChemXtract's own build
 downloads (SCHEMA.md §10.5). A build from scratch (`--no-cache`) took 53 s on a 6-CPU Docker
 Desktop VM with the base image already pulled, most of it downloading dependencies and compiling;
-changes under `log-extraction/` rebuild from the cached layers (the compiled project is in an earlier
+changes under `projects/bchemxtract/` rebuild from the cached layers (the compiled project is in an earlier
 layer). The image is about 0.84 GB.
 
 What the image contains (`maven:3.9.11-eclipse-temurin-25`, JDK 25 as BChemXtract's CI):
@@ -56,24 +56,24 @@ Output goes to the directory mounted on `/output`; existing output files there a
 Selected classes (comma- or space-separated simple or fully-qualified names):
 
 ```bash
-docker run --rm -v "$PWD/out:/output" -e TEST_CLASSES="CDXReaderTest,ReactionIntegrationTest" bchemxtract-test-logs
+docker run --rm -v "$PWD/data/bchemxtract/out:/output" -e TEST_CLASSES="CDXReaderTest,ReactionIntegrationTest" bchemxtract-test-logs
 ```
 
 One method, or a Surefire pattern:
 
 ```bash
-docker run --rm -v "$PWD/out:/output" -e TEST_CLASSES="CDXReaderTest#testReadCDX" bchemxtract-test-logs
+docker run --rm -v "$PWD/data/bchemxtract/out:/output" -e TEST_CLASSES="CDXReaderTest#testReadCDX" bchemxtract-test-logs
 ```
 
 ```bash
-docker run --rm -v "$PWD/out:/output" -e TEST_CLASSES="*VisitorTest" bchemxtract-test-logs
+docker run --rm -v "$PWD/data/bchemxtract/out:/output" -e TEST_CLASSES="*VisitorTest" bchemxtract-test-logs
 ```
 
 The representative selection used to check the harness (17 classes, 237 tests, 32–65 seconds
 and 0.6 GB per run at `DEBUG`, [scripts/sample-classes.txt](scripts/sample-classes.txt)):
 
 ```bash
-docker run --rm -v "$PWD/out:/output" -e TEST_CLASSES="$(grep -v '^\s*#' log-extraction/scripts/sample-classes.txt | grep -v '^\s*$' | paste -sd, -)" bchemxtract-test-logs
+docker run --rm -v "$PWD/data/bchemxtract/out:/output" -e TEST_CLASSES="$(grep -v '^\s*#' projects/bchemxtract/scripts/sample-classes.txt | grep -v '^\s*$' | paste -sd, -)" bchemxtract-test-logs
 ```
 
 Whole suite (empty `TEST_CLASSES`): every class `mvn verify` runs, 53 test classes with 477 tests
@@ -81,7 +81,7 @@ Whole suite (empty `TEST_CLASSES`): every class `mvn verify` runs, 53 test class
 harness**; upstream's own command runs it in 20 s in the same image, all tests passing.
 
 ```bash
-docker run --rm -v "$PWD/out:/output" bchemxtract-test-logs
+docker run --rm -v "$PWD/data/bchemxtract/out:/output" bchemxtract-test-logs
 ```
 
 Estimated cost of one whole-suite run through the harness, from the reference run and from single
@@ -141,7 +141,7 @@ pip install jsonschema referencing
 ```
 
 ```bash
-python3 log-record-standard/tools/validate.py BChemXtract-test-extraction/out --extension BChemXtract-test-extraction/log-extraction/schema/log-record.schema.json
+python3 log-record-standard/tools/validate.py data/bchemxtract/out --extension projects/bchemxtract/schema/log-record.schema.json
 ```
 
 It prints `OK` (exit 0) or the failed checks. The extension is also registered as
@@ -267,7 +267,7 @@ and `output/cost/<class>/`:
 | V9 | Interface | Pass: `CDXReaderTest#testReadCDX` exit 0 (1 test, 30,444 application records); `CDPoint2DTest,NoSuchTest` exit 2 with `unmatched_selection: ["NoSuchTest"]`; `TEST_SCOPE=bogus` exit 2; `TEST_SCOPE=it` exit 2 (no `*IT` classes) |
 | V10 | Variables | Pass: `CDXMLReaderTest` gives 7,374 application records at `DEBUG` and `TRACE`, 362 at `INFO`; `CAPTURE_CONSOLE=false` gives no stdout / stderr records (`SmilesAbbreviationsTest,CipLabelCageTest`: 55,531 vs 55,537 records); `MAX_STACK_DEPTH=3` gives `frames_omitted` 79 (failing probe); `RUN_ID` / `RUN_LABEL` on every record / in `run.json`; a second run into the same directory replaced every file |
 | V11 | Offline; crash | Offline (`--network none`): exit 0, identical counts to V2. `RUNTIME_OPTS=-Xmx8m` (`IntegrationTest`): exit 3, `complete: false` |
-| V12 | Repository untouched | Pass: `git status --porcelain` lists only `log-extraction/` |
+| V12 | Repository untouched | Pass: `git status --porcelain` lists only `projects/bchemxtract/` |
 | V13 | Extension registered | Pass: validator without `--extension` finds `log-record-standard/extensions/bchemxtract.schema.json`, `OK` |
 
 The whole suite was **not** run through the harness (cost estimate in §2).
