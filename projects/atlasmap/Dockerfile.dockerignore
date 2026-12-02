@@ -1,0 +1,13 @@
+# Build context is the repository root. BuildKit uses this file instead of a root .dockerignore.
+# The web UI is not built (see Dockerfile): only its pom.xml is needed so the Maven reactor loads.
+.git
+**/target
+**/node_modules
+.idea
+.vscode
+ui/**
+!ui/pom.xml
+*.png
+log-extraction/output
+log-extraction/runs
+log-extraction/extractor/target
