@@ -488,6 +488,25 @@ Go through this list first. Every item must hold:
       survey found none, but check again:
       `git -C <DIR> log --oneline --author='Gor Madatyan' --all --not <BRANCH>` prints nothing.
 
+Checklist run 2026-12-03:
+
+- Step 7 table: complete, all eleven pass.
+- Pushed and fresh-clone check: done (Step 8).
+- History: for every project, each fork commit touching `log-extraction/` (author, date,
+  subject) is in `git log -- projects/<id>`, and every harness branch equals its `origin/` branch.
+- `data/`: holds all generated data (no `runs/`/`output/` left in the clones; pf4j `test-logs/`
+  is in `data/pf4j/test-logs/`). **No Step 1 backup exists** (skipped by decision), so `data/` is
+  the only copy. This item does not hold as written.
+- Untracked files in `log-extraction/`: only build outputs, plus a `__pycache__/` in
+  openapi-generator. The only other change in any clone is pf4j's `test-logs/`, deleted because
+  it was moved to `data/` in Step 5 (it is still in the fork's git history).
+- Fork references: none in `projects/`, `tools/`, `log-record-standard/`, `PROCEDURE.md` or
+  `README.md`. In `data/`, only `migration-check/fork/run.json` for microcks and pf4j record
+  fork-only commits. That is expected, because those runs came from the `:fork` images built
+  for the Step 7 comparison.
+- Other branches: each fork has only its default branch and the harness branch, on GitHub and
+  locally. No commits by Gor Madatyan sit outside the harness branch, and no clone has stashes.
+
 Then:
 
 1. **On GitHub.** Deleting a repository cannot be undone. If you're unsure, first archive the fork
