@@ -44,7 +44,7 @@ That keeps every difference in the smoke-run comparison down to the move itself.
 | 5 Move the generated data | Done 2026-12-02 (`mv`, same disk) |
 | 6 Fix paths in scripts and docs | Done 2026-12-02 |
 | 7 Verify each project | Done 2026-12-02: all eleven pass |
-| 8 Publish | Not started: waiting for the new GitHub repository |
+| 8 Publish | Done 2026-12-02: pushed to `Gor-Madatyan/log-extraction-projects` (public), tag `migrated-from-forks`, fresh-clone check passed |
 | 9 Delete the forks | Not started |
 
 ## Where things stand (2026-12-02)
@@ -461,6 +461,14 @@ comparison reports are in `data/<id>/migration-check/` (`new/`, `fork/`, `compar
    and push the tag.
 3. Clone it fresh into a scratch folder. Run `tools/build.sh pf4j` and a pf4j smoke run there,
    to prove nothing depends on files outside git.
+
+Done 2026-12-02. `main` and the tag `migrated-from-forks` are on
+`git@github.com:Gor-Madatyan/log-extraction-projects.git` (public; the history was scanned for
+secrets first and none were found). In a fresh clone, `tools/build.sh pf4j` succeeded, and the
+smoke run (`DefaultPluginManagerTest,LoadPluginsTest`) passed 46/46 with the pinned `git_commit`
+and validator `OK`. It matched the Step 7 run record for record (1440/1440 positions; same
+structure). Output is in `data/pf4j/migration-check/fresh-clone/`, and the comparison is in
+`compare-fresh-clone.txt`.
 
 ## Step 9 Delete the forks
 
