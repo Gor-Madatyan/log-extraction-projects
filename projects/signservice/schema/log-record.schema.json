@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://logpath.local/schemas/log-record/ext/signservice/1.0.0",
+  "title": "signservice log record (LogPath base 1.0.0 + signservice extension 1.0.0)",
+  "description": "Sweden Connect SignService (multi-module Maven build, Java 17) runs the JUnit 5 tests of seven Maven modules (core, authn/saml, protocol/dss-ext11, signhandler, keycert/base, keycert/simple, engine), each in its own Surefire JVM, one JVM after another. Every module logs through SLF4J 2; the harness replaces the upstream slf4j-simple backend by Logback 1.5. The base record carries the session / test correlation; the extension adds the time since the JVM started and a template-independent statement location id. Human-readable description: log-extraction/SCHEMA.md.",
+  "allOf": [
+    { "$ref": "https://logpath.local/schemas/log-record/1.0.0/base.schema.json" }
+  ],
+  "properties": {
+    "schema_extension": { "const": "signservice/1.0.0" },
+    "project": { "const": "signservice" },
+    "process": {
+      "type": "object",
+      "properties": {
+        "module": {
+          "description": "Maven artifactId of the module whose tests the JVM runs.",
+          "enum": [
+            "signservice-core", "signservice-authn-saml", "signservice-protocol-dssext11", "signservice-signhandler",
+            "signservice-keycert-base", "signservice-keycert-simple", "signservice-engine"
+          ]
+        }
+      }
+    },
+    "ext": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["elapsed_ms", "location_id"],
+      "properties": {
+        "elapsed_ms": {
+          "description": "Milliseconds between process.started_at and timestamp (microsecond precision). Slightly negative values are possible for the few events stamped by Logback before the recorder started.",
+          "type": "number"
+        },
+        "location_id": {
+          "description": "First 16 hex chars of SHA-1(\"<caller.class>#<caller.method>:<caller.line>\"): statement_id without the template. Stable across runs also for statements that concatenate values into their message, whose message_template, and so statement_id, carries run-specific values. null iff caller is null.",
+          "oneOf": [ { "type": "null" }, { "type": "string", "pattern": "^[0-9a-f]{16}$" } ]
+        }
+      }
+    }
+  }
+}
