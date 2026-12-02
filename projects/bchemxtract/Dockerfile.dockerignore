@@ -1,0 +1,10 @@
+# Build context is the repository root. BuildKit uses this file instead of a root .dockerignore.
+.git
+**/target
+.idea
+.vscode
+# Performance corpus and scripts (testset/README.md); no test reads it.
+testset
+log-extraction/output
+log-extraction/runs
+log-extraction/extractor/target
