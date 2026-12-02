@@ -1,9 +1,9 @@
-# syntax=docker/dockerfile:1.7
+# syntax=docker/dockerfile:1
 #
 # pf4j test runner with structured log capture (LogPath log-record standard 1.0.0, extension pf4j/1.0.0).
 #
-# Build (from the repository root):
-#   docker build -f log-extraction/Dockerfile --build-arg GIT_COMMIT=$(git rev-parse HEAD) -t pf4j-test-logs .
+# Build (from log-extraction-projects/):
+#   tools/build.sh pf4j
 # Run the whole suite / selected classes:
 #   docker run --rm -v "$PWD/out:/output" pf4j-test-logs
 #   docker run --rm -v "$PWD/out:/output" -e TEST_CLASSES="DefaultPluginManagerTest,LoadPluginsTest" pf4j-test-logs
@@ -15,7 +15,8 @@
 FROM maven:3.9.9-eclipse-temurin-17 AS build
 
 WORKDIR /src
-COPY . .
+COPY --from=upstream --exclude=.github --exclude=**/*.iml . .
+COPY . log-extraction/
 
 # 1. pf4j: main classes, test classes and the packaged jar (MultiReleaseJarIT inspects the jar)
 # 2. dependencies, split by where they are on pf4j's classpath, which decides origin.category:

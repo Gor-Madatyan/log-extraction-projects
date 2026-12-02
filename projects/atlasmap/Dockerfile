@@ -1,11 +1,11 @@
 # syntax=docker/dockerfile:1
 #
 # AtlasMap test-log extraction image (LogPath log-record standard 1.0.0, extension atlasmap/1.0.0).
-# Build from the repository root:
-#   docker build -f log-extraction/Dockerfile -t atlasmap-test-logs --build-arg GIT_COMMIT=$(git rev-parse HEAD) .
+# Build (from log-extraction-projects/):
+#   tools/build.sh atlasmap
 # Run (whole suite, or TEST_CLASSES=... for a selection):
 #   docker run --rm -v "$PWD/out:/output" -e TEST_CLASSES=DefaultAtlasContextTest atlasmap-test-logs
-# See log-extraction/USAGE.md.
+# See USAGE.md.
 #
 # JDK 17, as AtlasMap's CI (AtlasMap compiles for Java 8).
 ARG MAVEN_IMAGE=maven:3.9.9-eclipse-temurin-17
@@ -13,9 +13,9 @@ ARG MAVEN_IMAGE=maven:3.9.9-eclipse-temurin-17
 # ---------------------------------------------------------------- extractor jar
 FROM ${MAVEN_IMAGE} AS extractor
 WORKDIR /src
-COPY log-extraction/extractor/pom.xml .
+COPY extractor/pom.xml .
 RUN mvn -B -ntp -q dependency:go-offline || true
-COPY log-extraction/extractor/src src
+COPY extractor/src src
 RUN mvn -B -ntp -q package
 
 # ---------------------------------------------------------------- application + dependencies
@@ -36,9 +36,11 @@ RUN mkdir -p /tmp/uistub && echo '<html><body>AtlasMap UI not built (log extract
 
 # Sources, with the two build-configuration changes of patch-build.sh (forkCount 1; JUnit 4 tests of camel on the
 # JUnit Platform). Main and test classes are compiled and installed once; tests then run with `mvn surefire:test`.
-# log-extraction/ is left out so that harness changes do not invalidate this (slow) layer.
-COPY --exclude=log-extraction . .
-COPY log-extraction/docker/patch-build.sh /opt/logextract/patch-build.sh
+# Only upstream files are copied, so harness changes do not invalidate this (slow) layer.
+COPY --from=upstream --exclude=ui --exclude=*.png . .
+# The web UI is not built: only its pom.xml is needed so the Maven reactor loads.
+COPY --from=upstream ui/pom.xml ui/
+COPY docker/patch-build.sh /opt/logextract/patch-build.sh
 ARG TEST_MODULES="lib/model,lib/expression,lib/core,lib/service,lib/modules/java/model,lib/modules/java/core,lib/modules/java/core-test,lib/modules/java/module,lib/modules/java/service,lib/modules/json/model,lib/modules/json/core,lib/modules/json/module,lib/modules/json/service,lib/modules/xml/model,lib/modules/xml/core,lib/modules/xml/module,lib/modules/xml/service,lib/modules/csv/core,lib/modules/csv/module,lib/modules/csv/service,lib/modules/dfdl/module,lib/modules/dfdl/service,lib/itests/core,lib/itests/reference-mappings,lib/itests/validation-mappings,atlasmap-maven-plugin/tests,camel,kafka-smt,standalone,mock-embedded"
 RUN bash /opt/logextract/patch-build.sh /workspace \
  && mvn -B -ntp install -pl "$TEST_MODULES" -am -DskipTests \
@@ -72,9 +74,9 @@ RUN set -eu; for a in org.apache.logging.log4j:log4j-api:2.19.0 org.apache.loggi
 
 # Extraction tooling.
 COPY --from=extractor /src/target/logextract.jar /opt/logextract/logextract.jar
-COPY log-extraction/docker/log4j2-extract.xml log-extraction/docker/logback-extract.xml \
-     log-extraction/docker/run-tests.sh /opt/logextract/
-COPY log-extraction/schema/log-record.schema.json /opt/logextract/
+COPY docker/log4j2-extract.xml docker/logback-extract.xml \
+     docker/run-tests.sh /opt/logextract/
+COPY schema/log-record.schema.json /opt/logextract/
 
 # Warm-up run (online) so that Surefire's JUnit Platform provider and launcher versions (1.9.2 for most modules,
 # 1.8.2 for the Spring Boot ones) are in the local repository; containers then run Maven offline. The two

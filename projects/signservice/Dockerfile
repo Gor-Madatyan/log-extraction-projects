@@ -1,11 +1,11 @@
 # syntax=docker/dockerfile:1
 #
 # Sweden Connect SignService test-log extraction image (LogPath log-record standard 1.0.0, extension signservice/1.0.0).
-# Build from the repository root:
-#   docker build -f log-extraction/Dockerfile -t signservice-test-logs --build-arg GIT_COMMIT=$(git rev-parse HEAD) .
+# Build (from log-extraction-projects/):
+#   tools/build.sh signservice
 # Run (whole suite of the seven modules, or TEST_CLASSES=... for a selection):
 #   docker run --rm -v "$PWD/out:/output" -e TEST_CLASSES=DefaultSignServiceEngineTest signservice-test-logs
-# See log-extraction/USAGE.md.
+# See USAGE.md.
 #
 # JDK 17: the only JDK signservice's CI (.github/workflows/build-and-test.yml) builds and tests on.
 ARG MAVEN_IMAGE=maven:3.9.11-eclipse-temurin-17
@@ -13,9 +13,9 @@ ARG MAVEN_IMAGE=maven:3.9.11-eclipse-temurin-17
 # ---------------------------------------------------------------- extractor jar
 FROM ${MAVEN_IMAGE} AS extractor
 WORKDIR /src
-COPY log-extraction/extractor/pom.xml .
+COPY extractor/pom.xml .
 RUN mvn -B -ntp -q dependency:go-offline || true
-COPY log-extraction/extractor/src src
+COPY extractor/src src
 RUN mvn -B -ntp -q package
 
 # ---------------------------------------------------------------- application + dependencies
@@ -24,11 +24,11 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 ENV MAVEN_OPTS="-Xmx768m"
 WORKDIR /workspace
 
-# Sources. The seven modules in scope (log-extraction/../MODULES.md: selected + optional) and the modules they depend
+# Sources. The seven modules in scope (MODULES.md: selected + optional) and the modules they depend
 # on are compiled and installed once; tests then run with `mvn surefire:test` (nothing is recompiled). Javadoc and
-# JaCoCo are skipped: they do not change the compiled classes. log-extraction/ is left out so that harness changes do
+# JaCoCo are skipped: they do not change the compiled classes. Only upstream files are copied, so harness changes do
 # not invalidate this (slow) layer.
-COPY --exclude=log-extraction . .
+COPY --from=upstream . .
 ARG TEST_MODULES="core,authn/saml,protocol/dss-ext11,signhandler,keycert/base,keycert/simple,engine"
 RUN mvn -B -ntp install -pl "$TEST_MODULES" -am -DskipTests -Dmaven.javadoc.skip=true -Dmaven.source.skip=true \
       -Djacoco.skip=true -Dgpg.skip=true
@@ -66,8 +66,8 @@ RUN set -eu; for a in ch.qos.logback:logback-classic:$LOGBACK_VERSION ch.qos.log
 
 # Extraction tooling.
 COPY --from=extractor /src/target/logextract.jar /opt/logextract/logextract.jar
-COPY log-extraction/docker/logback-extract.xml log-extraction/docker/run-tests.sh /opt/logextract/
-COPY log-extraction/schema/log-record.schema.json /opt/logextract/
+COPY docker/logback-extract.xml docker/run-tests.sh /opt/logextract/
+COPY schema/log-record.schema.json /opt/logextract/
 
 # Warm-up run (online) so that Surefire's JUnit Platform provider is in the local repository (containers then run
 # Maven offline). One small test class per module; every test must pass (exit 0). The Surefire reports are removed, so

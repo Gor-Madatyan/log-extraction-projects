@@ -2,11 +2,11 @@
 #
 # openapi-generator test-log extraction image (LogPath log-record standard 1.0.0, extension openapi-generator/1.0.0).
 # Runs the tests of modules/openapi-generator (the core library) and writes app-logs.jsonl / harness-logs.jsonl.
-# Build from the repository root:
-#   docker build -f log-extraction/Dockerfile -t openapi-generator-test-logs --build-arg GIT_COMMIT=$(git rev-parse HEAD) .
+# Build (from log-extraction-projects/):
+#   tools/build.sh openapi-generator
 # Run (whole suite, or TEST_CLASSES=... for a selection):
 #   docker run --rm -v "$PWD/out:/output" -e TEST_CLASSES=DefaultCodegenTest openapi-generator-test-logs
-# See log-extraction/USAGE.md and log-extraction/SCHEMA.md.
+# See USAGE.md and SCHEMA.md.
 #
 # JDK 17: the newest JDK of openapi-generator's main CI build (linux.yaml builds and tests on 11 and 17).
 ARG MAVEN_IMAGE=maven:3.9.9-eclipse-temurin-17
@@ -14,9 +14,9 @@ ARG MAVEN_IMAGE=maven:3.9.9-eclipse-temurin-17
 # ---------------------------------------------------------------- extractor jar
 FROM ${MAVEN_IMAGE} AS extractor
 WORKDIR /src
-COPY log-extraction/extractor/pom.xml .
+COPY extractor/pom.xml .
 RUN mvn -B -ntp -q dependency:go-offline || true
-COPY log-extraction/extractor/src src
+COPY extractor/src src
 RUN mvn -B -ntp -q package
 
 # ---------------------------------------------------------------- application + dependencies
@@ -25,9 +25,9 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 ENV MAVEN_OPTS="-Xmx1g"
 WORKDIR /workspace
 
-# Sources (samples/, docs/ and website/ are excluded by Dockerfile.dockerignore: the module's tests do not read them).
-# log-extraction/ is left out so that harness changes do not invalidate the slow layers below.
-COPY --exclude=log-extraction . .
+# Sources (samples/, docs/ and website/ are excluded: the module's tests do not read them).
+# Only upstream files are copied, so harness changes do not invalidate the slow layers below.
+COPY --from=upstream --exclude=samples --exclude=website --exclude=docs . .
 
 # Changes to the build, so that tests run exactly once and take the harness JVM options (SCHEMA.md, "Decisions"):
 # 1. .mvn/extensions.xml loads the Gradle Develocity Maven extension (build scans and build cache of upstream CI). It is
@@ -73,8 +73,8 @@ RUN set -eu; mkdir -p /opt/logextract; \
 # ---------------------------------------------------------------- harness
 FROM app
 COPY --from=extractor /src/target/logextract.jar /opt/logextract/logextract.jar
-COPY log-extraction/docker/logback-extract.xml log-extraction/docker/run-tests.sh /opt/logextract/
-COPY log-extraction/schema/log-record.schema.json /opt/logextract/
+COPY docker/logback-extract.xml docker/run-tests.sh /opt/logextract/
+COPY schema/log-record.schema.json /opt/logextract/
 
 # Warm-up run (online) so that Surefire's JUnit Platform provider and the junit-jupiter-engine it adds at run time
 # (the module declares only junit-jupiter-api) are in the local repository: containers then run Maven offline. Four

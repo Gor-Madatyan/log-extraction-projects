@@ -1,11 +1,11 @@
 # syntax=docker/dockerfile:1
 #
 # OWASP dependency-check test-log extraction image (LogPath log-record standard 1.0.0, extension dependency-check/1.0.0).
-# Build from the repository root:
-#   docker build -f log-extraction/Dockerfile -t dependency-check-test-logs --build-arg GIT_COMMIT=$(git rev-parse HEAD) .
+# Build (from log-extraction-projects/):
+#   tools/build.sh dependency-check
 # Run (whole suite, or TEST_CLASSES=... for a selection):
 #   docker run --rm -v "$PWD/out:/output" -e TEST_CLASSES=EngineTest dependency-check-test-logs
-# See log-extraction/USAGE.md.
+# See USAGE.md.
 #
 # JDK 25: dependency-check CI's default JDK (it compiles for Java 11 and tests on 11 / 17 / 21 / 25).
 ARG MAVEN_IMAGE=maven:3.9.11-eclipse-temurin-25
@@ -13,9 +13,9 @@ ARG MAVEN_IMAGE=maven:3.9.11-eclipse-temurin-25
 # ---------------------------------------------------------------- extractor jar
 FROM ${MAVEN_IMAGE} AS extractor
 WORKDIR /src
-COPY log-extraction/extractor/pom.xml .
+COPY extractor/pom.xml .
 RUN mvn -B -ntp -q dependency:go-offline || true
-COPY log-extraction/extractor/src src
+COPY extractor/src src
 RUN mvn -B -ntp -q package
 
 # ---------------------------------------------------------------- application + dependencies
@@ -36,8 +36,8 @@ ENV GOTOOLCHAIN=local
 # Sources. Main and test classes are compiled and installed once (archetype is left out: it has no tests); tests then
 # run with `mvn dependency:properties surefire:test`. `install` also passes pre-integration-test, which copies the
 # fixtures of ant's integration test into ant/target/test-classes. Quality / release plugins are skipped.
-# log-extraction/ is left out so that harness changes do not invalidate this (slow) layer.
-COPY --exclude=log-extraction . .
+# Only upstream files are copied, so harness changes do not invalidate this (slow) layer.
+COPY --from=upstream . .
 ARG TEST_MODULES="utils,core,cli,ant,maven"
 RUN mvn -B -ntp install -pl "$TEST_MODULES" -am -DskipTests -DskipITs=true -Dinvoker.skip=true \
       -Dspotbugs.skip=true -Dcheckstyle.skip=true -Dmaven.javadoc.skip=true -Dmaven.source.skip=true \
@@ -70,8 +70,8 @@ RUN set -eu; for a in ch.qos.logback:logback-classic:1.5.34 ch.qos.logback:logba
 
 # Extraction tooling.
 COPY --from=extractor /src/target/logextract.jar /opt/logextract/logextract.jar
-COPY log-extraction/docker/logback-extract.xml log-extraction/docker/run-tests.sh /opt/logextract/
-COPY log-extraction/schema/log-record.schema.json /opt/logextract/
+COPY docker/logback-extract.xml docker/run-tests.sh /opt/logextract/
+COPY schema/log-record.schema.json /opt/logextract/
 
 # Warm-up run (online) so that Surefire's JUnit Platform provider and the dependency plugin's properties goal are in
 # the local repository (containers then run Maven offline), and so that GolangModAnalyzerTest fills Go's module cache

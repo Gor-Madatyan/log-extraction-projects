@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1
 #
 # ai-git-bot test-log extraction image (LogPath log-record standard 1.0.0, extension ai-git-bot/1.0.0).
-# Build from the repository root:
-#   docker build -f log-extraction/Dockerfile -t ai-git-bot-test-logs --build-arg GIT_COMMIT=$(git rev-parse HEAD) .
+# Build (from log-extraction-projects/):
+#   tools/build.sh ai-git-bot
 # Run (whole suite, or TEST_CLASSES=... for a selection):
 #   docker run --rm -v "$PWD/out:/output" -e TEST_CLASSES=SshEndpointTest ai-git-bot-test-logs
 #
@@ -12,9 +12,9 @@ ARG MAVEN_IMAGE=maven:3.9.11-eclipse-temurin-21
 # ---------------------------------------------------------------- extractor jar
 FROM ${MAVEN_IMAGE} AS extractor
 WORKDIR /src
-COPY log-extraction/extractor/pom.xml .
+COPY extractor/pom.xml .
 RUN mvn -B -ntp -q dependency:go-offline || true
-COPY log-extraction/extractor/src src
+COPY extractor/src src
 RUN mvn -B -ntp -q package
 
 # ---------------------------------------------------------------- application + dependencies
@@ -41,19 +41,19 @@ USER appuser
 WORKDIR /workspace
 
 # Dependencies first (source changes do not invalidate this layer).
-COPY --chown=appuser:appgroup pom.xml ./
+COPY --from=upstream --chown=appuser:appgroup pom.xml ./
 RUN mvn -B -ntp dependency:go-offline || mvn -B -ntp dependency:resolve dependency:resolve-plugins
 
 # Sources, compiled once (main + test classes, build-info). Tests then run with `mvn surefire:test` only.
-COPY --chown=appuser:appgroup src src
-COPY --chown=appuser:appgroup prompts prompts
+COPY --from=upstream --chown=appuser:appgroup src src
+COPY --from=upstream --chown=appuser:appgroup prompts prompts
 RUN mvn -B -ntp test-compile \
  && mvn -B -ntp dependency:build-classpath -DincludeScope=runtime -Dmdep.outputFile=target/runtime-classpath.txt
 
 # Extraction tooling.
 COPY --from=extractor /src/target/logextract.jar /opt/logextract/logextract.jar
-COPY log-extraction/docker/logback-extract.xml log-extraction/docker/run-tests.sh /opt/logextract/
-COPY log-extraction/schema/log-record.schema.json /opt/logextract/
+COPY docker/logback-extract.xml docker/run-tests.sh /opt/logextract/
+COPY schema/log-record.schema.json /opt/logextract/
 
 # Warm-up run (online) so that Surefire's JUnit Platform provider is in the local repository (containers then run
 # Maven offline). Exit code 0 or 1 (tests ran, logs complete) is accepted; 2 / 3 fail the build.
