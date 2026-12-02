@@ -20,7 +20,7 @@ have no tests, and its `integrationTest` source set needs live services).
 
 ## Quick start
 
-From the project folder (`LogPath-Projects/dm.ai/`). The harness is committed on top of the upstream
+From the project folder (`log-extraction-projects/dm.ai/`). The harness is committed on top of the upstream
 commit, so pass the upstream commit to the build:
 
 ```bash
@@ -46,7 +46,7 @@ for the determinism study, with `LOGEXTRACT_PRESERVE_LOG_LEVELS=true`; exit code
 docker run --rm -v "$PWD/log-extraction/output/run:/output" -e LOGEXTRACT_PRESERVE_LOG_LEVELS=true dm-ai-test-logs
 ```
 
-Validate (needs `pip install jsonschema referencing`; run from `LogPath-Projects/`):
+Validate (needs `pip install jsonschema referencing`; run from `log-extraction-projects/`):
 
 ```bash
 python3 log-record-standard/tools/validate.py dm.ai/log-extraction/output/run

@@ -148,7 +148,7 @@ About 2.5 min (26 s per run). Series for the slowed-down comparison (about 1.7 m
 PREFIX=slow log-extraction/scripts/run-repeated.sh 2 log-extraction/runs -- --network none --cpus=1
 ```
 
-Validate every run from `LogPath-Projects/` (needs `pip install jsonschema referencing`):
+Validate every run from `log-extraction-projects/` (needs `pip install jsonschema referencing`):
 
 ```bash
 for r in warmup run-1 run-2 run-3 run-4 run-5 slow-1 slow-2; do python3 log-record-standard/tools/validate.py signservice-test-extraction/log-extraction/runs/$r --extension signservice-test-extraction/log-extraction/schema/log-record.schema.json | tail -1; done

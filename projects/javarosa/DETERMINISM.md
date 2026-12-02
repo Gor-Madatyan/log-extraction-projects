@@ -218,7 +218,7 @@ comparing logs.
 
 ## 6. Reproducing
 
-All commands from the project folder (`LogPath-Projects/javarosa`). The image is built once (see
+All commands from the project folder (`log-extraction-projects/javarosa`). The image is built once (see
 [USAGE.md §1](USAGE.md#1-build-the-image)).
 
 ```bash
@@ -237,7 +237,7 @@ Experiment B (about 1.5 minutes):
 PREFIX=slow log-extraction/scripts/run-repeated.sh 2 log-extraction/runs -- --cpus=1
 ```
 
-Validation of every run (needs `pip install jsonschema referencing`; run from `LogPath-Projects`,
+Validation of every run (needs `pip install jsonschema referencing`; run from `log-extraction-projects`,
 one run at a time, about 36 s each):
 
 ```bash

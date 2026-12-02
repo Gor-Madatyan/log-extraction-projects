@@ -278,7 +278,7 @@ python3 log-extraction/analysis/determinism.py log-extraction/runs/run-1 log-ext
 python3 log-extraction/analysis/isolation.py log-extraction/runs/run-1 log-extraction/runs/isolated --json log-extraction/runs/isolation-report.json
 ```
 
-Check every run, from `LogPath-Projects/` (`pip install jsonschema referencing`):
+Check every run, from `log-extraction-projects/` (`pip install jsonschema referencing`):
 
 ```bash
 python3 log-record-standard/tools/validate.py BChemXtract-test-extraction/log-extraction/runs/run-1 --extension BChemXtract-test-extraction/log-extraction/schema/log-record.schema.json

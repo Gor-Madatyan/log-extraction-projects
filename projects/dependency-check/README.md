@@ -49,7 +49,7 @@ docker run --rm -v "$PWD/out:/output" dependency-check-test-logs
 The container exits with `0` (all tests passed), `1` (a test failed; logs complete), `2` (bad
 selection, e.g. an unknown class name, or no test ran) or `3` (harness error; output incomplete).
 
-Check an output directory against the standard (`pip install jsonschema`), from `LogPath-Projects/`:
+Check an output directory against the standard (`pip install jsonschema`), from `log-extraction-projects/`:
 
 ```bash
 python3 log-record-standard/tools/validate.py DependencyCheck-test-extraction/out --extension DependencyCheck-test-extraction/log-extraction/schema/log-record.schema.json

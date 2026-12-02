@@ -293,7 +293,7 @@ shared JVM state (logging configuration).
 
 ## 7. Reproducing
 
-All commands from the project folder (`LogPath-Projects/metastore2-test-extraction`). The image is
+All commands from the project folder (`log-extraction-projects/metastore2-test-extraction`). The image is
 built once (see [USAGE.md §1](USAGE.md#1-build-the-image)).
 
 ```bash
@@ -318,7 +318,7 @@ Experiment C (17 containers, about 4.5 minutes; the script reads the selection i
 log-extraction/scripts/run-isolated.sh log-extraction/runs/isolated
 ```
 
-Validation of every run (needs `pip install jsonschema referencing`; run from `LogPath-Projects`,
+Validation of every run (needs `pip install jsonschema referencing`; run from `log-extraction-projects`,
 one run at a time):
 
 ```bash

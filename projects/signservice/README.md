@@ -49,7 +49,7 @@ docker run --rm --network none -v "$PWD/out:/output" signservice-test-logs
 ```
 
 Exit codes: `0` all passed, `1` a test failed (logs complete), `2` bad selection or no tests, `3`
-harness error (output incomplete). Check an output directory, from `LogPath-Projects/` (`pip install
+harness error (output incomplete). Check an output directory, from `log-extraction-projects/` (`pip install
 jsonschema referencing`):
 
 ```bash

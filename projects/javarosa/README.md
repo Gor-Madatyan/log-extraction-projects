@@ -26,7 +26,7 @@ phases of JUnit 4 tests); the image's build changes are listed in
 
 ## Quick start
 
-From the project folder (`LogPath-Projects/javarosa/`):
+From the project folder (`log-extraction-projects/javarosa/`):
 
 ```bash
 docker build -f log-extraction/Dockerfile -t javarosa-test-logs --build-arg GIT_COMMIT=$(git rev-parse HEAD) .
@@ -56,7 +56,7 @@ The container exits with `0` (all tests passed), `1` (a test failed; logs comple
 selection or no test ran) or `3` (harness error; output incomplete).
 
 Check an output directory against the standard (`pip install jsonschema referencing`; from
-`LogPath-Projects/`):
+`log-extraction-projects/`):
 
 ```bash
 python3 log-record-standard/tools/validate.py javarosa/log-extraction/output/run --extension javarosa/log-extraction/schema/log-record.schema.json

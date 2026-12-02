@@ -1,6 +1,6 @@
-# Migration to a single LogPath repository
+# Migration to a single log-extraction repository
 
-This page takes the LogPath work from eleven GitHub forks to one repository. It ends at the point
+This page takes the log-extraction work from eleven GitHub forks to one repository. It ends at the point
 where the forks can be deleted without losing anything.
 
 Contents:
@@ -20,7 +20,7 @@ Contents:
 
 ## End state
 
-- `LogPath-Projects/` is one git repository. It holds `PROCEDURE.md`, `log-record-standard/` and
+- `log-extraction-projects/` is one git repository. It holds `PROCEDURE.md`, `log-record-standard/` and
   one folder per project under `projects/`.
 - No upstream source is committed. Each project names its upstream repository and a pinned
   commit, and the build fetches that commit.
@@ -90,8 +90,8 @@ Things that need care, per project:
 ## Target layout
 
 ```
-LogPath-Projects/                 # the repository
-  README.md                       # what LogPath is, list of projects
+log-extraction-projects/          # the repository
+  README.md                       # what the repository is, list of projects and their sources
   PROCEDURE.md
   MIGRATION.md                    # this page; delete when done
   log-record-standard/
@@ -153,7 +153,7 @@ Done when: all forks are clean and pushed, and the backup exists.
 
 ## Step 2 Create the repository
 
-Run this in `LogPath-Projects/`. The fork folders stay where they are until Step 9 and are
+Run this in `log-extraction-projects/`. The fork folders stay where they are until Step 9 and are
 ignored meanwhile.
 
 ```bash
@@ -231,7 +231,7 @@ docker build \
 Commit `.gitignore`, `tools/`, `PROCEDURE.md`, `log-record-standard/` and this page as the first
 commit.
 
-Done when: `git status` in `LogPath-Projects/` shows nothing from the fork folders.
+Done when: `git status` in `log-extraction-projects/` shows nothing from the fork folders.
 
 ## Step 3 Import the harnesses with history
 
@@ -318,7 +318,7 @@ Done when: `tools/build.sh <id>` succeeds for every project.
 
 ## Step 5 Move the generated data
 
-The data stays on the same disk, so `mv` is instant. Run this from `LogPath-Projects/`. It skips
+The data stays on the same disk, so `mv` is instant. Run this from `log-extraction-projects/`. It skips
 paths that don't exist:
 
 ```bash
@@ -391,8 +391,10 @@ project now starts with `projects/<id>/upstream.env` and a pinned commit instead
 and its Dockerfile follows Step 4 from the start. Phase 2's paths and the image build command change
 to match. Phases 3–7 also need their output paths changed to `data/<id>/`.
 
-Add a root `README.md`: what LogPath is, the layout, how to build and run a project, and the
-project table (id, upstream, pin, Phase 6 scope).
+Add a root `README.md`: what the repository is (test-log extraction harnesses; the first eleven
+projects come from the LogPath dataset, later ones may come from other sources), the layout, how
+to build and run a project, and the project table (id, source dataset, upstream, pin, Phase 6
+scope).
 
 Done when: the grep only finds intentional mentions (for example the history notes in Step 5).
 

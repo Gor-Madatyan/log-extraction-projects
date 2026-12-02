@@ -215,7 +215,7 @@ USAGE.md §2.
 
 ## 7. Reproducing
 
-From `LogPath-Projects/dm.ai/` (about 25 s for the build when the layers are cached, 15 minutes for the series):
+From `log-extraction-projects/dm.ai/` (about 25 s for the build when the layers are cached, 15 minutes for the series):
 
 ```bash
 docker build -f log-extraction/Dockerfile -t dm-ai-test-logs --build-arg GIT_COMMIT=30e0bc11072db6ab65dabb364b50f73346b33469 .
@@ -225,13 +225,13 @@ docker build -f log-extraction/Dockerfile -t dm-ai-test-logs --build-arg GIT_COM
 WARMUP=true log-extraction/scripts/run-repeated.sh 5 log-extraction/runs -- -e LOGEXTRACT_PRESERVE_LOG_LEVELS=true
 ```
 
-Validate each run (from `LogPath-Projects/`, `pip install jsonschema referencing` first):
+Validate each run (from `log-extraction-projects/`, `pip install jsonschema referencing` first):
 
 ```bash
 for r in warmup run-1 run-2 run-3 run-4 run-5; do python3 log-record-standard/tools/validate.py dm.ai/log-extraction/runs/$r; done
 ```
 
-Analyse (from `LogPath-Projects/dm.ai/`; the runs are large):
+Analyse (from `log-extraction-projects/dm.ai/`; the runs are large):
 
 ```bash
 python3 log-extraction/analysis/determinism.py log-extraction/runs/run-{1,2,3,4,5} --json log-extraction/runs/determinism-report.json

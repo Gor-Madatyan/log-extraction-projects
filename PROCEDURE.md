@@ -1,4 +1,4 @@
-# LogPath harness procedure
+# Log-extraction harness procedure
 
 How to build, check and document a test-log extraction harness for a new project. Every project
 in this folder gets the same harness: a Docker image that runs the project's tests and writes the
@@ -26,13 +26,13 @@ Contents:
 
 ## How to use this page
 
-Clone the project into `LogPath-Projects/<upstream-name>-test-extraction/` and start Claude Code
+Clone the project into `log-extraction-projects/<upstream-name>-test-extraction/` and start Claude Code
 in that folder. The work happens in two sessions, with your decision in between.
 
 **Prompt 1: harness, verification, schema and usage docs (phases 0–5).**
 
 ```
-Build the LogPath test-log extraction harness for this project by following ../PROCEDURE.md,
+Build the test-log extraction harness for this project by following ../PROCEDURE.md,
 phases 0 to 5. Stop at the cost gate and report the estimate for the whole suite.
 ```
 
@@ -65,7 +65,7 @@ this page); new ones follow them exactly.
 
 | Item | Convention |
 |---|---|
-| Project folder | `LogPath-Projects/<upstream-name>-test-extraction/`, the upstream repository unchanged |
+| Project folder | `log-extraction-projects/<upstream-name>-test-extraction/`, the upstream repository unchanged |
 | Harness folder | `<project folder>/log-extraction/`. Nothing outside it is modified (Phase 3, check V12) |
 | Project id | lower-case letters, digits and `-`: `dependency-check`, `openapi-generator`. The same in `project`, the extension name and the image name |
 | Image name | `<project-id>-test-logs` |
@@ -233,7 +233,7 @@ A check that cannot be run is reported as not run, with the reason.
 |---|---|---|
 | V1 | Image builds from a clean state; warm-up passes | Build exits 0 |
 | V2 | The selection runs (reference run into `output/sample/`) | Exit 0, or 1 with every failure explained (V8); `run.json` `complete: true`; both files non-empty |
-| V3 | Standard validator on every run produced in this phase, from `LogPath-Projects/` (needs `pip install jsonschema referencing`): `python3 log-record-standard/tools/validate.py <out> --extension <project folder>/log-extraction/schema/log-record.schema.json` | Prints `OK`. The only accepted warning is `timestamp_order`, and its cause is explained in `SCHEMA.md` §11 |
+| V3 | Standard validator on every run produced in this phase, from `log-extraction-projects/` (needs `pip install jsonschema referencing`): `python3 log-record-standard/tools/validate.py <out> --extension <project folder>/log-extraction/schema/log-record.schema.json` | Prints `OK`. The only accepted warning is `timestamp_order`, and its cause is explained in `SCHEMA.md` §11 |
 | V4 | Second run of the selection, compared with the first (`analysis/determinism.py` on the two runs) | Same test count and outcomes; record counts equal or the difference explained; event-key sequences identical in nearly every test session |
 | V5 | Routing: distribution of `stream` × `origin.category` × `origin.resolution` (below) | No test-class caller in `app-logs.jsonl`; the top loggers of `app-logs.jsonl` are production code or runtime libraries; `unknown` / `unresolved` absent or explained |
 | V6 | Capture completeness: sample about 20 lines of `raw/console.log` printed by application code and find each one in the JSONL files; check that every logging backend and bridge reached by the selection produced records | Every sampled line found; no backend silently bypassed |

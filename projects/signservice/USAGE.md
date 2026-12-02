@@ -141,7 +141,7 @@ signservice-specific variables:
 ## 5. Validate the output
 
 The LogPath standard ships a validator for the schema and every invariant (sequence numbers,
-session tree, lifecycle bracketing, `statement_id`, `run.json` counts). From the `LogPath-Projects`
+session tree, lifecycle bracketing, `statement_id`, `run.json` counts). From the `log-extraction-projects`
 directory:
 
 ```bash

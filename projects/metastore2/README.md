@@ -21,7 +21,7 @@ scripts, a JUnit Platform listener and a ByteBuddy Java agent that marks the `@B
 
 ## Quick start
 
-From the project folder (`LogPath-Projects/metastore2-test-extraction/`):
+From the project folder (`log-extraction-projects/metastore2-test-extraction/`):
 
 ```bash
 docker build -f log-extraction/Dockerfile -t metastore2-test-logs --build-arg GIT_COMMIT=$(git rev-parse HEAD) .
@@ -46,7 +46,7 @@ the harness**, needs network access):
 docker run --rm -v "$PWD/log-extraction/output/run:/output" metastore2-test-logs
 ```
 
-Validate (needs `pip install jsonschema referencing`; run from `LogPath-Projects/`):
+Validate (needs `pip install jsonschema referencing`; run from `log-extraction-projects/`):
 
 ```bash
 python3 log-record-standard/tools/validate.py metastore2-test-extraction/log-extraction/output/run

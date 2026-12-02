@@ -48,7 +48,7 @@ estimated to take 10–25 minutes and to write several GB at the default `LOG_LE
 not run while building the harness. Prefer a selection, or `-e LOG_LEVEL=INFO`
 ([USAGE.md §2](USAGE.md#2-run-tests)).
 
-Check the output against the standard (from `LogPath-Projects/`, needs `pip install jsonschema referencing`):
+Check the output against the standard (from `log-extraction-projects/`, needs `pip install jsonschema referencing`):
 
 ```bash
 python3 log-record-standard/tools/validate.py openapi-generator-test-extraction/out --extension openapi-generator-test-extraction/log-extraction/schema/log-record.schema.json
