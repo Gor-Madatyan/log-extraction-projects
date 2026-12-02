@@ -5,16 +5,4 @@
 .DS_Store
 *.log
 
-# Old fork clones, until Step 9
-/ai-git-bot-test-extraction/
-/atlasmap-test-extraction/
-/BChemXtract-test-extraction/
-/DependencyCheck-test-extraction/
-/dm.ai/
-/javarosa/
-/metastore2-test-extraction/
-/microcks-test-extraction/
-/openapi-generator-test-extraction/
-/pf4j-test-extraction/
-/signservice-test-extraction/
 __pycache__/
