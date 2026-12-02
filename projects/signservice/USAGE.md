@@ -87,9 +87,9 @@ docker run --rm -v "$PWD/out:/output" -e TEST_MODULES="engine" signservice-test-
 
 Whole suite (empty `TEST_CLASSES`): every class `mvn verify` runs in the seven modules, 96 test
 classes with 468 tests (core 45 / 117, authn/saml 8 / 108, protocol/dss-ext11 10 / 71, signhandler
-13 / 47, keycert/base 8 / 47, keycert/simple 7 / 34, engine 5 / 44). It has **not been run through
-the harness yet**; the estimate (PROCEDURE.md Phase 5) is 25–40 s and about 4,000 records
-(7–9 MB of JSON lines, plus about 2 MB in `raw/`) per run at `LOG_LEVEL=DEBUG`. One test,
+13 / 47, keycert/base 8 / 47, keycert/simple 7 / 34, engine 5 / 44). It **has been run through
+the harness** (the runs of DETERMINISM.md): 24–26 s and 4,010 records (1,485 application, 2,525
+harness; 7.7 MB of JSON lines, 11 MB with `raw/`) per run at `LOG_LEVEL=DEBUG`, all 468 tests passing. One test,
 `SamlAuthenticationHandlerFactoryTest#testSeveralMetadataProviders`, downloads SAML metadata from
 `eid.svelegtest.se`; add `--network none` to keep runs independent of that server (the test
 still passes, SCHEMA.md §11):
@@ -272,7 +272,7 @@ docker run ─► run-tests.sh (entrypoint)
 | V12 | Repository untouched | Pass: `git status --porcelain` lists only `MODULES.md` (added before the harness) and `log-extraction/` |
 | V13 | Extension registered | Pass: validator without `--extension` finds `log-record-standard/extensions/signservice.schema.json`, `OK` |
 
-The whole suite was not run through the harness (Phase 5 stops at the estimate in section 2).
+The whole suite was later run through the harness five times with `--network none` (all 468 tests passed, validator `OK`; see [DETERMINISM.md](DETERMINISM.md)).
 
 ## 8. Differences from upstream's test command
 

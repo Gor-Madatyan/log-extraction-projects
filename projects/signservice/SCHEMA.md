@@ -437,9 +437,9 @@ happens inside the image only; no file of the repository is changed.
 - **No concurrency in the suite.** No test logs from a background thread, so the `concurrent`
   attribution and the `timestamp_order` warning of the validator never occur in signservice runs;
   they were only seen with the V7 probes.
-- **Whole suite not run through the harness.** The harness was checked on a fixed selection of 19
+- **Whole suite run through the harness.** The harness was checked on a fixed selection of 19
   classes from all seven modules (231 of the 468 tests, [scripts/sample-classes.txt](scripts/sample-classes.txt))
-  and on the whole `engine` module (44 tests); every run with tests passes the standard's
-  validator. The whole suite (96 classes, 468 tests) was run once with upstream's own command for
-  comparison (all passed, 21 s) but not yet through the harness; [USAGE.md](USAGE.md#2-run-tests)
-  gives the estimate.
+  and on the whole `engine` module (44 tests). The whole suite (96 classes, 468 tests) was then run
+  five times plus a warm-up with `--network none`, and twice more with `--cpus=1`: every run passes
+  the standard's validator, all tests pass, 1,485 application and 2,525 harness records per run
+  ([DETERMINISM.md](DETERMINISM.md)).
