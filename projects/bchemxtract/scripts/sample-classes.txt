@@ -1,0 +1,31 @@
+# Representative selection of BChemXtract test classes (PROCEDURE.md, Phase 3): every kind of test the suite has, one
+# module (bchemxtract), one engine (JUnit Jupiter 6). One fully-qualified class per line; '#' starts a comment.
+
+# Plain unit tests, no set-up (baseline); the SLF4J -> Log4j 2 binding guard
+org.beilstein.chemxtract.cdx.datatypes.CDPoint2DTest
+org.beilstein.chemxtract.LoggingBindingTest
+# @BeforeEach / @AfterEach around ChemDraw readers: binary CDX and CDXML (CDXMLReader has the most log statements)
+org.beilstein.chemxtract.cdx.reader.CDXReaderTest
+org.beilstein.chemxtract.cdx.reader.CDXMLReaderTest
+# XML parsing error paths (SAX error handler, temp files in @BeforeEach / @AfterEach)
+org.beilstein.chemxtract.io.XMLErrorHandlerTest
+org.beilstein.chemxtract.io.IOUtilsTest
+# Parameterised tests (@ParameterizedTest with sources)
+org.beilstein.chemxtract.converter.FragmentConverterTest
+org.beilstein.chemxtract.lookups.SmilesAbbreviationsTest
+# Mockito (MockitoExtension, inline mock maker self-attaching) and @Disabled tests
+org.beilstein.chemxtract.converter.BondConverterTest
+org.beilstein.chemxtract.xtractor.SubstanceXtractorTest
+# Class-level set-up (@BeforeAll)
+org.beilstein.chemxtract.integrationTests.FlatCoordinateStereoTest
+# Test bodies on a second thread (@Timeout threadMode = SEPARATE_THREAD)
+org.beilstein.chemxtract.integrationTests.CipLabelCageTest
+# Integration tests over the CDX corpus in src/test/resources (structures, Markush, reactions): the main source of
+# application records (SubstanceXtractor, MarkushHandler, ReactionXtractor). MarkushBugTest is left out: alone it writes
+# 1.37 GB (791,627 records) at DEBUG, the same binary-CDX reader trace as the others (USAGE.md, cost estimate).
+org.beilstein.chemxtract.integrationTests.IntegrationTest
+org.beilstein.chemxtract.integrationTests.MarkushTest
+org.beilstein.chemxtract.integrationTests.ReactionIntegrationTest
+# Large unit classes on the Markush / CDX utilities
+org.beilstein.chemxtract.utils.MarkushHandlerTest
+org.beilstein.chemxtract.cdx.CDXUtilsTest

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Log4j 2 configuration of the test JVM during log extraction (passed as -Dlog4j2.configurationFile).
+
+  Upstream, BChemXtract's tests log through SLF4J 2 into Log4j 2 (log4j-slf4j2-impl) with no configuration file, so
+  Log4j 2.26 uses its default configuration: one console appender on System.out and the root logger at ERROR. Its
+  lines look like "2026-12-02T11:40:53.428698381Z main ERROR Reaction has zero reactants or zero products."
+  (UTC instant with nanoseconds, thread, level, message; no logger name); the pattern below reproduces them. This file
+  adds the LogPathJsonl appender that writes app-logs.jsonl / harness-logs.jsonl:
+    - org.beilstein.chemxtract (the application) at LOG_LEVEL (default DEBUG, the LogPath standard's default);
+    - root (third-party libraries) at LOGEXTRACT_ROOT_LEVEL (default ERROR, upstream's level).
+  Console lines written by Log4j are recognised as logging-framework output and not recorded twice.
+  The JSONL appender must stay synchronous: the emitting statement is found by walking the caller's stack.
+-->
+<Configuration status="WARN">
+  <Appenders>
+    <Console name="Console" target="SYSTEM_OUT">
+      <PatternLayout pattern="%d{yyyy-MM-dd'T'HH:mm:ss.nnnnnnnnn}{UTC}Z %t %level %msg%n"/>
+    </Console>
+    <LogPathJsonl name="JSONL"/>
+  </Appenders>
+  <Loggers>
+    <Logger name="org.beilstein.chemxtract" level="${env:LOG_LEVEL:-DEBUG}" additivity="false">
+      <AppenderRef ref="Console"/>
+      <AppenderRef ref="JSONL"/>
+    </Logger>
+    <Root level="${env:LOGEXTRACT_ROOT_LEVEL:-ERROR}">
+      <AppenderRef ref="Console"/>
+      <AppenderRef ref="JSONL"/>
+    </Root>
+  </Loggers>
+</Configuration>
