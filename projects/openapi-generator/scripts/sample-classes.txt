@@ -1,0 +1,36 @@
+# Representative selection of modules/openapi-generator test classes, used to check the harness instead of the whole
+# suite (about 300 classes, 4,000 @Test methods plus data-provider invocations). One class per line; run with
+#   docker run --rm -v "$PWD/out:/output" -e TEST_CLASSES="$(grep -v '^#' log-extraction/scripts/sample-classes.txt | paste -sd, -)" openapi-generator-test-logs
+# It covers every kind of test the module has:
+#
+# TestNG, small unit tests: plain, @BeforeMethod / @BeforeClass set-up, data providers, skipped tests, OnceLogger.
+org.openapitools.codegen.utils.StringUtilsTest
+org.openapitools.codegen.utils.OnceLoggerTest
+org.openapitools.codegen.templating.mustache.CamelCaseLambdaTest
+org.openapitools.codegen.templating.mustache.TrimWhitespaceLambdaTest
+org.openapitools.codegen.kotlin.KotlinReservedWordsTest
+org.openapitools.codegen.templating.HandlebarsEngineAdapterTest
+org.openapitools.codegen.validations.oas.OpenApiSchemaTypeTest
+org.openapitools.codegen.CodegenConfigLoaderTest
+org.openapitools.codegen.csharpnetcore.CSharpModelEnumTest
+# TestNG, options test inherited from AbstractOptionsTest (Mockito).
+org.openapitools.codegen.bash.BashClientOptionsTest
+# TestNG, generator tests: parse specs, normalise them and generate code into temp directories (most application logs).
+org.openapitools.codegen.DefaultGeneratorTest
+org.openapitools.codegen.InlineModelResolverTest
+org.openapitools.codegen.OpenAPINormalizerTest
+org.openapitools.codegen.ExampleGeneratorTest
+org.openapitools.codegen.go.GoClientCodegenTest
+org.openapitools.codegen.protobuf.ProtobufSchemaCodegenTest
+org.openapitools.codegen.php.PhpClientCodegenTest
+org.openapitools.codegen.asciidoc.AsciidocSampleGeneratorTest
+org.openapitools.codegen.wsdl.WsdlSchemaCodegenTest
+org.openapitools.codegen.elm.ElmClientCodegenTest
+# TestNG tests that use JUnit Jupiter / AssertJ assertions.
+org.openapitools.codegen.templating.mustache.IndentedLambdaTest
+org.openapitools.codegen.config.CodegenConfiguratorTest
+org.openapitools.codegen.n4js.N4jsClientCodegenOptionsTest
+org.openapitools.codegen.csharpnetcore.CSharpClientDeepObjectTest
+# The module's only JUnit Jupiter test classes (Jupiter engine).
+org.openapitools.codegen.cppboostbeast.DependentRequiredParserRetentionTest
+org.openapitools.codegen.ArchUnitRulesTest

@@ -1,0 +1,13 @@
+# Build context is the repository root. BuildKit uses this file instead of the root .dockerignore.
+.git
+**/target
+**/node_modules
+.idea
+.vscode
+# Not needed to build or test modules/openapi-generator (the samples tree alone is several hundred MB).
+samples
+website
+docs
+log-extraction/output
+log-extraction/runs
+log-extraction/extractor/target
