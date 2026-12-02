@@ -1,0 +1,12 @@
+# Build context is the repository root; only what log-extraction/Dockerfile copies is needed.
+# (BuildKit uses this file instead of the root .dockerignore, which excludes Dockerfiles.)
+.git
+**/target
+**/node_modules
+.idea
+.vscode
+doc
+systemtest
+tests
+log-extraction/output
+log-extraction/runs
