@@ -1,0 +1,55 @@
+// Gradle init script used once, at image build time, to record the classpaths the origin classifier needs
+// (SCHEMA.md, "Which file a record goes to") into $LOGEXTRACT_HOME:
+//   app-modules.txt     the production project (metastore2 has one Gradle project);
+//   app-classpath.txt   jars of the main source set's compile / runtime classpaths, plus the jars of the test
+//                       runtime classpath that resolve the same modules (group:name) in another version (Gradle
+//                       conflict resolution can pick a newer version for the tests, e.g. slf4j-api);
+//   test-classpath.txt  the test runtime classpath, for reference.
+// Exception (SCHEMA.md, "Which file a record goes to"): JUnit 4 and Hamcrest reach the main runtime classpath only
+// because com.googlecode.json-simple:json-simple:1.1.1 declares junit:junit:4.10 as a compile dependency (a known
+// error in its POM); MetaStore2's production code never uses them. They are kept out of app-classpath.txt, so they are
+// test_library like every other test framework. The build fails if that is no longer how they get there.
+allprojects {
+    plugins.withId('java') {
+        tasks.register('logextractClasspaths') {
+            doLast {
+                def out = new File(System.getenv('LOGEXTRACT_HOME') ?: '/opt/logextract')
+                out.mkdirs()
+                def moduleIds = { String name ->
+                    configurations.getByName(name).incoming.resolutionResult.allComponents
+                        .collect { it.moduleVersion }.findAll { it != null }
+                        .collect { "${it.group}:${it.name}".toString() } as Set
+                }
+                def notApp = ['junit:junit', 'org.hamcrest:hamcrest-core', 'org.hamcrest:hamcrest'] as Set
+                def viaJsonSimple = configurations.runtimeClasspath.incoming.resolutionResult.allComponents.any { c ->
+                    c.moduleVersion?.group == 'junit' && c.dependents.any { it.from.moduleVersion?.name == 'json-simple' }
+                }
+                if (!viaJsonSimple) {
+                    throw new GradleException('logextract: junit is no longer pulled in by json-simple; review the app classpath exception')
+                }
+                def appIds = (moduleIds('compileClasspath') + moduleIds('runtimeClasspath')) - notApp
+                def app = new TreeSet<String>()
+                ['compileClasspath', 'runtimeClasspath'].each { n ->
+                    configurations.getByName(n).incoming.artifacts.artifacts.each { a ->
+                        def id = a.id.componentIdentifier
+                        def ga = id instanceof org.gradle.api.artifacts.component.ModuleComponentIdentifier ? "${id.group}:${id.module}".toString() : null
+                        if (a.file.name.endsWith('.jar') && !notApp.contains(ga)) app << a.file.path
+                    }
+                }
+                def test = []
+                configurations.testRuntimeClasspath.incoming.artifacts.artifacts.each { a ->
+                    test << a.file.path
+                    def id = a.id.componentIdentifier
+                    if (id instanceof org.gradle.api.artifacts.component.ModuleComponentIdentifier
+                            && appIds.contains("${id.group}:${id.module}".toString())) {
+                        app << a.file.path
+                    }
+                }
+                new File(out, 'app-modules.txt').text = project.name + '\n'
+                new File(out, 'app-classpath.txt').text = app.join('\n') + '\n'
+                new File(out, 'test-classpath.txt').text = test.join('\n') + '\n'
+                println "logextract: project ${project.name}, app classpath ${app.size()} jars, test classpath ${test.size()} entries"
+            }
+        }
+    }
+}

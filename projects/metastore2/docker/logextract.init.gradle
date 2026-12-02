@@ -1,0 +1,52 @@
+// Gradle init script applied by run-tests.sh (-I) to every test run of the harness. It changes only the `test` task
+// of metastore2, inside the image (SCHEMA.md, "Decisions"):
+//   - runs the JUnit 4 tests on the JUnit Platform (vintage engine), so the LogPath listener sees every test; the
+//     engine's version comes from Spring Boot's dependency management (same JUnit release as spring-boot-starter-test);
+//   - adds logextract.jar to the test runtime classpath and loads it as a Java agent (JUnit 4 phase boundaries);
+//   - never up to date, failures ignored (run-tests.sh computes the exit code from the records);
+//   - JaCoCo off for the test JVM (upstream only uses it for the coverage report);
+//   - selection from LOGEXTRACT_TESTS_FILTER (Gradle test filter patterns, comma-separated);
+//   - harness JVM options from LOGEXTRACT_JVM_OPTS (space-separated); an -Xmx option there replaces upstream's
+//     maxHeapSize (8192m), which Gradle would otherwise put after it.
+// Upstream's own settings stay: the Mockito agent, --add-opens, spring.config.location=classpath:/test-config/,
+// showStandardStreams, one test JVM (no forkEvery, no maxParallelForks).
+def home = System.getenv('LOGEXTRACT_HOME') ?: '/opt/logextract'
+def filters = (System.getenv('LOGEXTRACT_TESTS_FILTER') ?: '').split(',').findAll { it }
+def jvmOpts = (System.getenv('LOGEXTRACT_JVM_OPTS') ?: '').split(/\s+/).findAll { it }
+def phaseAgent = (System.getenv('PHASE_AGENT') ?: 'true') == 'true'
+
+allprojects {
+    plugins.withId('java') {
+        dependencies {
+            testRuntimeOnly 'org.junit.vintage:junit-vintage-engine'
+            testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+            testRuntimeOnly files("${home}/logextract.jar")
+        }
+        tasks.named('test', Test) { t ->
+            t.useJUnitPlatform()
+            t.ignoreFailures = true
+            t.outputs.upToDateWhen { false }
+            t.filter.failOnNoMatchingTests = false
+            filters.each { t.filter.includeTestsMatching(it) }
+            t.testLogging.showStandardStreams = true
+            if (phaseAgent) {
+                t.jvmArgs("-javaagent:${home}/logextract.jar")
+            }
+            t.jvmArgs(jvmOpts.findAll { !it.startsWith('-Xmx') })
+        }
+        // build.gradle applies the jacoco plugin and sets maxHeapSize after this callback has run, so these two
+        // settings are made once the project is evaluated.
+        afterEvaluate {
+            tasks.named('test', Test) { t ->
+                def jacoco = t.extensions.findByName('jacoco')
+                if (jacoco != null) {
+                    jacoco.enabled = false
+                }
+                def xmx = jvmOpts.findAll { it.startsWith('-Xmx') }
+                if (!xmx.isEmpty()) {
+                    t.maxHeapSize = xmx.last().substring(4)
+                }
+            }
+        }
+    }
+}
