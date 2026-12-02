@@ -45,7 +45,7 @@ That keeps every difference in the smoke-run comparison down to the move itself.
 | 6 Fix paths in scripts and docs | Done 2026-12-02 |
 | 7 Verify each project | Done 2026-12-02: all eleven pass |
 | 8 Publish | Done 2026-12-02: pushed to `Gor-Madatyan/log-extraction-projects` (public), tag `migrated-from-forks`, fresh-clone check passed |
-| 9 Delete the forks | Not started |
+| 9 Delete the forks | GitHub forks deleted 2026-12-03 (all eleven return 404). Local fork folders not yet deleted |
 
 ## Where things stand (2026-12-02)
 
