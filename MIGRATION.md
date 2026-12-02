@@ -33,6 +33,20 @@ Migration rule: **move, don't refactor.** Shared extractor code, single-sourced 
 and similar clean-ups come after this page is done ([After the migration](#after-the-migration)).
 That keeps every difference in the smoke-run comparison down to the move itself.
 
+## Progress
+
+| Step | State |
+|---|---|
+| 1 Freeze the forks | Done 2026-12-02, except 1.4: the data backup was **skipped by decision** (2026-12-02). `data/` is the only copy |
+| 2 Create the repository | Done 2026-12-02 |
+| 3 Import the harnesses | Done 2026-12-02 |
+| 4 Build from the pinned upstream | Done 2026-12-02 |
+| 5 Move the generated data | Done 2026-12-02 (`mv`, same disk) |
+| 6 Fix paths in scripts and docs | Done 2026-12-02 |
+| 7 Verify each project | Done 2026-12-02: all eleven pass |
+| 8 Publish | Not started: waiting for the new GitHub repository |
+| 9 Delete the forks | Not started |
+
 ## Where things stand (2026-12-02)
 
 The survey behind this page found the following.
@@ -420,19 +434,24 @@ Track it here:
 
 | Project | Build | Smoke run | Pinned `git_commit` | Validator | Same as fork |
 |---|---|---|---|---|---|
-| ai-git-bot | | | | | |
-| atlasmap | | | | | |
-| bchemxtract | | | | | |
-| dependency-check | | | | | |
-| dm-ai | | | | | |
-| javarosa | | | | | |
-| metastore2 | | | | | |
-| microcks | | | | | |
-| openapi-generator | | | | | |
-| pf4j | | | | | |
-| signservice | | | | | |
+| ai-git-bot | ok | ok | ok | `OK` | 3 classes, 14 tests: same; 1 session differs only in a Spring start-up duration (known) |
+| atlasmap | ok | ok | ok | `OK` | 3 classes in 3 modules, 22 tests: identical |
+| bchemxtract | ok | ok | ok | `OK` | 3 classes, 5 tests, 68,512 app records: identical |
+| dependency-check | ok | ok | ok | `OK` | 3 classes, 36 tests: identical after masking (known values) |
+| dm-ai | ok | ok | ok | `OK` | 3 classes, 230 tests: identical after masking (known values) |
+| javarosa | ok | ok | ok | `OK` | 2 classes, 81 tests: identical after masking (dates and times, known) |
+| metastore2 | ok | ok | ok | `OK` | 3 classes, 45 tests: identical |
+| microcks | ok | ok | ok | `OK` | 2 classes, 41 tests: identical |
+| openapi-generator | ok | ok | ok | `OK` | 3 classes, 50 tests: identical |
+| pf4j | ok | ok | ok | `OK` | 2 classes, 46 tests: same structure; only plugin listing order differs (known, DETERMINISM.md) |
+| signservice | ok | ok | ok | `OK` | 2 classes, 45 tests: identical |
 
 Start with pf4j (smallest, but the odd layout) and javarosa (typical layout) before doing the rest.
+
+Done 2026-12-02. Each smoke run was compared with a run of the same selection on the image built
+from the fork (`<id>-test-logs:fork`, kept from Step 4), using the project's determinism tool.
+Record counts, test outcomes and execution order were identical in every project. Outputs and
+comparison reports are in `data/<id>/migration-check/` (`new/`, `fork/`, `compare.*`).
 
 ## Step 8 Publish the repository
 
