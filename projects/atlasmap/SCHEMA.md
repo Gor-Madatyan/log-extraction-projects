@@ -364,6 +364,7 @@ inside the image only; no file of the repository is changed.
 - **Threads that outlive their test** are attributed to the node running when they log
   (`attribution = "concurrent"`).
 - **JUnit 4 phases.** `@Before` / `@After` of the camel tests are inside `test_body`.
-- **Full suite not run during development.** The harness was checked on a fixed selection of 26
-  classes (191 tests, 24 JVMs, [scripts/sample-classes.txt](scripts/sample-classes.txt)), which
-  passes the standard's validator; the whole suite (~200 test classes) was not run.
+- **Validated runs.** The harness was developed on a fixed selection of 26 classes (191 tests, 24
+  JVMs, [scripts/sample-classes.txt](scripts/sample-classes.txt)). The whole suite (207 classes,
+  1,646 tests, 27 JVMs) was then run 5 times for [DETERMINISM.md](DETERMINISM.md); every run
+  passes the standard's validator.

@@ -88,9 +88,9 @@ docker run --rm -v "$PWD/out:/output" -e TEST_SCOPE=it atlasmap-test-logs
 docker run --rm -v "$PWD/out:/output" -e TEST_SCOPE=unit atlasmap-test-logs
 ```
 
-Whole suite (empty `TEST_CLASSES`): about 200 test classes in 27 modules, including an embedded
-Kafka cluster and two Spring Boot applications. It was **not run** while building the harness;
-expect several minutes and run it only when needed:
+Whole suite (empty `TEST_CLASSES`): 207 test classes, 1,646 tests in 27 modules, including an
+embedded Kafka cluster and two Spring Boot applications; about 100 s and ~64,500 application
+records on a 6-vCPU Docker Desktop (see [DETERMINISM.md](DETERMINISM.md) for 5 reference runs):
 
 ```bash
 docker run --rm -v "$PWD/out:/output" atlasmap-test-logs
@@ -241,7 +241,9 @@ docker run ─► run-tests.sh (entrypoint)
   dependencies of the plugin tests' nested Maven build are in the image.
 - Source layout: [extractor/](extractor) (Java, 11 classes), [docker/](docker)
   (`run-tests.sh`, `patch-build.sh`, the two logging configurations), [schema/](schema),
-  [scripts/sample-classes.txt](scripts/sample-classes.txt), [Dockerfile](Dockerfile),
+  [scripts/sample-classes.txt](scripts/sample-classes.txt),
+  [scripts/run-repeated.sh](scripts/run-repeated.sh) and [analysis/determinism.py](analysis/determinism.py)
+  (determinism study, [DETERMINISM.md](DETERMINISM.md)), [Dockerfile](Dockerfile),
   [Dockerfile.dockerignore](Dockerfile.dockerignore).
 
 Checked on the representative selection: exit 0, 24 JVMs, 191 tests (189 passed, 2 aborted
