@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Log4j 2 configuration of the dmtools-core test JVM during log extraction. Passed as -Dlog4j2.configurationFile, so it
+  replaces dmtools-core/src/main/resources/log4j2.xml, the file Log4j 2 finds on the test classpath upstream
+  (src/test/resources has no Log4j 2 configuration).
+
+  It reproduces that file (same console appender and pattern, root at DEBUG) and adds the LogPathJsonl appender that
+  writes app-logs.jsonl / harness-logs.jsonl. SLF4J calls reach it through log4j-slf4j2-impl, as upstream.
+  LOG_LEVEL sets the level of the application loggers (com.github.istin, default DEBUG = upstream), LOGEXTRACT_ROOT_LEVEL
+  the root level (default DEBUG = upstream). Code under test may still change levels at run time, as upstream
+  (McpCliHandler#configureCLILogging sets every level to OFF; SCHEMA.md, "Known gaps").
+  The appender must stay synchronous: the emitting statement is found by walking the caller's stack.
+-->
+<Configuration status="WARN">
+  <Appenders>
+    <Console name="Console" target="SYSTEM_OUT">
+      <PatternLayout pattern="%d{HH:mm:ss.SSS} [%t] %-5level %logger{36} - %msg%n"/>
+    </Console>
+    <LogPathJsonl name="JSONL"/>
+  </Appenders>
+  <Loggers>
+    <Logger name="com.github.istin" level="${env:LOG_LEVEL:-DEBUG}"/>
+    <Root level="${env:LOGEXTRACT_ROOT_LEVEL:-DEBUG}">
+      <AppenderRef ref="Console"/>
+      <AppenderRef ref="JSONL"/>
+    </Root>
+  </Loggers>
+</Configuration>

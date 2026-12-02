@@ -1,0 +1,50 @@
+// Gradle init script applied by run-tests.sh (-I) to every test run of the harness. It changes only the `test` task
+// of dmtools-core, inside the image (SCHEMA.md, "Decisions"):
+//   - adds logextract.jar to the test runtime classpath and loads it as a Java agent (JUnit 4 phase boundaries);
+//   - turns on JUnit Jupiter extension auto-detection, so that the harness's PhaseExtension (Jupiter phase boundaries)
+//     is registered; dmtools-core's tests register no auto-detectable extension of their own;
+//   - never up to date, failures ignored (run-tests.sh computes the exit code from the records);
+//   - JaCoCo off for the test JVM (upstream only uses it for the coverage report);
+//   - selection from LOGEXTRACT_TESTS_FILTER (Gradle test filter patterns, comma-separated); upstream's exclusion of
+//     *CliJarSmokeTest (it needs the shadow jar) stays;
+//   - harness JVM options from LOGEXTRACT_JVM_OPTS (space-separated), added after upstream's jvmArgs, so an -Xmx
+//     there wins over upstream's -Xmx1536m (the JVM uses the last one).
+// Upstream's own settings stay: useJUnitPlatform (Jupiter and vintage engines, both declared in build.gradle),
+// -Djava.awt.headless=true -Dnet.bytebuddy.experimental=true -Xmx1536m, one test JVM (no forkEvery, no
+// maxParallelForks), Log4j 2 configured from dmtools-core's own log4j2.xml unless run-tests.sh says otherwise.
+def home = System.getenv('LOGEXTRACT_HOME') ?: '/opt/logextract'
+def filters = (System.getenv('LOGEXTRACT_TESTS_FILTER') ?: '').split(',').findAll { it }
+def jvmOpts = (System.getenv('LOGEXTRACT_JVM_OPTS') ?: '').split(/\s+/).findAll { it }
+def phaseAgent = (System.getenv('PHASE_AGENT') ?: 'true') == 'true'
+
+allprojects {
+    if (project.path != ':dmtools-core') {
+        return
+    }
+    plugins.withId('java') {
+        dependencies {
+            testRuntimeOnly files("${home}/logextract.jar")
+        }
+        tasks.named('test', Test) { t ->
+            t.ignoreFailures = true
+            t.outputs.upToDateWhen { false }
+            t.filter.failOnNoMatchingTests = false
+            filters.each { t.filter.includeTestsMatching(it) }
+            t.systemProperty('junit.jupiter.extensions.autodetection.enabled', 'true')
+        }
+        // build.gradle sets jvmArgs and applies the jacoco plugin after this callback has run, so these settings are
+        // made once the project is evaluated (otherwise upstream's -Xmx1536m would come after the harness options).
+        afterEvaluate {
+            tasks.named('test', Test) { t ->
+                def jacoco = t.extensions.findByName('jacoco')
+                if (jacoco != null) {
+                    jacoco.enabled = false
+                }
+                if (phaseAgent) {
+                    t.jvmArgs("-javaagent:${home}/logextract.jar")
+                }
+                t.jvmArgs(jvmOpts)
+            }
+        }
+    }
+}

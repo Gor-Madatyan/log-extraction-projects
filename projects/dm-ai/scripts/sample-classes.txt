@@ -1,0 +1,46 @@
+# Representative selection of dmtools-core's tests (Phase 3 of ../../../PROCEDURE.md), one fully-qualified class per
+# line. Used for the reference run (output/sample/), the V-checks and, if chosen at the cost gate, the determinism study.
+# Each group covers one kind of test that dmtools-core has.
+
+# Baseline: plain JUnit 4 model test (vintage engine), no set-up, no application logging
+com.github.istin.dmtools.atlassian.jira.model.ChangelogTest
+# Baseline: plain Jupiter test
+com.github.istin.dmtools.common.ai.config.AIPromptConfigTest
+
+# Heaviest application loggers: REST clients (JiraClient, XrayRestClient, AbstractRestClient) with mocked HTTP, @Before set-up (JUnit 4 + Mockito)
+com.github.istin.dmtools.atlassian.jira.JiraClientCoverageTest
+com.github.istin.dmtools.atlassian.jira.xray.XrayRestClientCoverageTest
+# Knowledge-base agents with mocked AI clients (Jupiter, @BeforeEach, @TempDir)
+com.github.istin.dmtools.common.kb.agent.KBOrchestratorTest
+
+# Embedded HTTP stub servers (com.sun.net.httpserver.HttpServer, server threads), retries with back-off
+com.github.istin.dmtools.atlassian.jira.JiraClientHttpCoverageTest
+com.github.istin.dmtools.networking.AbstractRestClientRetryTest
+# Application code printing stack traces to System.err (RetryUtil e.printStackTrace)
+com.github.istin.dmtools.common.utils.RetryUtilTest
+
+# Parameterised Jupiter tests (@ParameterizedTest)
+com.github.istin.dmtools.atlassian.confluence.index.ConfluencePagePathParserTest
+com.github.istin.dmtools.job.MCPToolTransformationTest
+# Disabled tests: Jupiter @Disabled (whole class but one method) and JUnit 4 @Ignore
+com.github.istin.dmtools.github.GitHubWorkflowIntegrationTest
+com.github.istin.dmtools.common.utils.LLMOptimizedJsonTest
+# Tests aborted by an assumption (JUnit 4 Assume)
+com.github.istin.dmtools.atlassian.jira.xray.XrayClientTest
+
+# Class-level set-up / tear-down (JUnit 4 @BeforeClass / @AfterClass)
+com.github.istin.dmtools.microsoft.common.auth.OAuth2AuthenticationFlowTest
+com.github.istin.dmtools.microsoft.teams.TeamsAuthToolsCoverageTest
+# Background threads / executors (Vertex AI streaming client)
+com.github.istin.dmtools.ai.google.VertexAIGeminiClientCoverageTest
+
+# Child processes: git (pre-commit hook) and the dmtools.sh shell wrapper
+com.github.istin.dmtools.common.utils.PreCommitHookTest
+com.github.istin.dmtools.job.DmtoolsShellWrapperTest
+# GraalVM polyglot JavaScript engine (JS bridge of the job runner)
+com.github.istin.dmtools.job.JobJavaScriptBridgeTest
+
+# Run-time Log4j 2 level changes: tests that change logger levels and restore them, and the MCP CLI handler, whose
+# configureCLILogging() switches every logger to OFF for the rest of the JVM (order-dependent logging)
+com.github.istin.dmtools.common.utils.CommandLineUtilsTest
+com.github.istin.dmtools.mcp.cli.McpCliHandlerCoverageTest
