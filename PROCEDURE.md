@@ -513,7 +513,7 @@ deviations.
 
 | Harness | Deviation |
 |---|---|
-| pf4j | Pre-standard layout (`capture/`, `EXTENSION.md`, `docker.md`, `schema/log-record.md`); see [MIGRATION.md](log-record-standard/MIGRATION.md) |
+| pf4j | Pre-standard layout (`capture/`, `EXTENSION.md`, `docker.md`, `schema/log-record.md`) |
 | microcks | `EXTENSION.md` alongside `SCHEMA.md`; `runs-shared-jvm/` for the fork comparison |
 | ai-git-bot | Selection in `scripts/determinism-classes.txt` instead of `sample-classes.txt` |
 | atlasmap | Determinism runs in `runs/determinism/run-N` instead of `runs/run-N` |

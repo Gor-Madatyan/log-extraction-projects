@@ -6,8 +6,8 @@ out the same?
 > The study was run with the pre-standard harness (record schema `1.0`), whose field names appear in
 > the figures below (`fork` scope, `test_class` category...). The harness now writes the LogPath
 > standard 1.0.0; [SCHEMA.md](SCHEMA.md) lists the renamed fields. `analysis/determinism.py` reads
-> the standard format: convert the old runs with `log-record-standard/tools/migrate_legacy.py`
-> before re-running it on them.
+> only the standard format, and the pre-standard runs (including `runs-shared-jvm/`) were deleted, so
+> the figures below can be reproduced only by repeating the study with the current harness.
 
 **Short answer:**
 

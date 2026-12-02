@@ -11,8 +11,7 @@ project-specific under one field, `ext`, described by a small extension schema.
 The standard was derived from the two existing harnesses
 ([pf4j](../projects/pf4j) and [microcks](../projects/microcks)):
 their common fields became the base, their naming was unified, and each one's extra fields went to
-its extension. [MIGRATION.md](MIGRATION.md) maps the old fields to the new ones and lists what each
-harness still has to change.
+its extension.
 
 | File | Content |
 |---|---|
@@ -21,8 +20,6 @@ harness still has to change.
 | [schema/extension.template.schema.json](schema/extension.template.schema.json) | Starting point for a project's extension schema. |
 | [extensions/](extensions) | Extension schemas of the existing projects (`pf4j`, `microcks`, `ai-git-bot`, `atlasmap`, `dependency-check`, `openapi-generator`). |
 | [tools/validate.py](tools/validate.py) | Checks an output directory against the schemas and every invariant in [§10](#10-invariants). |
-| [tools/migrate_legacy.py](tools/migrate_legacy.py) | Converts output of the pre-standard pf4j and microcks harnesses. |
-| [MIGRATION.md](MIGRATION.md) | Field mapping from the old harnesses, and each one's conformance gaps. |
 
 Contents:
 [1 Terms](#1-terms) ·

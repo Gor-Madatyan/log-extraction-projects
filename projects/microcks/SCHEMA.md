@@ -196,5 +196,3 @@ Output written before the move to the standard (for example the reference runs o
 `test_body` / `after_all` / `null`; origin categories `application` / `library` / `jdk` /
 `test_class` → `app` / `app_library` / `platform` / `test`; console lines had `INFO` / `WARN` and
 `STDOUT` / `STDERR`; `jdk` records went to `app-logs.jsonl`; `run-info.json` → `run.json`.
-`log-record-standard/MIGRATION.md` has the full mapping, and
-`log-record-standard/tools/migrate_legacy.py microcks IN_DIR OUT_DIR` converts old output.

@@ -82,8 +82,7 @@ projects/microcks/
 
 Five consecutive runs of the entire suite (Docker-in-Docker, commit `dada0b44`, Docker Desktop,
 6 vCPU / 4 GB, aarch64), each taking 3–4 minutes. They were made with the pre-standard harness
-(schema `1.0`); converted with `log-record-standard/tools/migrate_legacy.py`, they pass every check
-of the standard except the `phase_started` events that harness did not write yet. The counts below
+(schema `1.0`); those runs were deleted after the harness adopted the standard. The counts below
 are those of the pre-standard routing, in which the 48 JDK-only lines per run (the JVM agent
 warning) were in `app-logs.jsonl`; they are in `harness-logs.jsonl` now.
 
@@ -108,8 +107,8 @@ Determinism highlights (details in [DETERMINISM.md](DETERMINISM.md)):
 
 The output of the 5 runs is in `runs/run-1` .. `runs/run-5` and the full comparison report is in
 `runs/determinism-report.json`. Both are git-ignored and regenerated with
-`scripts/run-repeated.sh` and `analysis/determinism.py` (which now reads the standard format;
-convert the old runs first with `migrate_legacy.py`).
+`scripts/run-repeated.sh` and `analysis/determinism.py` (which reads the standard format; the old
+runs were deleted).
 
 A unit-scope run with the standard harness (`-e TEST_SCOPE=unit`, no Docker, 2026-11-27): 4 test
 JVMs, 670 tests passed, 1 container failed (`OAuth2AuthorizeClientProviderTest` needs Docker, exit
