@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://logpath.local/schemas/log-record/ext/atlasmap/1.0.0",
+  "title": "atlasmap log record (LogPath base 1.0.0 + atlasmap extension 1.0.0)",
+  "description": "AtlasMap (multi-module Maven build, Java 8 code run on JDK 17) runs the JUnit 5 / JUnit 4 (vintage) tests of each Maven module in its own Surefire JVM, one JVM after another. Modules log through SLF4J into Log4j 2 (lib/*, camel, kafka-smt, maven-plugin tests) or Logback (Spring Boot modules standalone and mock-embedded). The base record carries the session / test correlation; the extension adds the logging backend, the SLF4J / Log4j marker names, the time since the JVM started and a template-independent statement location id. Human-readable description: log-extraction/SCHEMA.md.",
+  "allOf": [
+    { "$ref": "https://logpath.local/schemas/log-record/1.0.0/base.schema.json" }
+  ],
+  "properties": {
+    "schema_extension": { "const": "atlasmap/1.0.0" },
+    "project": { "const": "atlasmap" },
+    "process": {
+      "type": "object",
+      "properties": {
+        "module": {
+          "description": "Maven artifactId of the module whose tests the JVM runs.",
+          "enum": [
+            "atlas-model", "atlas-core", "atlas-service",
+            "atlas-java-model", "atlas-java-core", "atlas-java-module", "atlas-java-service",
+            "atlas-json-model", "atlas-json-core", "atlas-json-module", "atlas-json-service",
+            "atlas-xml-model", "atlas-xml-core", "atlas-xml-module", "atlas-xml-service",
+            "atlas-csv-module", "atlas-csv-service",
+            "atlas-dfdl-module", "atlas-dfdl-service",
+            "atlas-itests-core", "atlas-itests-reference-mappings", "atlas-itests-validation-mappings",
+            "atlasmap-maven-plugin-tests", "camel-atlasmap", "atlasmap-kafka-smt",
+            "atlasmap-standalone", "atlasmap-mock-embedded"
+          ]
+        }
+      }
+    },
+    "ext": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["elapsed_ms", "logging_backend", "markers", "location_id"],
+      "properties": {
+        "elapsed_ms": {
+          "description": "Milliseconds between process.started_at and timestamp (microsecond precision). Negative values are possible for the few events stamped by the logging framework before the recorder started.",
+          "type": "number"
+        },
+        "logging_backend": {
+          "description": "Logging framework that delivered a record_type=log record: log4j2 or logback. null for stdout / stderr / lifecycle records.",
+          "enum": ["log4j2", "logback", null]
+        },
+        "markers": {
+          "description": "SLF4J / Log4j marker names of the event (a Logback marker followed by its references); [] when none.",
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "location_id": {
+          "description": "First 16 hex chars of SHA-1(\"<caller.class>#<caller.method>:<caller.line>\"): statement_id without the template. Stable across runs also for statements that concatenate values into their message (about half of AtlasMap's debug statements), whose message_template, and so statement_id, carries run-specific values. null iff caller is null.",
+          "oneOf": [ { "type": "null" }, { "type": "string", "pattern": "^[0-9a-f]{16}$" } ]
+        }
+      }
+    }
+  },
+  "$comment": "if / then / else: ext.logging_backend is set iff record_type = log.",
+  "if": { "properties": { "record_type": { "const": "log" } } },
+  "then": { "properties": { "ext": { "properties": { "logging_backend": { "enum": ["log4j2", "logback"] } } } } },
+  "else": { "properties": { "ext": { "properties": { "logging_backend": { "const": null } } } } }
+}

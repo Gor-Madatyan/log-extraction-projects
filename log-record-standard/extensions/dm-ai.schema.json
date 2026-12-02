@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://logpath.local/schemas/log-record/ext/dm-ai/1.0.0",
+  "title": "dm-ai log record (LogPath base 1.0.0 + dm-ai extension 1.0.0)",
+  "description": "dm.ai (multi-project Gradle build, Java 17). The harness runs the tests of the dmtools-core project only, on JDK 17, in one Gradle test-worker JVM on the JUnit Platform: JUnit 4 tests through the vintage engine (engine id 'junit-vintage') and JUnit Jupiter tests (engine id 'junit-jupiter'), never in parallel. The application logs through the Log4j 2 API (and a few classes through SLF4J, bridged to Log4j 2 by log4j-slf4j2-impl). The base record carries the session / test correlation; the extension adds the time since the JVM started and a template-independent statement location id. Human-readable description: log-extraction/SCHEMA.md.",
+  "allOf": [
+    { "$ref": "https://logpath.local/schemas/log-record/1.0.0/base.schema.json" }
+  ],
+  "properties": {
+    "schema_extension": { "const": "dm-ai/1.0.0" },
+    "project": { "const": "dm-ai" },
+    "process": {
+      "type": "object",
+      "properties": {
+        "module": {
+          "description": "Gradle project whose tests run in the process: only dmtools-core is captured.",
+          "enum": ["dmtools-core"]
+        }
+      }
+    },
+    "test": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "properties": {
+            "engine": { "description": "JUnit 4 tests run by the JUnit Vintage engine, JUnit 5/6 tests by the Jupiter engine.", "enum": ["junit-jupiter", "junit-vintage"] }
+          }
+        }
+      ]
+    },
+    "ext": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["elapsed_ms", "location_id"],
+      "properties": {
+        "elapsed_ms": {
+          "description": "Milliseconds between process.started_at and timestamp (microsecond precision). Slightly negative values are possible for the few events stamped by Log4j 2 before the recorder started.",
+          "type": "number"
+        },
+        "location_id": {
+          "description": "First 16 hex chars of SHA-1(\"<caller.class>#<caller.method>:<caller.line>\"): statement_id without the template. Stable across runs also for statements that concatenate values into their message (logger.info(\"... \" + id)), whose message_template, and so statement_id, carries run-specific values. null iff caller is null.",
+          "oneOf": [ { "type": "null" }, { "type": "string", "pattern": "^[0-9a-f]{16}$" } ]
+        }
+      }
+    }
+  }
+}

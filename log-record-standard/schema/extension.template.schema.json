@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://logpath.local/schemas/log-record/ext/PROJECT/1.0.0",
+  "title": "PROJECT log record (LogPath base 1.0.0 + PROJECT extension 1.0.0)",
+  "description": "Copy to <repo>/log-extraction/schema/log-record.schema.json and replace PROJECT. An extension may only (1) fix project and schema_extension, (2) define the content of `ext`, and (3) narrow base enums or add constraints. It never adds top-level fields and never widens a base constraint.",
+  "allOf": [
+    { "$ref": "https://logpath.local/schemas/log-record/1.0.0/base.schema.json" }
+  ],
+  "properties": {
+    "schema_extension": { "const": "PROJECT/1.0.0" },
+    "project": { "const": "PROJECT" },
+    "ext": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {}
+    }
+  }
+}

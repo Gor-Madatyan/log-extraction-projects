@@ -1,0 +1,377 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://logpath.local/schemas/log-record/1.0.0/base.schema.json",
+  "title": "LogPath test-execution log record (base standard 1.0.0)",
+  "description": "One line of app-logs.jsonl or harness-logs.jsonl, written by any LogPath extraction harness. Every project extends this schema; project-specific data goes in `ext` only. Every field below is always present; a value that does not apply is null, and a map with no entries is {}. See ../README.md for the field-by-field explanation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "schema_extension", "record_id", "run_id", "project", "process", "seq", "timestamp",
+    "stream", "record_type", "origin",
+    "level", "logger", "message", "message_template", "message_arguments", "exception", "context",
+    "statement_id", "caller", "thread",
+    "session", "test", "lifecycle",
+    "ext"
+  ],
+  "properties": {
+    "schema_version": {
+      "description": "Version of the base standard the record follows.",
+      "const": "1.0.0"
+    },
+    "schema_extension": {
+      "description": "Project extension the record also follows, as '<project>/<semver>'. Null only for a harness that defines no extension.",
+      "type": ["string", "null"],
+      "pattern": "^[a-z0-9][a-z0-9-]*/(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
+    },
+    "record_id": {
+      "description": "Globally unique id of the record: '<process.id>:<seq>'.",
+      "type": "string",
+      "minLength": 3
+    },
+    "run_id": {
+      "description": "One execution of the harness container. Shared by every record of every process of the run, in both files and in run.json. Random UUID unless RUN_ID is set.",
+      "type": "string",
+      "minLength": 1
+    },
+    "project": {
+      "description": "Identifier of the system under test: lower-case, digits and '-'. Same value as the extension name.",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "process": {
+      "description": "The OS process (JVM fork, interpreter...) that emitted the record. A run has one or more processes; they run one after another.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "pid", "module", "started_at"],
+      "properties": {
+        "id": { "description": "Globally unique id of the process (random UUID). Also the session id of its process-scope session.", "type": "string", "minLength": 1 },
+        "pid": { "description": "OS process id, when known.", "type": ["integer", "null"] },
+        "module": { "description": "Build module whose tests the process runs (Maven artifactId, Gradle project, Python package...). Null when the project has a single module and the harness does not know its name.", "type": ["string", "null"] },
+        "started_at": { "description": "When the process started capturing. Orders processes within the run.", "$ref": "#/$defs/utc_timestamp" }
+      }
+    },
+    "seq": {
+      "description": "Emission order within the process: 1, 2, 3... with no gaps, one counter shared by both files. Total order over the run: (process.started_at, seq).",
+      "type": "integer",
+      "minimum": 1
+    },
+    "timestamp": {
+      "description": "Wall-clock emission time, UTC, RFC 3339 with a trailing Z and 0-9 fraction digits. Never use it for ordering; use seq.",
+      "$ref": "#/$defs/utc_timestamp"
+    },
+    "stream": {
+      "description": "File the record is written to: app = app-logs.jsonl, harness = harness-logs.jsonl. Always derived from origin.category: app iff category is app or app_library.",
+      "enum": ["app", "harness"]
+    },
+    "record_type": {
+      "description": "Channel the record came through. log = a logging-framework call; stdout / stderr = one line written to the standard output / error stream; lifecycle = a test-execution event synthesised by the harness.",
+      "enum": ["log", "stdout", "stderr", "lifecycle"]
+    },
+    "origin": {
+      "description": "Where the code that produced the record lives, decided from the location the emitting code was loaded from (never from package or logger names unless resolution says so).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["category", "module", "artifact", "resolution"],
+      "properties": {
+        "category": {
+          "description": "app = the project's production code. app_library = third-party code on the project's runtime classpath. platform = the language runtime (JDK, CPython...) with no non-platform caller. test = the project's test code and fixtures built by tests. test_library = third-party code only on the test classpath (JUnit, Mockito, Testcontainers, Surefire...). harness = the extraction harness itself (all lifecycle records). unknown = the emitting code could not be located.",
+          "enum": ["app", "app_library", "platform", "test", "test_library", "harness", "unknown"]
+        },
+        "module": { "description": "Build module of the emitting code, when it is one of the project's modules.", "type": ["string", "null"] },
+        "artifact": { "description": "Jar / wheel file name or classes directory (classes, test-classes) holding the emitting code.", "type": ["string", "null"] },
+        "resolution": {
+          "description": "How category was decided. code_source = from the location of the emitting class. platform_caller = the statement is in platform code, so the first non-platform caller on the stack was classified instead. logger_name = fallback on the logger name. harness = lifecycle record. unresolved = nothing could be located (category unknown).",
+          "enum": ["code_source", "platform_caller", "logger_name", "harness", "unresolved"]
+        }
+      }
+    },
+    "level": {
+      "description": "Normalised severity. Null for stdout / stderr, which have none. Lifecycle records: INFO, WARN for skipped or aborted, ERROR for failed.",
+      "enum": ["TRACE", "DEBUG", "INFO", "WARN", "ERROR", "FATAL", null]
+    },
+    "logger": {
+      "description": "Logger name for log records; 'logpath.lifecycle' for lifecycle records; null for stdout / stderr.",
+      "type": ["string", "null"]
+    },
+    "message": {
+      "description": "Fully rendered message, placeholders substituted, stack trace excluded. Unmasked and untruncated.",
+      "type": "string"
+    },
+    "message_template": {
+      "description": "The message as written in the log statement, before substitution, e.g. \"Plugin '{}' is disabled\". Ground truth for log parsing. Null for stdout, stderr and lifecycle records.",
+      "type": ["string", "null"]
+    },
+    "message_arguments": {
+      "description": "String value of each substituted argument, in placeholder order. [] when the template has none; null iff message_template is null.",
+      "type": ["array", "null"],
+      "items": { "type": ["string", "null"] }
+    },
+    "exception": {
+      "description": "Throwable attached to a log call, or the failure of a test / container on a *_finished lifecycle record.",
+      "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/exception" }]
+    },
+    "context": {
+      "description": "Diagnostic context of the emitting thread (SLF4J MDC, Log4j ThreadContext, Python contextvars...). {} when empty, never null.",
+      "type": "object",
+      "additionalProperties": { "type": ["string", "null"] }
+    },
+    "statement_id": {
+      "description": "Stable id of the emitting statement: first 16 hex chars of SHA-1 over UTF-8 '<caller.class>#<caller.method>:<caller.line>|<message_template>', null parts as ''. Identical across runs while the source line is unchanged. Null iff caller is null.",
+      "type": ["string", "null"],
+      "pattern": "^[0-9a-f]{16}$"
+    },
+    "caller": {
+      "description": "Source location of the statement that produced the record: the first stack frame outside logging, console and capture code. Null for lifecycle records or when it cannot be resolved.",
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["class", "method", "file", "line"],
+          "properties": {
+            "class": { "type": "string", "minLength": 1 },
+            "method": { "type": ["string", "null"] },
+            "file": { "type": ["string", "null"] },
+            "line": { "type": ["integer", "null"], "minimum": 1 }
+          }
+        }
+      ]
+    },
+    "thread": {
+      "description": "Emitting thread.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "id"],
+      "properties": {
+        "name": { "type": "string" },
+        "id": { "type": ["integer", "null"] }
+      }
+    },
+    "session": {
+      "description": "The innermost test-execution node that was active when the record was emitted. Group by session.id to rebuild sessions; align runs on session.key.",
+      "$ref": "#/$defs/session"
+    },
+    "test": {
+      "description": "Human-readable identity of the test node of the session. Null iff session.scope = process.",
+      "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/test" }]
+    },
+    "lifecycle": {
+      "description": "Test-execution event. Non-null iff record_type = lifecycle.",
+      "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/lifecycle" }]
+    },
+    "ext": {
+      "description": "Project-specific fields, defined by the project's extension schema. {} when the project defines none. The only place a project may add data.",
+      "type": "object"
+    }
+  },
+
+  "allOf": [
+    {
+      "description": "stream is derived from origin.category.",
+      "if": { "properties": { "origin": { "properties": { "category": { "enum": ["app", "app_library"] } } } } },
+      "then": { "properties": { "stream": { "const": "app" } } },
+      "else": { "properties": { "stream": { "const": "harness" } } }
+    },
+    {
+      "description": "Lifecycle records are written by the harness.",
+      "if": { "properties": { "record_type": { "const": "lifecycle" } } },
+      "then": {
+        "properties": {
+          "lifecycle": { "type": "object" },
+          "origin": { "properties": { "category": { "const": "harness" }, "resolution": { "const": "harness" } } },
+          "logger": { "const": "logpath.lifecycle" },
+          "level": { "enum": ["INFO", "WARN", "ERROR"] },
+          "message_template": { "type": "null" },
+          "caller": { "type": "null" }
+        }
+      },
+      "else": { "properties": { "lifecycle": { "type": "null" } } }
+    },
+    {
+      "description": "Console lines have no level, logger or template.",
+      "if": { "properties": { "record_type": { "enum": ["stdout", "stderr"] } } },
+      "then": { "properties": { "level": { "type": "null" }, "logger": { "type": "null" }, "message_template": { "type": "null" } } }
+    },
+    {
+      "description": "Logging-framework records have a level and a logger.",
+      "if": { "properties": { "record_type": { "const": "log" } } },
+      "then": { "properties": { "level": { "type": "string" }, "logger": { "type": "string" } } }
+    },
+    {
+      "description": "message_arguments is null iff message_template is null.",
+      "if": { "properties": { "message_template": { "type": "null" } } },
+      "then": { "properties": { "message_arguments": { "type": "null" } } },
+      "else": { "properties": { "message_arguments": { "type": "array" } } }
+    },
+    {
+      "description": "statement_id is null iff caller is null.",
+      "if": { "properties": { "caller": { "type": "null" } } },
+      "then": { "properties": { "statement_id": { "type": "null" } } },
+      "else": { "properties": { "statement_id": { "type": "string" } } }
+    },
+    {
+      "description": "Process scope has no test.",
+      "if": { "properties": { "session": { "properties": { "scope": { "const": "process" } } } } },
+      "then": { "properties": { "test": { "type": "null" } } },
+      "else": { "properties": { "test": { "type": "object" } } }
+    },
+    {
+      "description": "A test session names its method.",
+      "if": { "properties": { "session": { "properties": { "scope": { "const": "test" } } } } },
+      "then": { "properties": { "test": { "properties": { "method": { "type": "string" } } } } }
+    }
+  ],
+
+  "$defs": {
+    "utc_timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+    },
+
+    "exception": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["class", "message", "stack_trace", "frames_omitted"],
+      "properties": {
+        "class": { "description": "Fully-qualified class (type) of the outermost throwable.", "type": "string" },
+        "message": { "type": ["string", "null"] },
+        "stack_trace": { "description": "Rendered stack trace in the runtime's native format (Java: printStackTrace() text), causes and suppressed included.", "type": "string" },
+        "frames_omitted": { "description": "Number of frames the harness dropped from stack_trace (depth limit). 0 = complete.", "type": "integer", "minimum": 0 }
+      }
+    },
+
+    "session": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "key", "scope", "parent_id", "class_session_id", "phase", "attribution"],
+      "properties": {
+        "id": {
+          "description": "Run-unique, random id of this execution of the node. Identical in both files. At process scope it equals process.id.",
+          "type": "string", "minLength": 1
+        },
+        "key": {
+          "description": "Stable, run-independent key of the node: the test framework's unique id (JUnit: '[engine:junit-jupiter]/[class:a.FooTest]/[method:bar()]'; pytest: node id). At process scope: 'process:<process.module or project>'.",
+          "type": "string", "minLength": 1
+        },
+        "scope": {
+          "description": "process = outside any test node (start-up, discovery, shutdown hooks). container = a test class, nested class, parameterised template or other grouping node. test = one test (one invocation of a parameterised test), including its per-test set-up and tear-down.",
+          "enum": ["process", "container", "test"]
+        },
+        "parent_id": {
+          "description": "Session id of the enclosing node. A top-level container's parent is the process session. Null only at process scope.",
+          "type": ["string", "null"]
+        },
+        "class_session_id": {
+          "description": "Session id of the outermost class (top-level container) enclosing the node. Group by it for class-level sessions, which include the class's before_all / after_all output. Null at process scope.",
+          "type": ["string", "null"]
+        },
+        "phase": {
+          "description": "Lifecycle phase of the node at emission time. Container scope: before_all (container started, no child finished yet) or after_all (at least one child finished). Test scope: before_each (instance creation, injection, @BeforeEach), test_body (the test method), after_each (@AfterEach until reported finished). Null at process scope.",
+          "enum": ["before_all", "before_each", "test_body", "after_each", "after_all", null]
+        },
+        "attribution": {
+          "description": "How the record was tied to the session. test_thread = emitted on the thread executing the node. concurrent = emitted on another thread while the node was active (thread pools, server threads, log consumers). none = process scope.",
+          "enum": ["test_thread", "concurrent", "none"]
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "scope": { "const": "process" } } },
+          "then": { "properties": { "parent_id": { "type": "null" }, "class_session_id": { "type": "null" }, "phase": { "type": "null" }, "attribution": { "const": "none" } } },
+          "else": { "properties": { "parent_id": { "type": "string" }, "class_session_id": { "type": "string" }, "attribution": { "enum": ["test_thread", "concurrent"] } } }
+        },
+        {
+          "if": { "properties": { "scope": { "const": "container" } } },
+          "then": { "properties": { "phase": { "enum": ["before_all", "after_all"] } } }
+        },
+        {
+          "if": { "properties": { "scope": { "const": "test" } } },
+          "then": { "properties": { "phase": { "enum": ["before_each", "test_body", "after_each"] } } }
+        }
+      ]
+    },
+
+    "test": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["engine", "class", "class_key", "method", "display_name"],
+      "properties": {
+        "engine": { "description": "Test engine id (junit-jupiter, junit-vintage, pytest...).", "type": "string" },
+        "class": { "description": "Fully-qualified name of the outermost test class (pytest: module path).", "type": "string" },
+        "class_key": { "description": "Stable key (session.key) of the outermost class container.", "type": "string" },
+        "method": { "description": "Test method (function) name. Null for container sessions other than parameterised templates.", "type": ["string", "null"] },
+        "display_name": { "description": "Display name of the session's node as the test framework reports it.", "type": ["string", "null"] }
+      }
+    },
+
+    "lifecycle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["event", "status", "duration_ms", "reason", "details"],
+      "properties": {
+        "event": {
+          "description": "process_started: first record of every process. plan_started: test discovery done (optional). container_started / container_finished, test_started / test_finished: node boundaries. phase_started: a test enters test_body or after_each. skipped: a node was skipped without running. reporting_entry: a test published a report entry (optional). plan_finished: the test plan of the process is done; afterwards only process-scope records may follow (shutdown hooks).",
+          "enum": [
+            "process_started", "plan_started",
+            "container_started", "container_finished",
+            "test_started", "phase_started", "test_finished",
+            "skipped", "reporting_entry",
+            "plan_finished"
+          ]
+        },
+        "status": {
+          "description": "Outcome on *_finished and skipped events, null otherwise. plan_finished: FAILED if any test or container failed, else SUCCESSFUL.",
+          "enum": ["SUCCESSFUL", "FAILED", "ABORTED", "SKIPPED", null]
+        },
+        "duration_ms": { "description": "Wall time of the node on *_finished events, null otherwise.", "type": ["number", "null"], "minimum": 0 },
+        "reason": { "description": "Skip / abort reason.", "type": ["string", "null"] },
+        "details": {
+          "description": "Event-specific data, {} when none. Standard keys are listed in README.md; harnesses may add others.",
+          "type": "object"
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "event": { "enum": ["container_finished", "test_finished", "plan_finished"] } } },
+          "then": { "properties": { "status": { "enum": ["SUCCESSFUL", "FAILED", "ABORTED"] }, "duration_ms": { "type": "number" } } }
+        },
+        {
+          "if": { "properties": { "event": { "const": "skipped" } } },
+          "then": { "properties": { "status": { "const": "SKIPPED" } } }
+        },
+        {
+          "if": { "properties": { "event": { "enum": ["process_started", "plan_started", "container_started", "test_started", "phase_started", "reporting_entry"] } } },
+          "then": { "properties": { "status": { "type": "null" }, "duration_ms": { "type": "null" } } }
+        },
+        {
+          "if": { "properties": { "event": { "const": "phase_started" } } },
+          "then": { "properties": { "details": { "required": ["phase"], "properties": { "phase": { "enum": ["test_body", "after_each"] } } } } }
+        },
+        {
+          "if": { "properties": { "event": { "const": "plan_started" } } },
+          "then": { "properties": { "details": { "required": ["tests_found"] } } }
+        },
+        {
+          "if": { "properties": { "event": { "const": "plan_finished" } } },
+          "then": {
+            "properties": {
+              "details": {
+                "required": ["tests_found", "tests_successful", "tests_failed", "tests_aborted", "tests_skipped", "containers_found", "containers_failed"],
+                "properties": {
+                  "tests_found": { "type": "integer", "minimum": 0 },
+                  "tests_successful": { "type": "integer", "minimum": 0 },
+                  "tests_failed": { "type": "integer", "minimum": 0 },
+                  "tests_aborted": { "type": "integer", "minimum": 0 },
+                  "tests_skipped": { "type": "integer", "minimum": 0 },
+                  "containers_found": { "type": "integer", "minimum": 0 },
+                  "containers_failed": { "type": "integer", "minimum": 0 }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

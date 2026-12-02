@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://logpath.local/schemas/log-record/1.0.0/run-manifest.schema.json",
+  "title": "LogPath run manifest (run.json, base standard 1.0.0)",
+  "description": "Written once per run, next to app-logs.jsonl and harness-logs.jsonl, after the last process ends. Holds what is true of the whole run, so that records do not have to repeat it. Project-specific data goes in `ext`.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "schema_extension", "run_id", "run_label", "project", "project_version", "git_commit",
+    "harness", "selection", "environment", "config", "started_at", "finished_at", "complete", "exit_code",
+    "processes", "counts", "ext"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "schema_extension": { "type": ["string", "null"], "pattern": "^[a-z0-9][a-z0-9-]*/(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$" },
+    "run_id": { "description": "Same value as run_id in every record.", "type": "string", "minLength": 1 },
+    "run_label": { "description": "Free-form label from RUN_LABEL, e.g. 'det-run-3'.", "type": ["string", "null"] },
+    "project": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+    "project_version": { "description": "Version of the system under test (pom version, package version...).", "type": ["string", "null"] },
+    "git_commit": { "description": "Full commit hash of the system under test.", "type": ["string", "null"], "pattern": "^[0-9a-f]{7,64}$" },
+    "harness": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version"],
+      "properties": {
+        "name": { "description": "Name of the capture code, e.g. 'logpath-capture', 'logextract'.", "type": "string" },
+        "version": { "description": "Version or commit of the capture code.", "type": ["string", "null"] }
+      }
+    },
+    "selection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "scope", "requested", "resolved"],
+      "properties": {
+        "mode": { "description": "suite = TEST_CLASSES empty, the whole (scoped) suite ran; explicit = TEST_CLASSES named tests.", "enum": ["suite", "explicit"] },
+        "scope": { "description": "TEST_SCOPE: all, unit or it.", "enum": ["all", "unit", "it"] },
+        "requested": { "description": "Names as given in TEST_CLASSES.", "type": "array", "items": { "type": "string" } },
+        "resolved": { "description": "Fully-qualified classes (or Class#method) actually selected, when the harness resolves them; [] otherwise.", "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["runtime", "runtime_version", "runtime_vendor", "os", "arch"],
+      "properties": {
+        "runtime": { "description": "java, python, node...", "type": "string" },
+        "runtime_version": { "type": ["string", "null"] },
+        "runtime_vendor": { "type": ["string", "null"] },
+        "os": { "description": "OS name and kernel version.", "type": ["string", "null"] },
+        "arch": { "type": ["string", "null"] }
+      }
+    },
+    "config": {
+      "description": "Effective harness settings that change what is captured. Standard keys: log_level, capture_console, max_stack_depth; harnesses add their own (fork strategy, docker mode...).",
+      "type": "object",
+      "required": ["log_level", "capture_console"],
+      "properties": {
+        "log_level": { "enum": ["TRACE", "DEBUG", "INFO", "WARN", "ERROR"] },
+        "capture_console": { "type": "boolean" },
+        "max_stack_depth": { "type": ["integer", "null"] }
+      }
+    },
+    "started_at": { "$ref": "#/$defs/utc_timestamp" },
+    "finished_at": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/utc_timestamp" }] },
+    "complete": { "description": "True when every process reached plan_finished and both files were closed cleanly.", "type": "boolean" },
+    "exit_code": { "description": "Harness exit code (0 passed, 1 test failures, 2 bad selection / no tests, 3 harness error).", "type": ["integer", "null"] },
+    "processes": {
+      "description": "Every process of the run, in start order.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "pid", "module", "started_at", "records"],
+        "properties": {
+          "id": { "type": "string" },
+          "pid": { "type": ["integer", "null"] },
+          "module": { "type": ["string", "null"] },
+          "started_at": { "$ref": "#/$defs/utc_timestamp" },
+          "records": { "description": "Highest seq of the process (= its record count).", "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["app_records", "harness_records", "tests_found", "tests_successful", "tests_failed", "tests_aborted", "tests_skipped", "containers_found", "containers_failed"],
+      "properties": {
+        "app_records": { "type": "integer", "minimum": 0 },
+        "harness_records": { "type": "integer", "minimum": 0 },
+        "tests_found": { "type": "integer", "minimum": 0 },
+        "tests_successful": { "type": "integer", "minimum": 0 },
+        "tests_failed": { "type": "integer", "minimum": 0 },
+        "tests_aborted": { "type": "integer", "minimum": 0 },
+        "tests_skipped": { "type": "integer", "minimum": 0 },
+        "containers_found": { "type": "integer", "minimum": 0 },
+        "containers_failed": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "ext": { "type": "object" }
+  },
+  "$defs": {
+    "utc_timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+    }
+  }
+}
