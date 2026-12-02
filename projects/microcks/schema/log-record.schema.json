@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://logpath.local/schemas/log-record/ext/microcks/1.0.0",
+  "title": "Microcks log record (LogPath base 1.0.0 + microcks extension 1.0.0)",
+  "description": "Microcks runs unit tests in one JVM per Maven module and each *IT class in its own JVM, through Surefire with Logback. The extension keeps the Logback / SLF4J 2 and tracing data the base standard does not define.",
+  "allOf": [
+    { "$ref": "https://logpath.local/schemas/log-record/1.0.0/base.schema.json" }
+  ],
+  "properties": {
+    "schema_extension": { "const": "microcks/1.0.0" },
+    "project": { "const": "microcks" },
+    "process": {
+      "type": "object",
+      "properties": {
+        "module": { "description": "Maven artifactIds of commons/util, commons/model, commons/util-el and webapp.", "enum": ["microcks-util", "microcks-model", "microcks-el", "microcks-app"] }
+      }
+    },
+    "ext": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["elapsed_ms", "trace", "key_values", "markers"],
+      "properties": {
+        "elapsed_ms": {
+          "description": "Milliseconds since process.started_at.",
+          "type": "number"
+        },
+        "trace": {
+          "description": "OpenTelemetry / Micrometer ids found in the MDC, if any.",
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["trace_id", "span_id"],
+              "properties": {
+                "trace_id": { "type": ["string", "null"] },
+                "span_id": { "type": ["string", "null"] }
+              }
+            }
+          ]
+        },
+        "key_values": {
+          "description": "SLF4J 2 fluent-API key/value pairs; {} when none.",
+          "type": "object",
+          "additionalProperties": { "type": ["string", "null"] }
+        },
+        "markers": {
+          "description": "SLF4J marker names; [] when none.",
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    }
+  }
+}
