@@ -6,10 +6,10 @@ Usage:
     python3 determinism.py RUN_DIR [RUN_DIR ...] [--json report.json] [--examples N]
 
 Each RUN_DIR holds app-logs.jsonl, harness-logs.jsonl and run.json produced by one container execution
-(LogPath log-record standard 1.0.0). Adapted from the dependency-check harness for openapi-generator: records are
+(LogPath log-record standard 1.0.0). Adapted from the dependency-check harness for javarosa: records are
 reduced to slim dicts while loading (messages truncated, the five masking levels kept as hashes), because one run of
-the representative selection is ~130 MB of JSON; the "without_once_logger" view drops records carrying the SLF4J
-marker ONCE (OnceLogger's time-based de-duplication, DETERMINISM.md). Sessions are aligned across runs with the run-independent session key
+the whole suite is large. JavaRosa has no rate-limited logger and no SLF4J markers, so there is no "without_once_logger"
+view; the filtered views are test_thread_only and the per-class grouping (DETERMINISM.md). Sessions are aligned across runs with the run-independent session key
 (session.key, i.e. the JUnit unique id) and compared stream by stream at several levels:
 
   count     same number of records
@@ -328,7 +328,7 @@ def record_level(runs, stream):
             kind = MASKS[first - 1][0] if first else "beyond_L4"
             resolved_by[kind] += 1
             examples.setdefault(kind, []).append({"logger": recs[0]["logger"], "a": msgs[0][:200],
-                                                  "b": next(m for m in msgs if m != msgs[0])[:200]}) \
+                                                  "b": next((m for m in msgs if m != msgs[0]), msgs[-1])[:200]}) \
                 if len(examples.get(kind, [])) < 4 else None
     return {
         "aligned_records": aligned,
@@ -355,11 +355,10 @@ def compare_global_templates(runs, stream):
 
 def key_sequences(runs, stream):
     """Per session, compare the ordered statement_id / ext.location_id sequences (records with a caller only),
-    for all records, test-thread records only, and without the JVM Finalizer thread."""
+    for all records and for test-thread records only."""
     filters = {
         "all": lambda r: True,
         "test_thread_only": lambda r: r["session"]["attribution"] != "concurrent",
-        "without_once_logger": lambda r: "ONCE" not in r["ext"]["markers"],
     }
     out = {}
     for fname, flt in filters.items():
@@ -415,7 +414,6 @@ def main():
             "test_thread_only": regroup(runs, stream, lambda r: r["session"]["attribution"] != "concurrent"),
             "by_test_class": regroup(runs, stream, None, class_key),
             "by_test_class_test_thread_only": regroup(runs, stream, lambda r: r["session"]["attribution"] != "concurrent", class_key),
-            "without_once_logger": regroup(runs, stream, lambda r: "ONCE" not in r["ext"]["markers"]),
         }
         report[stream]["views"] = {}
         for name, rr in views.items():

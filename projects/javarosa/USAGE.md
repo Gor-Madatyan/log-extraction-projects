@@ -79,8 +79,10 @@ docker run --rm -v "$PWD/log-extraction/output/run:/output" -e TEST_CLASSES="$(g
 ```
 
 Whole suite (empty `TEST_CLASSES`): every class `gradle test` runs, 123 test classes with 762 test
-methods plus parameterised rows. It was **not run** while building the harness; it is estimated at
-the cost gate (PROCEDURE.md Phase 5) at roughly 1–2 minutes and 150–300 MB at `LOG_LEVEL=DEBUG`:
+methods plus parameterised rows, 937 tests in all. The harness checks (section 7) used the
+selection, but the **whole suite was run** for the determinism study ([DETERMINISM.md](DETERMINISM.md)):
+8 runs, each about 18 s, 69,330 application and 9,559 harness records (117 MB + 16 MB) at
+`LOG_LEVEL=DEBUG`, all validated `OK`:
 
 ```bash
 docker run --rm -v "$PWD/log-extraction/output/run:/output" javarosa-test-logs
@@ -139,8 +141,9 @@ python3 log-record-standard/tools/validate.py javarosa/log-extraction/output/run
 ```
 
 It prints `OK` (exit 0) or the failed checks; it takes about 40 seconds on the representative
-selection. A `timestamp_order` warning is possible only when something logs before the test plan
-starts (SCHEMA.md §11); the reference runs had none. Runs that end before the test JVM starts
+selection (the whole suite: see DETERMINISM.md §1). A `timestamp_order` warning is possible only when
+something logs before the test plan starts (SCHEMA.md §11); the selection runs had none, the
+whole-suite runs had one each. Runs that end before the test JVM starts
 (exit 2 for a bad variable, exit 3) have empty files, which the validator rejects.
 
 ## 6. Reading the logs
@@ -253,7 +256,7 @@ every record in the expected scope / phase / attribution, exit 1, `validate.py` 
 the plain upstream `./gradlew test --tests …` in the same image list the same 261 test cases with
 the same outcomes. V9: `IntegerDataTests#testGetData` exit 0 (1 test); an unknown class exit 2 with
 `ext.unmatched_selection: ["NoSuchClassTest"]`; `TEST_SCOPE=bogus` and `TEST_SCOPE=it` exit 2;
-`TEST_SCOPE=unit` is the whole suite and was not run. V10 (on `XFormParserTest,TriggerableDagTest`):
+`TEST_SCOPE=unit` selects the whole suite (the determinism study ran it as `all`). V10 (on `XFormParserTest,TriggerableDagTest`):
 `LOG_LEVEL=INFO` 733 instead of 1,539 application records; `CAPTURE_CONSOLE=false` no `stdout` /
 `stderr` records (46 fewer); `MAX_STACK_DEPTH=3` gives `frames_omitted: 1` on the probe's failed
 assertion; `RUN_ID` / `RUN_LABEL` appear in the records / `run.json`; a second run into the same
@@ -261,7 +264,8 @@ directory replaced all files. V11: the selection with `--network none` exit 0 wi
 `RUNTIME_OPTS=-Xmx8m` exit 3, `complete: false`. V12: `git status` lists nothing outside
 `log-extraction/`. V13: the schema is registered as
 `log-record-standard/extensions/javarosa.schema.json` and the validator finds it without
-`--extension`. The whole suite was **not** run.
+`--extension`. These checks used the selection; the whole suite was run later for the
+determinism study (DETERMINISM.md), validated `OK` each time.
 
 ## 8. Differences from gradle test
 

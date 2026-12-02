@@ -438,12 +438,14 @@ no file of the repository is changed.
   `XFormParser` timings, `ReferenceManager`…), `message_template` equals the rendered message and
   `message_arguments` is `[]`; see section 8 for the stable key.
 - **Object hashes and dates in messages.** `XPathEqExpr` prints `XPathEqExpr@<identity hash>`; in
-  the two reference runs the hashes were the same (same JVM, same allocation sequence), but they
-  are not guaranteed to be. Some compared values come from the current date (`a: 2026.0, b: 2020`),
+  the five whole-suite runs the hashes were the same, and they differ when the container has
+  another CPU count (`--cpus=1`, DETERMINISM.md §4.4), so they are not guaranteed to be. Some compared values come from the current date (`a: 2026.0, b: 2020`),
   so they change with the day the tests run. Mask them (standard §13) when comparing message texts.
 - **Parameter discovery at process scope.** `Parameterized` evaluates `@Parameters` methods while
   the test plan is discovered, before any class starts, so anything they log is at process scope
-  (seen with a probe; the `@Parameters` methods of the selection do not log).
+  (seen with a probe; the `@Parameters` methods of the selection do not log, but in the whole suite
+  21 `XPathEqExpr` records of the first process-scope session come from discovery, identical in
+  every run).
 - **Failing `@BeforeClass`.** The Vintage engine reports the class as a FAILED container but does
   not report its tests at all: they count in `tests_found` but get no session and no outcome
   (Gradle's report shows one `initializationError`). No JavaRosa class fails this way.
@@ -454,13 +456,16 @@ no file of the repository is changed.
 - **`timestamp_order` warning.** The first log event of the JVM is stamped by Logback before the
   recorder exists; it gets `seq` 2 after `process_started` but an earlier timestamp (−15 ms in a
   probe run). This only happens when a log statement runs before the test plan starts (e.g. in a
-  `@Parameters` method). Order records by `seq`, never by `timestamp`.
+  `@Parameters` method; this happens in the whole suite, one warning per run). Order records by `seq`, never by `timestamp`.
 - **Timeouts.** A test with `@Test(timeout=…)` or a `Timeout` rule runs its body on another thread
   (`concurrent` attribution, no phase boundaries). JavaRosa has none.
 - **Native JVM output** (crash reports, GC logs, `-verbose`) is not captured; Gradle's own output
   is in `raw/console.log`.
-- **Whole suite not run.** The harness was checked on a fixed selection of 15 classes, 261 tests
-  ([scripts/sample-classes.txt](scripts/sample-classes.txt)), on throw-away probe classes, and on
-  the single classes listed in [USAGE.md §7](USAGE.md#7-how-it-works). The whole suite (123 test
-  classes, 762 test methods plus parameterised rows) was **not** run; it is estimated at the cost
-  gate (PROCEDURE.md, Phase 5).
+- **Whole suite.** The harness was checked (PROCEDURE.md Phase 3) on a fixed selection of 15
+  classes, 261 tests ([scripts/sample-classes.txt](scripts/sample-classes.txt)), on throw-away
+  probe classes, and on the single classes listed in [USAGE.md §7](USAGE.md#7-how-it-works). The
+  **whole suite was then run** for the determinism study: 937 tests (927 run, 10 `@Ignore`), 273
+  containers, 504 application and 1,211 harness sessions, 69,330 application and 9,559 harness
+  records per run, validated `OK` in 7 runs ([DETERMINISM.md](DETERMINISM.md)). The identity hashes
+  in `XPathEqExpr` messages are identical in repeated runs with the same container settings and
+  differ with `--cpus=1` (DETERMINISM.md §4.4).
