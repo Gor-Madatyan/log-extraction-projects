@@ -1,0 +1,40 @@
+# Representative selection of signservice test classes (PROCEDURE.md, Phase 3): every module in scope, every kind of
+# test the suite has, and the classes that log the most. 19 classes. One fully-qualified class name per line.
+# The suite has no parameterised, nested, disabled or assumption-based tests, no *IT classes and no test that starts a
+# thread, server or child process; those cases are covered by the throw-away probes of check V7 only.
+
+# core: plain unit test, no set-up (baseline)
+se.swedenconnect.signservice.core.types.ChoiceTest
+# core: Spring application context (SpringBeanLoader); handler configuration, the most TRACE statements of the suite
+se.swedenconnect.signservice.core.config.spring.SpringBeanLoaderTest
+se.swedenconnect.signservice.core.config.AbstractHandlerConfigurationTest
+
+# authn/saml: OpenSAML initialisation in @BeforeAll (OpenSamlTestBase) + @BeforeEach; the module's heaviest logger
+se.swedenconnect.signservice.authn.saml.DefaultSamlAuthenticationHandlerTest
+# authn/saml: Sweden Connect variant of the handler (sign message, principal selection), validation failure paths
+se.swedenconnect.signservice.authn.saml.SwedenConnectSamlAuthenticationHandlerTest
+# authn/saml: handler factory with Spring bean loading
+se.swedenconnect.signservice.authn.saml.config.SamlAuthenticationHandlerFactoryTest
+
+# protocol/dss-ext11: DSS request / response processing, success and error paths (ERROR-level application logs)
+se.swedenconnect.signservice.protocol.dss.DssProtocolHandlerTest
+se.swedenconnect.signservice.protocol.dss.DssSignRequestMessageTest
+
+# signhandler: the classes with the most application and test log lines (@BeforeAll key loading; JAXP parser
+# messages printed on stderr)
+se.swedenconnect.signservice.signature.impl.DefaultSignatureHandlerTest
+se.swedenconnect.signservice.signature.tbsdata.PDFTBSDataProcessorTest
+se.swedenconnect.signservice.signature.tbsdata.XMLTBSDataProcessorTest
+se.swedenconnect.signservice.signature.signer.SignServiceECSignerTest
+
+# keycert/base: key and certificate handler (root level DEBUG in this module: library debug logs)
+se.swedenconnect.signservice.certificate.base.AbstractKeyAndCertificateHandlerTest
+# keycert/simple: CA with @BeforeAll / @AfterAll that create and delete a CA directory; certificate issuance
+se.swedenconnect.signservice.certificate.simple.SimpleKeyAndCertificateHandlerTest
+se.swedenconnect.signservice.certificate.simple.ca.BasicCAServiceTest
+
+# engine: end-to-end signing flow with mocked handlers (@BeforeEach), the module's heaviest logger
+se.swedenconnect.signservice.engine.DefaultSignServiceEngineTest
+se.swedenconnect.signservice.engine.DefaultSignRequestMessageVerifierTest
+se.swedenconnect.signservice.application.DefaultSignServiceEngineManagerTest
+se.swedenconnect.signservice.engine.session.EngineContextTest
