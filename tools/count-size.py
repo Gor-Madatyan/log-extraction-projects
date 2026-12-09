@@ -17,10 +17,10 @@ import os
 import re
 import sys
 
-COMMENT = re.compile(r'//[^\n]*|/\*.*?\*/', re.S)
+COMMENT = re.compile(r'//[^\n]*|/\*.*?\*/', re.DOTALL)
 LOG_CALL = re.compile(r'\b(?:log|LOG|logger|LOGGER|Logger|_log|_logger|sLog|sLogger|LOGGER_\w+|log_|[A-Z_]*LOG(?:GER)?|[a-z]\w*Logger|[a-z]\w*Log)\s*\.\s*'
                       r'(trace|debug|info|warn|warning|error|fatal|severe|fine|finer|finest|config|atTrace|atDebug|atInfo|atWarn|atError)\s*\(')
-TEST_ANN = re.compile(r'^\s*@(?:org\.junit\.(?:jupiter\.api\.)?)?(?:Test|ParameterizedTest|RepeatedTest|TestFactory|TestTemplate)\b', re.M)
+TEST_ANN = re.compile(r'^\s*@(?:org\.junit\.(?:jupiter\.api\.)?)?(?:Test|ParameterizedTest|RepeatedTest|TestFactory|TestTemplate)\b', re.MULTILINE)
 SKIP = {'.git', 'node_modules', 'target', 'build'}
 
 BASES = {
@@ -49,7 +49,8 @@ def module_of(path, kind):
 def measure(files):
     loc = calls = tests = 0
     for f in files:
-        raw = open(f, encoding='utf-8', errors='replace').read()
+        with open(f, encoding='utf-8', errors='replace') as fh:
+            raw = fh.read()
         src = COMMENT.sub('', raw)
         loc += sum(1 for l in src.splitlines() if l.strip())
         calls += len(LOG_CALL.findall(src))
