@@ -1,8 +1,0 @@
-# Build context is projects/hadoop/ (the harness); the upstream sources come from the separate
-# `upstream` build context (tools/build.sh), which is a clean checkout of the pinned commit.
-# BuildKit uses this file instead of a .dockerignore. It keeps out the harness's own build outputs
-# and anything a script may still write inside this folder.
-extractor/target
-output
-runs*
-**/__pycache__

@@ -64,17 +64,11 @@ results. The environment variables and exit codes shared by all harnesses are in
 
 | Id | Source | Upstream | Pin | Determinism study (Phase 6) |
 |---|---|---|---|---|
-| [ai-git-bot](projects/ai-git-bot) | LogPath | [tmseidel/ai-git-bot](https://github.com/tmseidel/ai-git-bot) | `a2f91a35` | 68-class selection |
-| [atlasmap](projects/atlasmap) | LogPath | [atlasmap/atlasmap](https://github.com/atlasmap/atlasmap) | `6c07fff6` | whole suite |
-| [bchemxtract](projects/bchemxtract) | LogPath | [Beilstein-Institut/BChemXtract](https://github.com/Beilstein-Institut/BChemXtract) | `eab10875` | 17-class selection |
-| [dependency-check](projects/dependency-check) | LogPath | [dependency-check/DependencyCheck](https://github.com/dependency-check/DependencyCheck) | `d6c51356` | unit tests (`TEST_SCOPE=unit`) |
 | [dm-ai](projects/dm-ai) | LogPath | [epam/dm.ai](https://github.com/epam/dm.ai) | `30e0bc11` | whole suite |
-| [javarosa](projects/javarosa) | LogPath | [getodk/javarosa](https://github.com/getodk/javarosa) | `56a1a55f` | whole suite |
 | [metastore2](projects/metastore2) | LogPath | [kit-data-manager/metastore2](https://github.com/kit-data-manager/metastore2) | `7c8dec28` | 17-class selection |
 | [microcks](projects/microcks) | LogPath | [microcks/microcks](https://github.com/microcks/microcks) | `dada0b44` | whole suite (pre-standard harness) |
 | [openapi-generator](projects/openapi-generator) | LogPath | [OpenAPITools/openapi-generator](https://github.com/OpenAPITools/openapi-generator) | `16ca4215` | 26-class selection |
 | [pf4j](projects/pf4j) | LogPath | [pf4j/pf4j](https://github.com/pf4j/pf4j) | `beb59809` | whole suite (pre-standard harness) |
-| [signservice](projects/signservice) | LogPath | [swedenconnect/signservice](https://github.com/swedenconnect/signservice) | `8b5d67a3` | whole suite |
 
 The full pinned commit is in each project's `upstream.env`.
 

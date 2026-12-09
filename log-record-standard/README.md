@@ -18,7 +18,7 @@ its extension.
 | [schema/log-record.base.schema.json](schema/log-record.base.schema.json) | JSON Schema 2020-12 of one record. **Authoritative** where it and this page disagree. |
 | [schema/run-manifest.schema.json](schema/run-manifest.schema.json) | JSON Schema of `run.json`. |
 | [schema/extension.template.schema.json](schema/extension.template.schema.json) | Starting point for a project's extension schema. |
-| [extensions/](extensions) | Extension schemas of the existing projects (`pf4j`, `microcks`, `ai-git-bot`, `atlasmap`, `dependency-check`, `openapi-generator`). |
+| [extensions/](extensions) | Extension schemas of the existing projects (`pf4j`, `microcks`, `openapi-generator`, `metastore2`, `dm-ai`). |
 | [tools/validate.py](tools/validate.py) | Checks an output directory against the schemas and every invariant in [§10](#10-invariants). |
 
 Contents:
