@@ -18,8 +18,11 @@ log-extraction-projects/
   tools/
     fetch-upstream.sh       check out a project's pinned upstream commit into work/<id>/src
     build.sh                build the image <id>-test-logs
+    run.sh                  run a harness once, as projects/<id>/run.env specifies
+    count-size.py           size and log-statement counts of each project
   projects/<id>/            one harness per project
     upstream.env            UPSTREAM_URL and UPSTREAM_COMMIT: the system under test
+    run.env                 how tools/run.sh runs the harness: default selection, docker arguments, validator
     Dockerfile              build context = this folder; upstream sources = named context "upstream"
     extractor/ docker/ schema/ scripts/ analysis/
     SCHEMA.md USAGE.md DETERMINISM.md README.md
@@ -47,6 +50,14 @@ Run a few test classes and write the logs to `data/javarosa/out`:
 
 ```bash
 docker run --rm -v "$PWD/data/javarosa/out:/output" -e TEST_CLASSES="XFormParserTest,TriggerableDagTest" javarosa-test-logs
+```
+
+Or let the project's `run.env` decide the selection, the `docker run` arguments and the output folder
+(`data/<id>/output/run`); container variables are passed as is, and `--validate` checks the output:
+
+```bash
+tools/run.sh metastore2
+tools/run.sh metastore2 LOG_LEVEL=INFO TEST_CLASSES=AclEntryTest --validate -- --cpus=2
 ```
 
 Leave `TEST_CLASSES` empty to run the whole suite. Most projects have a representative selection

@@ -6,3 +6,4 @@ capture/target
 output
 runs*
 **/__pycache__
+run.env
