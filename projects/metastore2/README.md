@@ -70,7 +70,7 @@ projects/metastore2/
 ├── docker/            entrypoint (run-tests.sh), Gradle init scripts, logback-extract.xml
 ├── extractor/         Maven project of the extractor (JUnit listener, Logback appender, phase agent, session tracker)
 ├── schema/            log-record.schema.json (extension schema)
-├── scripts/           sample-classes.txt, run-repeated.sh, run-isolated.sh
+├── scripts/           sample-classes.txt
 ├── analysis/          determinism.py, isolation.py
 ├── output/            runs of the checks (git-ignored)
 └── runs/              determinism series and reports (git-ignored)

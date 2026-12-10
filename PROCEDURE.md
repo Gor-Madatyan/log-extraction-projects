@@ -88,10 +88,10 @@ this page); new ones follow them exactly.
 | Capture code | `extractor/` (Java package `logpath.logextract`, harness name `logextract`) |
 | Container files | `docker/` (`run-tests.sh` entrypoint, logging configuration) |
 | Representative selection | `scripts/sample-classes.txt`: one fully-qualified class per line, `#` comments, one comment line per group saying what kind of test the group covers |
-| Run scripts | `scripts/run-repeated.sh [RUNS] [OUT_DIR] [-- docker run args]`, run from any folder, with the variables `IMAGE`, `TEST_CLASSES`, `CLASSES_FILE`, `TEST_SCOPE`, `PREFIX`, `WARMUP`, `START`. Default `OUT_DIR` is `$ROOT/data/<project-id>/runs`, with `ROOT=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)`. `TEST_CLASSES` and `CLASSES_FILE` both empty means the whole suite, as in the container. Combine openapi-generator's script (`PREFIX`, `TEST_SCOPE`) with atlasmap's selection default. `run-isolated.sh [OUT_DIR]` when Phase 6 runs on a selection |
+| Repeated runs | `tools/run-repeated.sh <project-id> [-n RUNS] [--prefix NAME] [--start N] [--out-dir DIR] [run.sh arguments]`, shared by all projects; it runs the whole series in one container (`tools/run.sh --batch`; `--container-per-run` for a fresh container per run) and takes the selection, image and Docker arguments from `run.env`. There is no per-project run script |
 | Run specification | `run.env`, read by `tools/run.sh` (format in its header): `RUN_CLASSES_FILE` = the selection Phase 6 runs on (empty for the whole suite), `RUN_ENV`, `RUN_DOCKER_ARGS`, `RUN_VALIDATE`. Written in Phase 5, after the cost gate |
 | Analysis | `analysis/determinism.py`; `isolation.py` when Phase 6 runs on a selection |
-| Run output | `data/<project-id>/output/sample/` (reference run), `data/<project-id>/runs/warmup`, `runs/run-1` … `runs/run-5`, `runs/slow-1..2`, `runs/isolated/<SimpleClassName>`, `runs/determinism-report*.json`. `data/` is git-ignored and outside the Docker build context |
+| Run output | `data/<project-id>/output/sample/` (reference run), `data/<project-id>/runs/run-1` … `runs/run-5`, `runs/slow-1..2`, `runs/isolated/<SimpleClassName>`, `runs/determinism-report*.json`. `data/` is git-ignored and outside the Docker build context |
 | Documents | `SCHEMA.md`, `USAGE.md`, `DETERMINISM.md`, `README.md`. `SCHEMA.md` contains the four parts the standard requires of an extension (standard §12, Phase 4); no separate `EXTENSION.md` |
 
 Paths in this table without a leading folder are relative to `projects/<project-id>/`. Start from
@@ -337,7 +337,7 @@ Estimate one whole-suite run **without running it**, then stop and report.
    towards heavy classes, so also time one ordinary class alone, and give a range rather than one
    number.
 3. Extrapolate: duration and output size of one whole-suite run at `LOG_LEVEL=DEBUG` (and at
-   `INFO` if much smaller), and of the Phase 6 series (warm-up + 5 runs).
+   `INFO` if much smaller), and of the Phase 6 series (5 runs).
 4. List tests the whole suite would include that cannot run reproducibly (live network data, API
    keys, missing browsers or tools) and the `TEST_SCOPE` or exclusion that leaves them out.
 
@@ -363,24 +363,25 @@ Question: does running the same tests again produce the same logs, and where it 
 ### 6.1 Runs
 
 - One image, built once; record its digest (`docker image inspect --format '{{.Id}}'`) and commit.
-- One discarded warm-up, then **5 runs back to back**, a fresh container each, default variables,
+- **5 runs back to back** in one container (each run is a fresh test JVM; add `--container-per-run`
+  for a fresh container each), default variables,
   into `runs/run-1` … `runs/run-5`. Commands are run from the repository root.
 
   Whole suite (add `TEST_SCOPE=unit` or similar if Phase 5 excluded something):
 
   ```bash
-  WARMUP=true projects/<project-id>/scripts/run-repeated.sh 5 data/<project-id>/runs
+  tools/run-repeated.sh <project-id> --suite
   ```
 
   Representative selection:
 
   ```bash
-  WARMUP=true CLASSES_FILE=projects/<project-id>/scripts/sample-classes.txt projects/<project-id>/scripts/run-repeated.sh 5 data/<project-id>/runs
+  tools/run-repeated.sh <project-id> --classes-file projects/<project-id>/scripts/sample-classes.txt
   ```
 
 - Run the validator on every run: it must print `OK`, and `run.json` must say `complete: true`.
   Record each run's exit code and counts (the script prints them). If a series is interrupted,
-  resume it with `START=N` and say so in the document.
+  resume it with `--start N` and say so in the document.
 
 When Phase 6 uses the selection, also run experiments B and C:
 
@@ -390,11 +391,13 @@ When Phase 6 uses the selection, also run experiments B and C:
 | C. Isolated: every class of the selection alone in its own container, compared with the same tests in run 1 | Whether a test's logs depend on the classes that ran before it in the same JVM (static caches, one-time warnings). This is what changes when a test runs inside the whole suite |
 
 ```bash
-PREFIX=slow CLASSES_FILE=projects/<project-id>/scripts/sample-classes.txt projects/<project-id>/scripts/run-repeated.sh 2 data/<project-id>/runs -- --cpus=1
+tools/run-repeated.sh <project-id> -n 2 --prefix slow --classes-file projects/<project-id>/scripts/sample-classes.txt -- --cpus=1
 ```
 
 ```bash
-projects/<project-id>/scripts/run-isolated.sh data/<project-id>/runs/isolated
+for c in $(grep -v '^\s*#' projects/<project-id>/scripts/sample-classes.txt); do
+  tools/run.sh <project-id> --out data/<project-id>/runs/isolated/${c##*.} TEST_CLASSES=$c RUN_LABEL=isolated-${c##*.}
+done
 ```
 
 Experiment B is also worth running on the whole suite when Phase 0 found timing-dependent logging.

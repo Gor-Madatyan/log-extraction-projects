@@ -70,7 +70,7 @@ projects/dm-ai/
 ├── docker/            entrypoint (run-tests.sh), Gradle init scripts, log4j2-extract.xml
 ├── extractor/         Maven project of the extractor (JUnit listener, Log4j 2 appender, Jupiter extension, JUnit 4 phase agent, session tracker)
 ├── schema/            log-record.schema.json (extension schema)
-├── scripts/           sample-classes.txt, run-repeated.sh, run-isolated.sh
+├── scripts/           sample-classes.txt
 ├── analysis/          determinism.py, isolation.py
 ├── output/            runs of the checks (git-ignored)
 └── runs/              determinism series and report (git-ignored, about 1 GB)

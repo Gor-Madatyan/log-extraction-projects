@@ -19,6 +19,7 @@ log-extraction-projects/
     fetch-upstream.sh       check out a project's pinned upstream commit into work/<id>/src
     build.sh                build the image <id>-test-logs
     run.sh                  run a harness once, as projects/<id>/run.env specifies
+    run-repeated.sh         run it N times in a row (determinism study), one directory per run
     count-size.py           size and log-statement counts of each project
   projects/<id>/            one harness per project
     upstream.env            UPSTREAM_URL and UPSTREAM_COMMIT: the system under test

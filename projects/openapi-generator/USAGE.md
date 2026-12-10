@@ -224,8 +224,7 @@ docker run ─► run-tests.sh (entrypoint)
   `junit-jupiter-engine` itself. The image build's warm-up run downloads that engine, so
   containers can run offline.
 - Source layout: [extractor/](extractor) (Java, 11 classes), [docker/](docker) (`run-tests.sh`,
-  `logback-extract.xml`), [schema/](schema), [scripts/](scripts) (`sample-classes.txt`,
-  `run-repeated.sh`, `run-isolated.sh`), [analysis/](analysis) (`determinism.py`, `isolation.py`),
+  `logback-extract.xml`), [schema/](schema), [scripts/](scripts) (`sample-classes.txt`), [analysis/](analysis) (`determinism.py`, `isolation.py`),
   [Dockerfile](Dockerfile), [Dockerfile.dockerignore](Dockerfile.dockerignore).
 
 Checked on the representative selection, run twice: exit 0 both times, 494 tests (489 TestNG,

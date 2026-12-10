@@ -92,9 +92,8 @@ docker run --rm -v "$PWD/data/metastore2/output/run:/output" metastore2-test-log
 ```
 
 A simple class name matches every test class with that simple name; use the fully-qualified name
-to pick one. `scripts/run-repeated.sh` runs a selection several times in a row
-(`CLASSES_FILE=projects/metastore2/scripts/sample-classes.txt`), `scripts/run-isolated.sh` runs each
-class of the selection in its own container; both are for the determinism study.
+to pick one. `tools/run-repeated.sh metastore2` runs the selection several times in a row
+(for the determinism study; see `tools/run-repeated.sh --help`).
 
 ## 3. Environment variables
 
@@ -239,8 +238,7 @@ docker run ─► run-tests.sh (entrypoint)
   a run (a 17-test plain unit class runs in 9 s).
 - Source layout: [extractor/](extractor) (Java, 10 classes, ByteBuddy shaded), [docker/](docker)
   (`run-tests.sh`, `logback-extract.xml`, `logextract.init.gradle`, `classpaths.init.gradle`),
-  [schema/](schema), [scripts/](scripts) (`sample-classes.txt`, `run-repeated.sh`,
-  `run-isolated.sh`), [analysis/](analysis) (`determinism.py`, `isolation.py`, taken over from the
+  [schema/](schema), [scripts/](scripts) (`sample-classes.txt`), [analysis/](analysis) (`determinism.py`, `isolation.py`, taken over from the
   javarosa harness for Phase 6), [Dockerfile](Dockerfile),
   [Dockerfile.dockerignore](Dockerfile.dockerignore).
 

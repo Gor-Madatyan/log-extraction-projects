@@ -366,7 +366,7 @@ projects/<project>/
 ├── Dockerfile                    image <project>-test-logs; context = this folder, upstream = named context
 ├── Dockerfile.dockerignore
 ├── schema/log-record.schema.json extension schema, $ref to the base
-├── scripts/                      sample-classes.txt (representative selection), run-repeated.sh
+├── scripts/                      sample-classes.txt (representative selection)
 ├── analysis/                     determinism.py
 └── <capture code>/
 ```

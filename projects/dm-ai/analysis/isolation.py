@@ -6,7 +6,7 @@ Usage:
     python3 isolation.py COMBINED_RUN_DIR ISOLATED_PARENT_DIR [--json report.json] [--examples N]
 
 COMBINED_RUN_DIR is one run of a selection (e.g. runs/run-1); ISOLATED_PARENT_DIR holds one run directory per test
-class of the same selection, each class run alone in its own container (scripts/run-isolated.sh). Test and container
+class of the same selection, each class run alone in its own container (one tools/run.sh run per class). Test and container
 sessions are aligned by session.key and compared on the application stream: record count, the ordered ext.location_id
 and statement_id sequences, and the message sequence after the masks of determinism.py (L0 raw .. L4 numbers). The
 whole suite runs every class in one JVM next to ~300 others, so sessions that differ here are the ones whose content

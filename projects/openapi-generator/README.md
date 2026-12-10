@@ -77,9 +77,7 @@ projects/openapi-generator/
 │                                   #   extension, Logback appender, console capture, origin classifier, run.json
 ├── schema/log-record.schema.json   # extension schema (also in log-record-standard/extensions/)
 ├── scripts/
-│   ├── sample-classes.txt          # 26-class representative selection used to check the harness
-│   ├── run-repeated.sh             # N consecutive runs into runs/<prefix>-1..N
-│   └── run-isolated.sh             # every class of a selection in its own container
+│   └── sample-classes.txt          # 26-class representative selection used to check the harness
 ├── analysis/
 │   ├── determinism.py              # cross-run determinism report
 │   └── isolation.py                # combined run vs. classes run alone
@@ -116,7 +114,7 @@ Determinism highlights (details in [DETERMINISM.md](DETERMINISM.md)):
   order on the same machine, a few percent more differing by an `ONCE` warning across machines,
   and possibly some flaky tests (upstream's build re-runs failing tests; the harness does not).
 
-Reproduce with `scripts/run-repeated.sh`, `scripts/run-isolated.sh` and the two scripts in
+Reproduce with `tools/run-repeated.sh openapi-generator`, one `tools/run.sh` run per class for the isolated runs, and the two scripts in
 `analysis/` ([DETERMINISM.md §7](DETERMINISM.md#7-reproducing)).
 
 ## Requirements and limitations

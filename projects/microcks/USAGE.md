@@ -146,12 +146,12 @@ script below.
 ## 4. Repeated runs
 
 ```bash
-WARMUP=true projects/microcks/scripts/run-repeated.sh 5 data/microcks/runs
+tools/run-repeated.sh microcks
 ```
 
 This runs the container (Docker-in-Docker mode) 5 times into `data/microcks/runs/run-1` ..
-`run-5`, each with `RUN_LABEL=run-N`, and prints the counts and `complete` flag of each `run.json`. `WARMUP=true` adds one discarded run first, so that image
-pulls do not appear only in the first measured run. `START=N` resumes an interrupted series at run N. Arguments after `--` go to `docker run`, for
+`run-5`, each with `RUN_LABEL=run-N`, and prints the counts and `complete` flag of each `run.json`.
+`--start N` resumes an interrupted series at run N. Arguments after `--` go to `docker run`, for
 example `-- -e TEST_SCOPE=unit`.
 
 ## 5. Analysis helpers

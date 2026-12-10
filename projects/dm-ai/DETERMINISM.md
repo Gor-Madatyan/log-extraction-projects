@@ -222,7 +222,7 @@ tools/build.sh dm-ai
 ```
 
 ```bash
-WARMUP=true projects/dm-ai/scripts/run-repeated.sh 5 data/dm-ai/runs -- -e LOGEXTRACT_PRESERVE_LOG_LEVELS=true
+tools/run-repeated.sh dm-ai -- -e LOGEXTRACT_PRESERVE_LOG_LEVELS=true
 ```
 
 Validate each run (from `log-extraction-projects/`, `pip install jsonschema referencing` first):

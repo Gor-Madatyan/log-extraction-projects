@@ -71,7 +71,6 @@ projects/microcks/
 ├── extractor/                      # logextract.jar: JUnit listener, Jupiter extension, Logback appender,
 │                                   #   console capture, run.json writer
 ├── schema/log-record.schema.json   # extension schema ($ref to the standard's base schema)
-├── scripts/run-repeated.sh         # N consecutive runs into runs/run-1..N
 ├── analysis/
 │   ├── validate.py                 # runs the standard's validator with the extension schema
 │   └── determinism.py              # cross-run determinism report
@@ -107,7 +106,7 @@ Determinism highlights (details in [DETERMINISM.md](DETERMINISM.md)):
 
 The output of the 5 runs is in `runs/run-1` .. `runs/run-5` and the full comparison report is in
 `runs/determinism-report.json`. Both are git-ignored and regenerated with
-`scripts/run-repeated.sh` and `analysis/determinism.py` (which reads the standard format; the old
+`tools/run-repeated.sh microcks` and `analysis/determinism.py` (which reads the standard format; the old
 runs were deleted).
 
 A unit-scope run with the standard harness (`-e TEST_SCOPE=unit`, no Docker, 2026-11-27): 4 test

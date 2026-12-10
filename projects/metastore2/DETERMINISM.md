@@ -300,22 +300,24 @@ built once (see [USAGE.md §1](USAGE.md#1-build-the-image)).
 docker image inspect --format '{{.Id}}' metastore2-test-logs
 ```
 
-Warm-up and five runs (about 8 minutes):
+Five runs (about 8 minutes):
 
 ```bash
-WARMUP=true CLASSES_FILE=projects/metastore2/scripts/sample-classes.txt projects/metastore2/scripts/run-repeated.sh 5 data/metastore2/runs
+tools/run-repeated.sh metastore2
 ```
 
 Experiment B (about 4.5 minutes):
 
 ```bash
-PREFIX=slow CLASSES_FILE=projects/metastore2/scripts/sample-classes.txt projects/metastore2/scripts/run-repeated.sh 2 data/metastore2/runs -- --cpus=1
+tools/run-repeated.sh metastore2 -n 2 --prefix slow -- --cpus=1
 ```
 
 Experiment C (17 containers, about 4.5 minutes; the script reads the selection itself):
 
 ```bash
-projects/metastore2/scripts/run-isolated.sh data/metastore2/runs/isolated
+for c in $(grep -v '^\s*#' projects/metastore2/scripts/sample-classes.txt); do
+  tools/run.sh metastore2 --out data/metastore2/runs/isolated/${c##*.} TEST_CLASSES=$c RUN_LABEL=isolated-${c##*.}
+done
 ```
 
 Validation of every run (needs `pip install jsonschema referencing`; run from `log-extraction-projects`,

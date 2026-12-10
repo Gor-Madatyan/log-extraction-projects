@@ -278,15 +278,17 @@ the `ONCE` warnings are the part that moves.
 From the repository root (`log-extraction-projects/`), with the image built ([USAGE.md §1](USAGE.md#1-build-the-image)):
 
 ```bash
-projects/openapi-generator/scripts/run-repeated.sh 5 data/openapi-generator/runs
+tools/run-repeated.sh openapi-generator
 ```
 
 ```bash
-PREFIX=slow projects/openapi-generator/scripts/run-repeated.sh 2 data/openapi-generator/runs -- --cpus=1
+tools/run-repeated.sh openapi-generator -n 2 --prefix slow -- --cpus=1
 ```
 
 ```bash
-projects/openapi-generator/scripts/run-isolated.sh data/openapi-generator/runs/isolated
+for c in $(grep -v '^\s*#' projects/openapi-generator/scripts/sample-classes.txt); do
+  tools/run.sh openapi-generator --out data/openapi-generator/runs/isolated/${c##*.} TEST_CLASSES=$c RUN_LABEL=isolated-${c##*.}
+done
 ```
 
 ```bash
