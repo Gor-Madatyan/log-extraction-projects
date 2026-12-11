@@ -4,7 +4,7 @@ Question: if the same test suite runs several times in the same image, do the ex
 out the same?
 
 > The study was run with the pre-standard harness (record schema `1.0`), whose field names appear in
-> the figures below (`fork` scope, `test_class` category...). The harness now writes the LogPath
+> the figures below (`fork` scope, `test_class` category...). The harness now writes the
 > standard 1.0.0; [SCHEMA.md](SCHEMA.md) lists the renamed fields. `analysis/determinism.py` reads
 > only the standard format, and the pre-standard runs (including `runs-shared-jvm/`) were deleted, so
 > the figures below can be reproduced only by repeating the study with the current harness.

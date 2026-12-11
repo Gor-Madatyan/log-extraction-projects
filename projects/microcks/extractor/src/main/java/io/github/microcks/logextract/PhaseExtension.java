@@ -23,7 +23,7 @@ import org.junit.jupiter.api.extension.ExtensionContext;
  * Globally auto-detected Jupiter extension (junit.jupiter.extensions.autodetection.enabled=true) marking the exact
  * boundaries of the test method body, so that @BeforeEach / @AfterEach output can be told apart from the test itself.
  * Before/after-test-execution callbacks run immediately around the method invocation, after all @BeforeEach methods
- * and before all @AfterEach methods. Each transition is written as a phase_started lifecycle record (LogPath standard,
+ * and before all @AfterEach methods. Each transition is written as a phase_started lifecycle record (standard,
  * section 7).
  */
 public class PhaseExtension implements BeforeTestExecutionCallback, AfterTestExecutionCallback {

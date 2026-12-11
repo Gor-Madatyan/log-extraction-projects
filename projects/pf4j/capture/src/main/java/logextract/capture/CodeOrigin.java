@@ -1,4 +1,4 @@
-package logpath.capture;
+package logextract.capture;
 
 import java.net.URL;
 import java.nio.file.Path;
@@ -30,11 +30,11 @@ public final class CodeOrigin {
     public static final String UNRESOLVED = "unresolved";
 
     /** Frames to step over to reach the caller of an SLF4J logger. */
-    public static final String[] LOGGING_FRAMES = {"org.slf4j.", "logpath.capture."};
+    public static final String[] LOGGING_FRAMES = {"org.slf4j.", "logextract.capture."};
 
     /** Frames to step over to reach the code that wrote to System.out/System.err. */
     static final String[] STREAM_FRAMES = {
-        "logpath.capture.", "java.io.", "java.nio.", "sun.nio.cs.", "jdk.internal.",
+        "logextract.capture.", "java.io.", "java.nio.", "sun.nio.cs.", "jdk.internal.",
         "java.lang.Throwable", "java.lang.ThreadGroup", "java.util.logging.",
         "org.slf4j.",
     };

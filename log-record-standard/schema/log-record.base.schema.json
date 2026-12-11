@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://logpath.local/schemas/log-record/1.0.0/base.schema.json",
-  "title": "LogPath test-execution log record (base standard 1.0.0)",
-  "description": "One line of app-logs.jsonl or harness-logs.jsonl, written by any LogPath extraction harness. Every project extends this schema; project-specific data goes in `ext` only. Every field below is always present; a value that does not apply is null, and a map with no entries is {}. See ../README.md for the field-by-field explanation.",
+  "$id": "https://logextract.local/schemas/log-record/1.0.0/base.schema.json",
+  "title": "Test-execution log record (base standard 1.0.0)",
+  "description": "One line of app-logs.jsonl or harness-logs.jsonl, written by any extraction harness. Every project extends this schema; project-specific data goes in `ext` only. Every field below is always present; a value that does not apply is null, and a map with no entries is {}. See ../docs/record.md for the field-by-field explanation.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -90,7 +90,7 @@
       "enum": ["TRACE", "DEBUG", "INFO", "WARN", "ERROR", "FATAL", null]
     },
     "logger": {
-      "description": "Logger name for log records; 'logpath.lifecycle' for lifecycle records; null for stdout / stderr.",
+      "description": "Logger name for log records; 'logextract.lifecycle' for lifecycle records; null for stdout / stderr.",
       "type": ["string", "null"]
     },
     "message": {
@@ -179,7 +179,7 @@
         "properties": {
           "lifecycle": { "type": "object" },
           "origin": { "properties": { "category": { "const": "harness" }, "resolution": { "const": "harness" } } },
-          "logger": { "const": "logpath.lifecycle" },
+          "logger": { "const": "logextract.lifecycle" },
           "level": { "enum": ["INFO", "WARN", "ERROR"] },
           "message_template": { "type": "null" },
           "caller": { "type": "null" }
@@ -327,7 +327,7 @@
         "duration_ms": { "description": "Wall time of the node on *_finished events, null otherwise.", "type": ["number", "null"], "minimum": 0 },
         "reason": { "description": "Skip / abort reason.", "type": ["string", "null"] },
         "details": {
-          "description": "Event-specific data, {} when none. Standard keys are listed in README.md; harnesses may add others.",
+          "description": "Event-specific data, {} when none. Standard keys are listed in ../docs/sessions-and-lifecycle.md; harnesses may add others.",
           "type": "object"
         }
       },

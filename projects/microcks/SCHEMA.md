@@ -1,7 +1,7 @@
 # Log record schema
 
-Every line in `app-logs.jsonl` and `harness-logs.jsonl` is one JSON object following the **LogPath
-log-record standard 1.0.0** with the **microcks extension 1.0.0**. Both files use the same schema.
+Every line in `app-logs.jsonl` and `harness-logs.jsonl` is one JSON object following the
+**log-record standard 1.0.0** with the **microcks extension 1.0.0**. Both files use the same schema.
 
 - The standard (`log-record-standard/README.md`, at the root of this repository) is the authoritative
   definition of every field, the session model, the lifecycle events, `statement_id` and `run.json`.
@@ -104,7 +104,7 @@ an empty list `[]`. Short reference (the standard has the full definitions):
 | `timestamp` | Emission time, UTC, microseconds. Informative only; order by `seq` |
 | `stream`, `record_type`, `origin` | See above. `record_type`: `log` (Logback; JUL, JCL and JBoss logging are bridged), `stdout`, `stderr`, `lifecycle` |
 | `level` | `TRACE`..`ERROR` for log records; `null` for console lines; lifecycle `INFO` / `WARN` (skipped, aborted) / `ERROR` (failed) |
-| `logger` | Logger name; `logpath.lifecycle` for lifecycle records; `null` for console lines |
+| `logger` | Logger name; `logextract.lifecycle` for lifecycle records; `null` for console lines |
 | `message` | Formatted message, untruncated |
 | `message_template`, `message_arguments` | Logback raw pattern and `String.valueOf` of each argument. `[]` when there is none; both `null` for console and lifecycle records |
 | `exception` | `{class, message, stack_trace, frames_omitted}`: the logged throwable, or the failure on `test_finished` / `container_finished`. `stack_trace` is `printStackTrace()`-style text with causes; `MAX_STACK_DEPTH` (default 0 = no limit) cuts it |

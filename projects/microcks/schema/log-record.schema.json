@@ -1,10 +1,10 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://logpath.local/schemas/log-record/ext/microcks/1.0.0",
-  "title": "Microcks log record (LogPath base 1.0.0 + microcks extension 1.0.0)",
+  "$id": "https://logextract.local/schemas/log-record/ext/microcks/1.0.0",
+  "title": "Microcks log record (base 1.0.0 + microcks extension 1.0.0)",
   "description": "Microcks runs unit tests in one JVM per Maven module and each *IT class in its own JVM, through Surefire with Logback. The extension keeps the Logback / SLF4J 2 and tracing data the base standard does not define.",
   "allOf": [
-    { "$ref": "https://logpath.local/schemas/log-record/1.0.0/base.schema.json" }
+    { "$ref": "https://logextract.local/schemas/log-record/1.0.0/base.schema.json" }
   ],
   "properties": {
     "schema_extension": { "const": "microcks/1.0.0" },

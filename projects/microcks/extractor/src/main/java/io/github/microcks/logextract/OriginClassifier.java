@@ -36,7 +36,7 @@ import java.util.regex.Pattern;
  */
 final class OriginClassifier {
 
-   // origin.category values of the LogPath standard 1.0.0 (README section 5).
+   // origin.category values of the standard 1.0.0 (README section 5).
    static final String APPLICATION = "app";
    static final String LIBRARY = "app_library";
    static final String JDK = "platform";

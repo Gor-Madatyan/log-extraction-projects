@@ -4,7 +4,7 @@
   replaces dmtools-core/src/main/resources/log4j2.xml, the file Log4j 2 finds on the test classpath upstream
   (src/test/resources has no Log4j 2 configuration).
 
-  It reproduces that file (same console appender and pattern, root at DEBUG) and adds the LogPathJsonl appender that
+  It reproduces that file (same console appender and pattern, root at DEBUG) and adds the LogExtractJsonl appender that
   writes app-logs.jsonl / harness-logs.jsonl. SLF4J calls reach it through log4j-slf4j2-impl, as upstream.
   LOG_LEVEL sets the level of the application loggers (com.github.istin, default DEBUG = upstream), LOGEXTRACT_ROOT_LEVEL
   the root level (default DEBUG = upstream). Code under test may still change levels at run time, as upstream
@@ -16,7 +16,7 @@
     <Console name="Console" target="SYSTEM_OUT">
       <PatternLayout pattern="%d{HH:mm:ss.SSS} [%t] %-5level %logger{36} - %msg%n"/>
     </Console>
-    <LogPathJsonl name="JSONL"/>
+    <LogExtractJsonl name="JSONL"/>
   </Appenders>
   <Loggers>
     <Logger name="com.github.istin" level="${env:LOG_LEVEL:-DEBUG}"/>

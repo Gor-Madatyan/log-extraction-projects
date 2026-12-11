@@ -1,4 +1,4 @@
-package logpath.capture;
+package logextract.capture;
 
 import java.io.BufferedWriter;
 import java.io.IOException;
@@ -19,7 +19,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Writes records to {@code app-logs.jsonl} and {@code harness-logs.jsonl} in the LogPath standard 1.0.0 format
+ * Writes records to {@code app-logs.jsonl} and {@code harness-logs.jsonl} in the standard 1.0.0 format
  * (log-record-standard/README.md). One lock and one sequence counter cover both files, so {@code seq} gives a
  * total order across them.
  */
@@ -29,7 +29,7 @@ public final class LogSink {
     public static final String SCHEMA_EXTENSION = "pf4j/1.0.0";
     public static final String APP_FILE = "app-logs.jsonl";
     public static final String HARNESS_FILE = "harness-logs.jsonl";
-    public static final String LIFECYCLE_LOGGER = "logpath.lifecycle";
+    public static final String LIFECYCLE_LOGGER = "logextract.lifecycle";
 
     /** Fields of one record that the producer fills in; the sink adds ids, time, thread and session. */
     public static final class Entry {

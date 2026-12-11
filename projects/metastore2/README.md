@@ -4,7 +4,7 @@ Runs the tests of **MetaStore2** (KIT Data Manager's metadata repository and sch
 Spring Boot 3.5 service with REST controllers, JSON / XML validation, OAI-PMH, command-line runners
 and monitoring; one Gradle project, JUnit 4 tests run by the JUnit Vintage engine) in a
 self-contained Docker image and captures every log line produced during the run as JSON lines, in
-the **LogPath log-record standard 1.0.0** (`log-record-standard/` at the root of this repository) with the
+the **log-record standard 1.0.0** (`log-record-standard/` at the root of this repository) with the
 **metastore2 extension 1.0.0**:
 
 | File | Content |

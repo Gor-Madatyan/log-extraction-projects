@@ -1,9 +1,9 @@
-package logpath.capture.junit;
+package logextract.capture.junit;
 
-import logpath.capture.CodeOrigin;
-import logpath.capture.LogSink;
-import logpath.capture.StreamCapture;
-import logpath.capture.TestContext;
+import logextract.capture.CodeOrigin;
+import logextract.capture.LogSink;
+import logextract.capture.StreamCapture;
+import logextract.capture.TestContext;
 import org.junit.platform.engine.TestExecutionResult;
 import org.junit.platform.engine.TestSource;
 import org.junit.platform.engine.support.descriptor.ClassSource;

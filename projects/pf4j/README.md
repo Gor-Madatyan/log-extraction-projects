@@ -1,7 +1,7 @@
 # Test-execution log extraction for pf4j
 
 Runs pf4j's JUnit tests in a Docker container and writes every log record produced during the run in the
-**LogPath log-record standard 1.0.0** format, extension `pf4j/1.0.0`:
+**log-record standard 1.0.0** format, extension `pf4j/1.0.0`:
 
 | File | Contents |
 |---|---|
@@ -93,7 +93,7 @@ python3 projects/pf4j/validate_logs.py data/pf4j/out
 
 `validate_logs.py` runs the standard's validator (`log-record-standard/tools/validate.py`, schema and every
 invariant) with this extension schema, then the pf4j checks of [EXTENSION.md](EXTENSION.md). It finds the
-standard next to the repository, or in `--standard DIR` / `$LOGPATH_STANDARD`. The standard's validator can also
+standard next to the repository, or in `--standard DIR` / `$LOG_RECORD_STANDARD`. The standard's validator can also
 be run on its own: `python3 log-record-standard/tools/validate.py data/pf4j/out`.
 
 To check how repeatable the logs are, run the same selection several times and compare the runs with

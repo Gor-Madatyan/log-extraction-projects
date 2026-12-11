@@ -12,7 +12,7 @@ line produced during the run as JSON lines:
 | `raw/` | Container console output (`console.log`) and Surefire reports |
 
 The record format, the routing rules and how to group records into sessions are described in
-[SCHEMA.md](SCHEMA.md); how reproducible the logs are in [DETERMINISM.md](DETERMINISM.md). The format is the **LogPath log-record standard 1.0.0**
+[SCHEMA.md](SCHEMA.md); how reproducible the logs are in [DETERMINISM.md](DETERMINISM.md). The format is the **log-record standard 1.0.0**
 ([log-record-standard/](../../log-record-standard)) with the `openapi-generator/1.0.0` extension.
 
 Contents:
@@ -88,7 +88,7 @@ to pick one.
 
 ## 3. Environment variables
 
-Standard variables (same names and meanings in every LogPath harness):
+Standard variables (same names and meanings in every harness):
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -120,7 +120,7 @@ openapi-generator-specific variables:
 
 ## 5. Validate the output
 
-The LogPath standard ships a validator for the schema and every invariant (sequence numbers,
+The standard ships a validator for the schema and every invariant (sequence numbers,
 session tree, lifecycle bracketing, `statement_id`, `run.json` counts). From the `log-extraction-projects`
 directory:
 

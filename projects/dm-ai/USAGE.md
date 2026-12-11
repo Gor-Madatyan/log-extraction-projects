@@ -15,7 +15,7 @@ projects (`dmtools-mcp-annotations`, `dmtools-annotation-processor`) have no tes
 | `raw/` | Container console output (`console.log`) and Gradle's JUnit XML reports (`test-results/`) |
 
 The record format, the routing rules and how to group records into sessions are described in
-[SCHEMA.md](SCHEMA.md). The format is the **LogPath log-record standard 1.0.0**
+[SCHEMA.md](SCHEMA.md). The format is the **log-record standard 1.0.0**
 ([log-record-standard/](../../log-record-standard)) with the `dm-ai/1.0.0` extension.
 
 Contents:
@@ -110,7 +110,7 @@ to pick one. `tools/run-repeated.sh dm-ai` runs the selection several times in a
 
 ## 3. Environment variables
 
-Standard variables (same names and meanings in every LogPath harness):
+Standard variables (same names and meanings in every harness):
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -144,7 +144,7 @@ dm-ai-specific variables:
 
 ## 5. Validate the output
 
-The LogPath standard ships a validator for the schema and every invariant (sequence numbers,
+The standard ships a validator for the schema and every invariant (sequence numbers,
 session tree, lifecycle bracketing, `statement_id`, `run.json` counts). From the `log-extraction-projects`
 directory:
 
@@ -240,7 +240,7 @@ docker run ─► run-tests.sh (entrypoint)
                │     LogExtractListener  (JUnit Platform listener, ServiceLoader) → lifecycle records, current session
                │     PhaseExtension      (Jupiter extension, auto-detected)      → phase_started for Jupiter tests
                │     Junit4PhaseAgent    (Java agent, advice on FrameworkMethod) → phase_started for JUnit 4 tests
-               │     Log4j2JsonlAppender (Log4j 2 plugin LogPathJsonl; SLF4J via log4j-slf4j2-impl) → log records
+               │     Log4j2JsonlAppender (Log4j 2 plugin LogExtractJsonl; SLF4J via log4j-slf4j2-impl) → log records
                │     ConsoleCapture      (tees System.out / err)                 → stdout / stderr records
                │     every record: caller from the stack → origin from the class's code source
                │                   → app-logs.jsonl or harness-logs.jsonl (appended, flushed per line)
@@ -307,7 +307,7 @@ Everything below happens inside the image only; no file of the repository is cha
 
 | `./gradlew :dmtools-core:test -x integrationTest` in the repository | In the harness |
 |---|---|
-| JUnit Platform, Jupiter and Vintage engines | The same; plus the LogPath listener, Jupiter extension auto-detection (`PhaseExtension`) and `logextract.jar` as Java agent for JUnit 4 phases (`PHASE_AGENT`) |
+| JUnit Platform, Jupiter and Vintage engines | The same; plus the listener, Jupiter extension auto-detection (`PhaseExtension`) and `logextract.jar` as Java agent for JUnit 4 phases (`PHASE_AGENT`) |
 | JaCoCo agent on the test JVM, `jacocoTestReport` after the tests | Off |
 | `dmtools-core/src/main/resources/log4j2.xml`: console, root `DEBUG` | [docker/log4j2-extract.xml](docker/log4j2-extract.xml): the same console appender and levels, plus the JSONL appender; `LOG_LEVEL` / `LOGEXTRACT_ROOT_LEVEL` |
 | `McpCliHandler` switches every logger `OFF` for the rest of the JVM | The same by default; kept on with `LOGEXTRACT_PRESERVE_LOG_LEVELS=true` |

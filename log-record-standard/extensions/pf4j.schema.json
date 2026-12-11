@@ -1,10 +1,10 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://logpath.local/schemas/log-record/ext/pf4j/1.0.0",
-  "title": "pf4j log record (LogPath base 1.0.0 + pf4j extension 1.0.0)",
+  "$id": "https://logextract.local/schemas/log-record/ext/pf4j/1.0.0",
+  "title": "pf4j log record (base 1.0.0 + pf4j extension 1.0.0)",
   "description": "pf4j runs all tests sequentially in one JVM, logs only through SLF4J and adds no extension fields.",
   "allOf": [
-    { "$ref": "https://logpath.local/schemas/log-record/1.0.0/base.schema.json" }
+    { "$ref": "https://logextract.local/schemas/log-record/1.0.0/base.schema.json" }
   ],
   "properties": {
     "schema_extension": { "const": "pf4j/1.0.0" },

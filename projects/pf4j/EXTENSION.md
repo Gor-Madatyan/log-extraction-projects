@@ -1,13 +1,13 @@
-# pf4j extension of the LogPath log-record standard
+# pf4j extension of the log-record standard
 
-The harness writes **LogPath log-record standard 1.0.0** (`schema_version: "1.0.0"`) with the extension
+The harness writes **log-record standard 1.0.0** (`schema_version: "1.0.0"`) with the extension
 **`pf4j/1.0.0`** (`schema_extension`). The standard lives in `log-record-standard/`, at the root of this repository
-in the LogPath workspace. Its README defines every field, the routing rules, sessions, lifecycle events, `run.json` and the
+in this repository. Its README defines every field, the routing rules, sessions, lifecycle events, `run.json` and the
 harness interface. This page lists only what pf4j adds or narrows, as section 12 of the standard requires.
 
 | File | Content |
 |---|---|
-| [schema/log-record.schema.json](schema/log-record.schema.json) | Extension schema. A copy of `log-record-standard/extensions/pf4j.schema.json`; it `$ref`s the base schema `https://logpath.local/schemas/log-record/1.0.0/base.schema.json`. |
+| [schema/log-record.schema.json](schema/log-record.schema.json) | Extension schema. A copy of `log-record-standard/extensions/pf4j.schema.json`; it `$ref`s the base schema `https://logextract.local/schemas/log-record/1.0.0/base.schema.json`. |
 | [schema/log-record.md](schema/log-record.md) | Short guide to reading pf4j's output. |
 
 ## Constraints the extension adds

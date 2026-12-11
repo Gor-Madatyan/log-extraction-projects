@@ -1,7 +1,7 @@
 # Reading pf4j's log records
 
-`app-logs.jsonl` and `harness-logs.jsonl` follow the **LogPath log-record standard 1.0.0** with the extension
-`pf4j/1.0.0`. The standard defines every field. Its README, `log-record-standard/README.md` in the LogPath workspace
+`app-logs.jsonl` and `harness-logs.jsonl` follow the **log-record standard 1.0.0** with the extension
+`pf4j/1.0.0`. The standard defines every field. Its README, `log-record-standard/README.md` in this repository
 at the root of this repository, is the field-by-field reference, and its `schema/log-record.base.schema.json` is
 authoritative. This page is a short guide to pf4j's output. What pf4j adds to the standard is in
 [EXTENSION.md](../EXTENSION.md). The formal schema of this harness is
@@ -92,7 +92,7 @@ The harness wrote pf4j schema `1.0.0` before it adopted the standard. In short:
 | `test.test_execution_id`, `test.class_execution_id` | `session.id`, `session.class_session_id` |
 | `test.phase` | `session.phase` |
 | `run_started` / `run_finished`, `class_started` / `class_finished`, `test_skipped` | `process_started` / `plan_finished`, `container_started` / `container_finished`, `skipped` |
-| `harness.lifecycle` logger | `logpath.lifecycle` |
+| `harness.lifecycle` logger | `logextract.lifecycle` |
 | run metadata in `run_started.details` | `run.json` |
 
 `statement_id` values are unchanged: a native full-suite run and the converted reference run have the same 3,115

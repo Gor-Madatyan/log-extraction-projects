@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 #
-# openapi-generator test-log extraction image (LogPath log-record standard 1.0.0, extension openapi-generator/1.0.0).
+# openapi-generator test-log extraction image (log-record standard 1.0.0, extension openapi-generator/1.0.0).
 # Runs the tests of modules/openapi-generator (the core library) and writes app-logs.jsonl / harness-logs.jsonl.
 # Build (from log-extraction-projects/):
 #   tools/build.sh openapi-generator

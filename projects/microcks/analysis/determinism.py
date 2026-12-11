@@ -6,7 +6,7 @@ Usage:
     python3 determinism.py RUN_DIR [RUN_DIR ...] [--json report.json] [--examples N]
 
 Each RUN_DIR holds app-logs.jsonl, harness-logs.jsonl and run.json produced by one container execution
-(LogPath log-record standard 1.0.0). Sessions are aligned across runs with the run-independent session key
+(log-record standard 1.0.0). Sessions are aligned across runs with the run-independent session key
 (session.key, i.e. the JUnit unique id) and compared stream by stream at several levels:
 
   count     same number of records

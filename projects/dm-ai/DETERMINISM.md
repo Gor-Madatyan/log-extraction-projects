@@ -58,7 +58,7 @@ outcomes and the same 41,775 application records (4 are the Apache POI lines of 
 session and per stream, in increasing strictness: record count; multiset of event templates;
 template sequence (logger + `message_template`; console lines by record type and masked text);
 event-key sequence (`statement_id`, `ext.location_id`); rendered messages at the mask levels of
-standard §13: L0 raw, L1 timestamps, L2 ids (UUID, object id, hex, hash), L3 temp paths and ports,
+the standard's masks ([comparing-runs.md](../../log-record-standard/docs/comparing-runs.md)): L0 raw, L1 timestamps, L2 ids (UUID, object id, hex, hash), L3 temp paths and ports,
 L4 every remaining number. A session is "equal" when it is equal in all five runs.
 
 Filtered views: **test thread only** (records with `session.attribution != "concurrent"`) isolates
@@ -204,7 +204,7 @@ USAGE.md §2.
   thread). `statement_id` only for statements that use `{}` placeholders.
 - **Filter:** compare `attribution = test_thread` records when the order matters; keep
   `concurrent` records for volume or content checks (multiset of templates), not for sequences.
-- **Masks** before comparing texts: standard §13 L0–L4, plus `\$MockitoMock\$\w+` and
+- **Masks** before comparing texts: standard masks L0–L4 ([comparing-runs.md](../../log-record-standard/docs/comparing-runs.md)), plus `\$MockitoMock\$\w+` and
   `\d{13}-[0-9a-f]{8}`. With them the application stream is identical in about 95–99 % of the sessions.
 - **Do not use `stdout` records of `LLMOptimizedJsonTest`** as a training signal; they are the only
   records that exist in some runs and not in others.

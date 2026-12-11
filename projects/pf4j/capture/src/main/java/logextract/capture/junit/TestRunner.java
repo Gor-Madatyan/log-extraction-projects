@@ -1,10 +1,10 @@
-package logpath.capture.junit;
+package logextract.capture.junit;
 
-import logpath.capture.CaptureConfig;
-import logpath.capture.Json;
-import logpath.capture.LogSink;
-import logpath.capture.ProcessInfo;
-import logpath.capture.StreamCapture;
+import logextract.capture.CaptureConfig;
+import logextract.capture.Json;
+import logextract.capture.LogSink;
+import logextract.capture.ProcessInfo;
+import logextract.capture.StreamCapture;
 import org.junit.platform.engine.DiscoverySelector;
 import org.junit.platform.engine.discovery.ClassNameFilter;
 import org.junit.platform.engine.discovery.DiscoverySelectors;
@@ -37,14 +37,14 @@ import java.util.stream.Stream;
  * Entry point of the container. Runs the test classes named in the arguments or in {@code TEST_CLASSES}
  * (comma- or space-separated; simple or fully qualified names; {@code Class#method} for a single method),
  * or the whole suite within {@code TEST_SCOPE} when none are named, with log capture active. Writes
- * {@code app-logs.jsonl}, {@code harness-logs.jsonl} and, last, {@code run.json} (LogPath standard 1.0.0).
+ * {@code app-logs.jsonl}, {@code harness-logs.jsonl} and, last, {@code run.json} (standard 1.0.0).
  * <p>
  * Exit codes: 0 all tests passed, 1 a test or container failed, 2 bad selection / settings or no tests found,
  * 3 harness error (output incomplete).
  */
 public final class TestRunner {
 
-    public static final String HARNESS_NAME = "logpath-capture";
+    public static final String HARNESS_NAME = "logextract-capture";
     public static final String RUN_FILE = "run.json";
 
     /** Surefire's default includes, as regexes over fully qualified class names. */

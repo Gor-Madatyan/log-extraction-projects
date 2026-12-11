@@ -5,10 +5,10 @@ JSON object (one line) to one of two files. This page describes what a record co
 it goes to, and how records are grouped into **sessions** and joined with the test executions that
 produced them.
 
-The format is the **LogPath log-record standard 1.0.0**
+The format is the **log-record standard 1.0.0**
 ([log-record-standard/README.md](../../log-record-standard/README.md)), used unchanged, plus the
 **`dm-ai/1.0.0` extension**, which only adds two fields under `ext`. Logs of dm.ai can therefore be
-loaded and compared with the same code as every other LogPath project.
+loaded and compared with the same code as every other project.
 
 | File | Content |
 |---|---|
@@ -126,7 +126,7 @@ A lifecycle record from the same run, in `harness-logs.jsonl`: the end of the sa
   "record_type": "lifecycle",
   "origin": {"category": "harness", "module": null, "artifact": "logextract.jar", "resolution": "harness"},
   "level": "INFO",
-  "logger": "logpath.lifecycle",
+  "logger": "logextract.lifecycle",
   "message": "Test finished: com.github.istin.dmtools.common.kb.agent.KBOrchestratorTest#testSourceCleanupIsInvoked [testSourceCleanupIsInvoked()] -> SUCCESSFUL",
   "message_template": null,
   "message_arguments": null,
@@ -182,7 +182,7 @@ All fields of the base standard, in record order, plus the extension's `ext` key
 | Field | Meaning |
 |---|---|
 | `level` | `TRACE` `DEBUG` `INFO` `WARN` `ERROR` (Log4j 2's `FATAL` is kept as `FATAL`); `null` for console lines (a console line has no level). Lifecycle: `INFO`, `WARN` for aborted / skipped, `ERROR` for failed. |
-| `logger` | Logger name; `logpath.lifecycle` for lifecycle records, `null` for console lines. dmtools-core's loggers are mostly named after their class; a few classes log through a logger they receive from the caller (section 5). |
+| `logger` | Logger name; `logextract.lifecycle` for lifecycle records, `null` for console lines. dmtools-core's loggers are mostly named after their class; a few classes log through a logger they receive from the caller (section 5). |
 | `message` | Rendered text, placeholders substituted, stack trace excluded. |
 | `message_template` | The message **as written in the statement** (`Starting KB orchestration for source: {} (mode: {})`); `null` for console and lifecycle records. When the code passes a ready-made string, the template is that string (section 8). |
 | `message_arguments` | String value of each argument, in order; `[]` when there is none; `null` iff the template is `null`. |
@@ -369,7 +369,7 @@ The `dm-ai/1.0.0` extension defines exactly these keys under `ext`, present on e
 | `elapsed_ms` | number | Milliseconds since `process.started_at` (microsecond precision). Handy for timelines. |
 | `location_id` | 16 hex \| null | First 16 hex chars of SHA-1(`<caller.class>#<caller.method>:<caller.line>`). `null` iff `caller` is `null`. |
 
-The `markers` field of other LogPath extensions is not defined: dmtools-core uses no Log4j 2 or
+The `markers` field of other extensions is not defined: dmtools-core uses no Log4j 2 or
 SLF4J markers. `logging_backend` (atlasmap) is not needed either: there is one backend, Log4j 2;
 SLF4J calls (`RetryUtil`, `JavaScriptExecutor`, `LabelAnalysisGenerator`) are bridged to it by
 `log4j-slf4j2-impl`.
@@ -415,7 +415,7 @@ on JDK 17), and why. Everything below happens inside the image only, through the
    `TEST_SCOPE=it` ends with exit code 2. `TEST_SCOPE=unit` and `all` are the same suite.
    Upstream's exclusion of `*CliJarSmokeTest` (it needs the shadow jar) stays.
 2. **Phase boundaries.** Both engines already run on the JUnit Platform upstream
-   (`useJUnitPlatform()`, `junit-vintage-engine` declared in `build.gradle`), so the LogPath
+   (`useJUnitPlatform()`, `junit-vintage-engine` declared in `build.gradle`), so the
    `TestExecutionListener` sees every test without changing the engines. For the phases:
    Jupiter extension auto-detection is turned on
    (`junit.jupiter.extensions.autodetection.enabled=true`) so that `PhaseExtension` is registered;
@@ -513,7 +513,7 @@ on JDK 17), and why. Everything below happens inside the image only, through the
   equals the rendered message and `message_arguments` is `[]`; see section 8 for the stable key.
 - **Run-specific values in messages.** Temp directories (`/tmp/junit-…`), timestamps in file names,
   ports of the stub servers, durations and object hashes appear in message texts. Mask them
-  (standard §13) when comparing texts. `LLMOptimizedJsonTest` prints timing comparisons
+  ([standard masks](../../log-record-standard/docs/comparing-runs.md)) when comparing texts. `LLMOptimizedJsonTest` prints timing comparisons
   ("…% faster" / "…% slower") whose wording changes between runs (check V4).
 - **`timestamp_order` warning.** A log event's timestamp is taken by Log4j 2 when the event is
   created; `seq` is assigned when the record is written. When a worker thread (the Xray client's

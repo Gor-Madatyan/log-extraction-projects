@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Runs Microcks tests inside the container and writes their logs in the LogPath log-record standard 1.0.0
+# Runs Microcks tests inside the container and writes their logs in the log-record standard 1.0.0
 # (app-logs.jsonl, harness-logs.jsonl, run.json, raw/). See projects/microcks/README.md and EXTENSION.md.
 #
-# Standard variables (LogPath README, section 11):
+# Standard variables (README, section 11):
 #   TEST_CLASSES     Tests to run, comma- or space-separated: simple or fully-qualified class names, Class#method,
 #                    Surefire -Dtest patterns. Empty = whole suite within TEST_SCOPE. Unknown class names: exit 2.
 #   TEST_SCOPE       With empty TEST_CLASSES: all (default, *Test + *IT), unit (*Test), it (*IT).

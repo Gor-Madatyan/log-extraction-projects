@@ -5,11 +5,11 @@ object (one line) to one of two files. This page describes what a record contain
 goes to, and how records are grouped into **sessions** and joined with the test executions that
 produced them.
 
-The format is the **LogPath log-record standard 1.0.0**
+The format is the **log-record standard 1.0.0**
 ([log-record-standard/README.md](../../log-record-standard/README.md)), used unchanged, plus the
 **`openapi-generator/1.0.0` extension**, which adds three fields under `ext` and narrows two enums.
 Logs of openapi-generator can therefore be loaded and compared with the same code as every other
-LogPath project.
+project.
 
 | File | Content |
 |---|---|
@@ -110,7 +110,7 @@ Two `seq` numbers later, `harness-logs.jsonl` holds the outcome of the same test
 ```json
 { "...": "...", "seq": 146, "stream": "harness", "record_type": "lifecycle",
   "origin": {"category": "harness", "module": null, "artifact": "logextract.jar", "resolution": "harness"},
-  "level": "INFO", "logger": "logpath.lifecycle",
+  "level": "INFO", "logger": "logextract.lifecycle",
   "message": "Test finished: org.openapitools.codegen.kotlin.KotlinReservedWordsTest#testReservedWordsAsModels [[5] do] -> SUCCESSFUL",
   "session": {"id": "a84a15e8-0c9a-402e-a7b8-966650b61ce7", "scope": "test", "phase": "after_each", "...": "..."},
   "lifecycle": {"event": "test_finished", "status": "SUCCESSFUL", "duration_ms": 2.363, "reason": null, "details": {}},
@@ -160,7 +160,7 @@ All fields of the base standard, in record order, plus the extension's `ext` key
 | Field | Meaning |
 |---|---|
 | `level` | `TRACE` `DEBUG` `INFO` `WARN` `ERROR`; `null` for console lines (a console line has no level). Lifecycle: `INFO`, `WARN` for aborted / skipped, `ERROR` for failed. |
-| `logger` | Logger name; `logpath.lifecycle` for lifecycle records, `null` for console lines. |
+| `logger` | Logger name; `logextract.lifecycle` for lifecycle records, `null` for console lines. |
 | `message` | Rendered text, placeholders substituted, stack trace excluded. |
 | `message_template` | The message **as written in the statement** (`Model {} implements interface(s): {}`); `null` for console and lifecycle records. When the code passes a ready-made string, the template is that string (section 8). |
 | `message_arguments` | String value of each argument, in order; `[]` when there is none; `null` iff the template is `null`. |

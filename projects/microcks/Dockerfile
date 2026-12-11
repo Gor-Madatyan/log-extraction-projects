@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 #
-# Microcks test-log extraction image (LogPath log-record standard 1.0.0, extension microcks/1.0.0).
+# Microcks test-log extraction image (log-record standard 1.0.0, extension microcks/1.0.0).
 # Build (from log-extraction-projects/):
 #   tools/build.sh microcks
 #

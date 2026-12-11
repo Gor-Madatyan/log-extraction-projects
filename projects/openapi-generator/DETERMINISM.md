@@ -66,8 +66,8 @@ runs) and checks, per session and stream, in increasing strictness:
 | event keys | ordered sequence of `statement_id` / `ext.location_id` (what sequence-based detectors consume; no masking) |
 | L0 … L4 | ordered sequence of rendered messages: L0 raw, then masking timestamps (L1), ids (L2), temp paths / ports / IPs (L3), all numbers (L4) |
 
-The masks are those of the LogPath standard
-([README §13](../../log-record-standard/README.md#13-comparing-runs-normalisation-masks)). Where a
+The masks are those of the standard
+([standard: comparing runs](../../log-record-standard/docs/comparing-runs.md)). Where a
 session varies, the tool reports which templates differ in count, which only change order, and
 which mask level first makes the messages equal; it repeats everything for filtered views
 (test-thread records only, by test class, and without `OnceLogger` records). Because one run is
@@ -233,7 +233,7 @@ affects nothing by itself (sessions are aligned by `session.key`), only through 
 ### 4.5 What is *not* a source of variation here
 
 - **Threads:** the module's code starts no worker threads; every record is on the test thread.
-  There is no garbage-collector or background-thread noise, unlike other LogPath projects.
+  There is no garbage-collector or background-thread noise, unlike other projects.
 - **Randomness in the code paths tested:** the Python and TypeScript generators use `new Random(18)`
   (a fixed seed), so their output is stable.
 - **Clock:** no timestamps in the selection's logs (`DefaultGenerator`'s `generatedDate` goes into

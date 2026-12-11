@@ -4,10 +4,10 @@ Every log line produced while MetaStore2's tests run is written as one JSON obje
 of two files. This page describes what a record contains, which file it goes to, and how records are
 grouped into **sessions** and joined with the test executions that produced them.
 
-The format is the **LogPath log-record standard 1.0.0**
+The format is the **log-record standard 1.0.0**
 ([log-record-standard/README.md](../../log-record-standard/README.md)), used unchanged, plus the
 **`metastore2/1.0.0` extension**, which only adds two fields under `ext`. Logs of MetaStore2 can
-therefore be loaded and compared with the same code as every other LogPath project.
+therefore be loaded and compared with the same code as every other project.
 
 | File | Content |
 |---|---|
@@ -127,7 +127,7 @@ A lifecycle record from the same run, in `harness-logs.jsonl`: the end of one te
   "record_type": "lifecycle",
   "origin": {"category": "harness", "module": null, "artifact": "logextract.jar", "resolution": "harness"},
   "level": "INFO",
-  "logger": "logpath.lifecycle",
+  "logger": "logextract.lifecycle",
   "message": "Test finished: edu.kit.datamanager.metastore2.dao.IIpMonitoringDaoTest#testCleanUp [testCleanUp] -> SUCCESSFUL",
   "message_template": null,
   "message_arguments": null,
@@ -183,7 +183,7 @@ All fields of the base standard, in record order, plus the extension's `ext` key
 | Field | Meaning |
 |---|---|
 | `level` | `TRACE` `DEBUG` `INFO` `WARN` `ERROR`; `null` for console lines (a console line has no level). Lifecycle: `INFO`, `WARN` for aborted / skipped, `ERROR` for failed. |
-| `logger` | Logger name; `logpath.lifecycle` for lifecycle records, `null` for console lines. MetaStore2's loggers are named after their class (`edu.kit.datamanager.metastore2.util.MetadataSchemaRecordUtil`). |
+| `logger` | Logger name; `logextract.lifecycle` for lifecycle records, `null` for console lines. MetaStore2's loggers are named after their class (`edu.kit.datamanager.metastore2.util.MetadataSchemaRecordUtil`). |
 | `message` | Rendered text, placeholders substituted, stack trace excluded. |
 | `message_template` | The message **as written in the statement** (`findByIDAndVersion {},{}`); `null` for console and lifecycle records. When the code passes a ready-made string, the template is that string (section 8). |
 | `message_arguments` | String value of each argument, in order; `[]` when there is none; `null` iff the template is `null`. |
@@ -368,7 +368,7 @@ The `metastore2/1.0.0` extension defines exactly these keys under `ext`, present
 | `elapsed_ms` | number | Milliseconds since `process.started_at` (microsecond precision). Handy for timelines. Slightly negative for a log event Logback stamped before the recorder started (section 11). |
 | `location_id` | 16 hex \| null | First 16 hex chars of SHA-1(`<caller.class>#<caller.method>:<caller.line>`). `null` iff `caller` is `null`. |
 
-The `markers` field of other LogPath extensions is not defined: MetaStore2 uses no SLF4J markers.
+The `markers` field of other extensions is not defined: MetaStore2 uses no SLF4J markers.
 
 **Why `location_id`.** MetaStore2 and `repo-core` build some messages by string concatenation
 (`LOG.trace("Get ETag of " + id)`, `LOG.info("Migration for metadata document with ID: '" + id + …)`).
@@ -408,7 +408,7 @@ Everything below happens inside the image only, through the Gradle init script
    own JUnit 4 runner (no `useJUnitPlatform()`). The harness calls `useJUnitPlatform()` and adds
    `junit-vintage-engine` and `junit-platform-launcher` to the test runtime classpath, in the
    version Spring Boot 3.5.8's dependency management gives them (the JUnit release of
-   `spring-boot-starter-test`), so the LogPath `TestExecutionListener` (shared with the other
+   `spring-boot-starter-test`), so the `TestExecutionListener` (shared with the other
    harnesses) sees every class and test. The Vintage engine executes the same JUnit 4 runners
    (`SpringJUnit4ClassRunner`, `BlockJUnit4ClassRunner`); check V8 compares the test cases and
    outcomes with and without the harness. One visible side effect: the JUnit Platform prunes
@@ -468,7 +468,7 @@ Everything below happens inside the image only, through the Gradle init script
   after one. The harness keeps this behaviour, as upstream has it. Set `LOGEXTRACT_ROOT_LEVEL`
   (e.g. `OFF`) to make the root level the same throughout the run. The same switch silences, after
   the first context, every logger outside `edu.kit.datamanager`: Spring, Hibernate and Tomcat, and
-  test loggers in other packages (a probe in package `logpathprobe` logged before, not after).
+  test loggers in other packages (a probe in package `logextractprobe` logged before, not after).
 - **Timing-dependent scheduler records.** `ActuatorPrometheusTest` sets the monitoring cron to every
   second (`metastore.monitoring.cron4schedule=* * * * * *`); `MonitoringScheduler` then logs on
   `monitoring-scheduler-N` threads as often as the class lasts long enough for it to fire. These
@@ -488,7 +488,7 @@ Everything below happens inside the image only, through the Gradle init script
 - **Concatenated messages.** For statements that build their text with `+`, `message_template`
   equals the rendered message and `message_arguments` is `[]`; see section 8 for the stable key.
 - **Run-specific values in messages.** Record ids (UUIDs, random numeric ids), temp paths,
-  ETags, timestamps and JWTs appear in message texts. Mask them (standard §13) when comparing texts.
+  ETags, timestamps and JWTs appear in message texts. Mask them ([standard masks](../../log-record-standard/docs/comparing-runs.md)) when comparing texts.
 - **Failing `@BeforeClass`.** The Vintage engine reports the class as a FAILED container but does
   not report its tests at all: they count in `tests_found` but get no session and no outcome
   (Gradle's report shows one `initializationError`).

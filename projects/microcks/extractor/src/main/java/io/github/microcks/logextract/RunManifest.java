@@ -31,7 +31,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Writes run.json (LogPath standard, section 9) after the last test JVM has ended, and decides the harness exit code
+ * Writes run.json (standard, section 9) after the last test JVM has ended, and decides the harness exit code
  * (section 11): 0 all tests passed, 1 a test or container failed, 2 bad selection or no test ran, 3 harness error
  * (output incomplete). Run by run-tests.sh as {@code java -cp logextract.jar io.github.microcks.logextract.RunManifest};
  * everything it needs comes from the environment of the entrypoint script. Its exit status is the harness exit code.

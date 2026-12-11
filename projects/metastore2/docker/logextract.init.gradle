@@ -1,6 +1,6 @@
 // Gradle init script applied by run-tests.sh (-I) to every test run of the harness. It changes only the `test` task
 // of metastore2, inside the image (SCHEMA.md, "Decisions"):
-//   - runs the JUnit 4 tests on the JUnit Platform (vintage engine), so the LogPath listener sees every test; the
+//   - runs the JUnit 4 tests on the JUnit Platform (vintage engine), so the listener sees every test; the
 //     engine's version comes from Spring Boot's dependency management (same JUnit release as spring-boot-starter-test);
 //   - adds logextract.jar to the test runtime classpath and loads it as a Java agent (JUnit 4 phase boundaries);
 //   - never up to date, failures ignored (run-tests.sh computes the exit code from the records);

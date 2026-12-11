@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check a pf4j output directory against the LogPath standard and the pf4j extension.
+"""Check a pf4j output directory against the standard and the pf4j extension.
 
 Usage: validate_logs.py OUTPUT_DIR [--standard DIR]
 
@@ -14,7 +14,7 @@ EXTENSION.md:
 - every test of the plan has exactly one outcome (test_finished or skipped), and the counts in run.json agree;
 - run.json says the run is complete.
 
-The standard is looked up in --standard, then $LOGPATH_STANDARD, then ../../log-record-standard next to the
+The standard is looked up in --standard, then $LOG_RECORD_STANDARD, then ../../log-record-standard next to the
 repository. Schema checks need `pip install jsonschema`. Exit code: 0 when every check passes, 1 otherwise.
 """
 import argparse
@@ -30,11 +30,11 @@ APP_ARTIFACTS = {"classes", "pf4j.jar"}
 
 
 def find_standard(explicit):
-    candidates = [explicit, os.environ.get("LOGPATH_STANDARD"), HERE.parent.parent / "log-record-standard"]
+    candidates = [explicit, os.environ.get("LOG_RECORD_STANDARD"), HERE.parent.parent / "log-record-standard"]
     for c in candidates:
         if c and (pathlib.Path(c) / "tools" / "validate.py").exists():
             return pathlib.Path(c)
-    sys.exit("log-record-standard not found: pass --standard DIR or set LOGPATH_STANDARD")
+    sys.exit("log-record-standard not found: pass --standard DIR or set LOG_RECORD_STANDARD")
 
 
 def pf4j_checks(files, manifest, report):

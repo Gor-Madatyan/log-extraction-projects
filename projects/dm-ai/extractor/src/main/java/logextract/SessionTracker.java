@@ -1,9 +1,9 @@
 /*
- * LogPath test-log extractor for dm.ai (dmtools-core). Derived from the LogPath metastore2 / javarosa / atlasmap / ai-git-bot /
+ * Test-log extractor for dm.ai (dmtools-core). Derived from the metastore2 / javarosa / atlasmap / ai-git-bot /
  * microcks harnesses
  * (projects/microcks/extractor, Apache License 2.0, The Microcks Authors).
  */
-package logpath.logextract;
+package logextract;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -15,7 +15,7 @@ import java.util.regex.Pattern;
 /**
  * Keeps track of the JUnit node (test or container) currently executing in this JVM. Gradle's single test worker runs
  * the JUnit 4 (vintage engine) and JUnit Jupiter tests sequentially (dmtools-core configures no parallel execution), so the
- * innermost active node is the session every log record belongs to, whatever thread emits it (LogPath standard, section 6).
+ * innermost active node is the session every log record belongs to, whatever thread emits it (standard, section 6).
  */
 final class SessionTracker {
 

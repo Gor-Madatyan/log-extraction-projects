@@ -1,4 +1,4 @@
-package logpath.capture;
+package logextract.capture;
 
 import java.time.Instant;
 import java.util.Collections;

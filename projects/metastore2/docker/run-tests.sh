@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Runs MetaStore2's tests inside the container and writes their logs in the LogPath log-record standard 1.0.0 with the
+# Runs MetaStore2's tests inside the container and writes their logs in the log-record standard 1.0.0 with the
 # metastore2 extension 1.0.0 (app-logs.jsonl, harness-logs.jsonl, run.json, raw/).
 # See projects/metastore2/USAGE.md and projects/metastore2/SCHEMA.md.
 #
-# Standard variables (LogPath README, section 11):
+# Standard variables (README, section 11):
 #   TEST_CLASSES     Tests to run, comma- or space-separated: simple or fully-qualified class names, Class#method,
 #                    Gradle test filter patterns (*). Empty = whole suite within TEST_SCOPE. Unknown class names: exit 2.
 #   TEST_SCOPE       With empty TEST_CLASSES: all (default) or unit (both = every test of `gradle test`; metastore2
@@ -68,7 +68,7 @@ LOGEXTRACT_STARTED_AT=$(now)
 finish() {
   export LOGEXTRACT_FINISHED_AT
   LOGEXTRACT_FINISHED_AT=$(now)
-  LOGEXTRACT_FORCE_EXIT=${1:-} java -cp "$LOGEXTRACT_HOME/logextract.jar" logpath.logextract.RunManifest
+  LOGEXTRACT_FORCE_EXIT=${1:-} java -cp "$LOGEXTRACT_HOME/logextract.jar" logextract.RunManifest
   local rc=$?
   log "exit code $rc"
   # Files written as root in a bind-mounted directory: hand them to the directory's owner.

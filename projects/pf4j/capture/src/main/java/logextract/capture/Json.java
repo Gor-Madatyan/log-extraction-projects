@@ -1,4 +1,4 @@
-package logpath.capture;
+package logextract.capture;
 
 import java.util.Collection;
 import java.util.Map;

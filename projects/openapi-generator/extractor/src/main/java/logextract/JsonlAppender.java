@@ -1,9 +1,9 @@
 /*
- * LogPath test-log extractor for openapi-generator. Derived from the LogPath dependency-check / atlasmap / ai-git-bot
+ * Test-log extractor for openapi-generator. Derived from the dependency-check / atlasmap / ai-git-bot
  * / microcks harnesses
  * (projects/microcks/extractor, Apache License 2.0, The Microcks Authors).
  */
-package logpath.logextract;
+package logextract;
 
 import java.time.Instant;
 import java.util.ArrayList;

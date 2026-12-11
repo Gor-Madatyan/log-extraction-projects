@@ -1,6 +1,6 @@
-package logpath.capture.junit;
+package logextract.capture.junit;
 
-import logpath.capture.TestContext;
+import logextract.capture.TestContext;
 import org.junit.jupiter.api.extension.AfterTestExecutionCallback;
 import org.junit.jupiter.api.extension.BeforeTestExecutionCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;

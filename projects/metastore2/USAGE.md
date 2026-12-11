@@ -13,7 +13,7 @@ self-contained Docker image and writes every log line produced during the run as
 | `raw/` | Container console output (`console.log`) and Gradle's JUnit XML reports (`test-results/`) |
 
 The record format, the routing rules and how to group records into sessions are described in
-[SCHEMA.md](SCHEMA.md). The format is the **LogPath log-record standard 1.0.0**
+[SCHEMA.md](SCHEMA.md). The format is the **log-record standard 1.0.0**
 ([log-record-standard/](../../log-record-standard)) with the `metastore2/1.0.0` extension.
 
 Contents:
@@ -97,7 +97,7 @@ to pick one. `tools/run-repeated.sh metastore2` runs the selection several times
 
 ## 3. Environment variables
 
-Standard variables (same names and meanings in every LogPath harness):
+Standard variables (same names and meanings in every harness):
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -130,7 +130,7 @@ metastore2-specific variables:
 
 ## 5. Validate the output
 
-The LogPath standard ships a validator for the schema and every invariant (sequence numbers,
+The standard ships a validator for the schema and every invariant (sequence numbers,
 session tree, lifecycle bracketing, `statement_id`, `run.json` counts). From the `log-extraction-projects`
 directory:
 

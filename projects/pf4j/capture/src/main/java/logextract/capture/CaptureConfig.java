@@ -1,4 +1,4 @@
-package logpath.capture;
+package logextract.capture;
 
 import java.io.File;
 import java.nio.file.Path;
@@ -11,7 +11,7 @@ import java.util.UUID;
 
 /**
  * Settings, read once from system properties ({@code logcapture.*}) with environment-variable fallbacks. The
- * environment variables are the ones of the LogPath standard (README section 11) plus the pf4j-specific ones
+ * environment variables are the ones of the standard (README section 11) plus the pf4j-specific ones
  * documented in projects/pf4j/README.md.
  */
 public final class CaptureConfig {

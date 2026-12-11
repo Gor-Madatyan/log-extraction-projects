@@ -1,8 +1,8 @@
-package logpath.capture.slf4j;
+package logextract.capture.slf4j;
 
-import logpath.capture.CaptureConfig;
-import logpath.capture.CodeOrigin;
-import logpath.capture.LogSink;
+import logextract.capture.CaptureConfig;
+import logextract.capture.CodeOrigin;
+import logextract.capture.LogSink;
 import org.slf4j.Marker;
 import org.slf4j.event.Level;
 import org.slf4j.helpers.LegacyAbstractLogger;

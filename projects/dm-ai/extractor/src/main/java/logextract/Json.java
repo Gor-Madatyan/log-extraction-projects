@@ -1,9 +1,9 @@
 /*
- * LogPath test-log extractor for dm.ai (dmtools-core). Derived from the LogPath metastore2 / javarosa / atlasmap / ai-git-bot /
+ * Test-log extractor for dm.ai (dmtools-core). Derived from the metastore2 / javarosa / atlasmap / ai-git-bot /
  * microcks harnesses
  * (projects/microcks/extractor, Apache License 2.0, The Microcks Authors).
  */
-package logpath.logextract;
+package logextract;
 
 import java.util.ArrayList;
 import java.util.Collection;

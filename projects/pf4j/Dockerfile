@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 #
-# pf4j test runner with structured log capture (LogPath log-record standard 1.0.0, extension pf4j/1.0.0).
+# pf4j test runner with structured log capture (log-record standard 1.0.0, extension pf4j/1.0.0).
 #
 # Build (from log-extraction-projects/):
 #   tools/build.sh pf4j

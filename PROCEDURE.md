@@ -3,7 +3,7 @@
 How to build, check and document a test-log extraction harness for a new project. Every project
 in this repository gets the same harness: a Docker image that runs the project's tests and writes the
 logs produced during the run as JSON lines, following the
-[LogPath log-record standard](log-record-standard/README.md) (base 1.0.0).
+[log-record standard](log-record-standard/README.md) (base 1.0.0).
 
 This page replaces the two prompts used so far. It says what has to be built, in which order, how
 to check each part, and what the documents must contain. It was written from the six existing
@@ -85,14 +85,14 @@ this page); new ones follow them exactly.
 | Project id | lower-case letters, digits and `-`: `dependency-check`, `openapi-generator`. The same in `project`, the extension name and the image name |
 | Image name | `<project-id>-test-logs` |
 | Extension | `schema_extension = "<project-id>/1.0.0"`; schema in `projects/<project-id>/schema/log-record.schema.json`, copied to `log-record-standard/extensions/<project-id>.schema.json` |
-| Capture code | `extractor/` (Java package `logpath.logextract`, harness name `logextract`) |
+| Capture code | `extractor/` (Java package `logextract`, harness name `logextract`) |
 | Container files | `docker/` (`run-tests.sh` entrypoint, logging configuration) |
 | Representative selection | `scripts/sample-classes.txt`: one fully-qualified class per line, `#` comments, one comment line per group saying what kind of test the group covers |
 | Repeated runs | `tools/run-repeated.sh <project-id> [-n RUNS] [--prefix NAME] [--start N] [--out-dir DIR] [run.sh arguments]`, shared by all projects; it runs the whole series in one container (`tools/run.sh --batch`; `--container-per-run` for a fresh container per run) and takes the selection, image and Docker arguments from `run.env`. There is no per-project run script |
 | Run specification | `run.env`, read by `tools/run.sh` (format in its header): `RUN_CLASSES_FILE` = the selection Phase 6 runs on (empty for the whole suite), `RUN_ENV`, `RUN_DOCKER_ARGS`, `RUN_VALIDATE`. Written in Phase 5, after the cost gate |
 | Analysis | `analysis/determinism.py`; `isolation.py` when Phase 6 runs on a selection |
 | Run output | `data/<project-id>/output/sample/` (reference run), `data/<project-id>/runs/run-1` … `runs/run-5`, `runs/slow-1..2`, `runs/isolated/<SimpleClassName>`, `runs/determinism-report*.json`. `data/` is git-ignored and outside the Docker build context |
-| Documents | `SCHEMA.md`, `USAGE.md`, `DETERMINISM.md`, `README.md`. `SCHEMA.md` contains the four parts the standard requires of an extension (standard §12, Phase 4); no separate `EXTENSION.md` |
+| Documents | `SCHEMA.md`, `USAGE.md`, `DETERMINISM.md`, `README.md`. `SCHEMA.md` contains the four parts the standard requires of an extension ([standard: writing an extension](log-record-standard/docs/harness-interface.md#writing-an-extension), Phase 4); no separate `EXTENSION.md` |
 
 Paths in this table without a leading folder are relative to `projects/<project-id>/`. Start from
 the newest existing harness with the same stack and adapt it; do not write the capture code from
@@ -137,8 +137,8 @@ Before writing capture code, decide and write down what is project-specific:
 
 1. **Extension schema.** Copy
    [log-record-standard/schema/extension.template.schema.json](log-record-standard/schema/extension.template.schema.json)
-   to `projects/<project-id>/schema/log-record.schema.json`, replace `PROJECT`, and define `ext` (standard
-   §12: `additionalProperties: false`, every key required, `null` / `{}` / `[]` when not
+   to `projects/<project-id>/schema/log-record.schema.json`, replace `PROJECT`, and define `ext` ([standard: writing an extension](log-record-standard/docs/harness-interface.md#writing-an-extension):
+   `additionalProperties: false`, every key required, `null` / `{}` / `[]` when not
    applicable). Reuse the names other projects already use when the meaning is the same:
 
    | `ext` field | Meaning | Used by |
@@ -198,7 +198,7 @@ upstream files with `COPY --from=upstream …`.
 
 ### 2.2 Entrypoint (`docker/run-tests.sh`)
 
-- Accepts every standard variable with its standard meaning and default (standard §11):
+- Accepts every standard variable with its standard meaning and default ([standard: environment variables](log-record-standard/docs/harness-interface.md#environment-variables)):
   `TEST_CLASSES`, `TEST_SCOPE`, `OUTPUT_DIR`, `RUN_ID`, `RUN_LABEL`, `LOG_LEVEL`, `CAPTURE_CONSOLE`,
   `MAX_STACK_DEPTH`, `RUNTIME_OPTS`. Project-specific variables never reuse a standard name.
 - Validates the variables (bad value → exit 2).
@@ -420,7 +420,7 @@ python3 projects/<project-id>/analysis/isolation.py data/<project-id>/runs/run-1
 
 `determinism.py` aligns sessions across runs on `session.key` and compares, per session and stream, in
 increasing strictness: record count; multiset of templates; template sequence; event-key sequence
-(`statement_id`, `ext.location_id`); rendered messages at mask levels L0–L4 (standard §13).
+(`statement_id`, `ext.location_id`); rendered messages at mask levels L0–L4 ([standard: comparing runs](log-record-standard/docs/comparing-runs.md)).
 Repeat it for filtered views where they matter: `attribution = test_thread` only, without
 timing-dependent records (e.g. `ext.markers` containing `ONCE`).
 

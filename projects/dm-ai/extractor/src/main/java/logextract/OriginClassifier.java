@@ -1,9 +1,9 @@
 /*
- * LogPath test-log extractor for dm.ai (dmtools-core). Derived from the LogPath metastore2 / javarosa / atlasmap / ai-git-bot /
+ * Test-log extractor for dm.ai (dmtools-core). Derived from the metastore2 / javarosa / atlasmap / ai-git-bot /
  * microcks harnesses
  * (projects/microcks/extractor, Apache License 2.0, The Microcks Authors).
  */
-package logpath.logextract;
+package logextract;
 
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -19,7 +19,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Decides whether a piece of code belongs to the application (-> app-logs.jsonl) or to the tests / test harness (->
- * harness-logs.jsonl), based on the code source (directory or jar) the class was loaded from (LogPath standard,
+ * harness-logs.jsonl), based on the code source (directory or jar) the class was loaded from (standard,
  * section 5). dm.ai rules (SCHEMA.md, "Which file a record goes to"):
  * <ul>
  * <li>{@code build/classes/java/test}, {@code build/resources/test} (and {@code integrationTest}) and anything under
@@ -35,7 +35,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 final class OriginClassifier {
 
-   // origin.category values of the LogPath standard 1.0.0 (README section 5).
+   // origin.category values of the standard 1.0.0 (README section 5).
    static final String APPLICATION = "app";
    static final String LIBRARY = "app_library";
    static final String JDK = "platform";
@@ -118,7 +118,7 @@ final class OriginClassifier {
          } catch (Throwable ignored) {
             // Not a class name.
          }
-         if (name.startsWith("logpath.logextract")) {
+         if (name.startsWith("logextract")) {
             return HARNESS_ORIGIN;
          }
          for (String p : TEST_PREFIXES) {

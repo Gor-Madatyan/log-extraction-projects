@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
-"""Check a LogPath output directory against the base standard, the project's extension and the run invariants.
+"""Check an output directory against the base standard, the project's extension and the run invariants.
 
 Usage:
     validate.py OUTPUT_DIR [--extension EXT.schema.json] [--max-examples N]
 
 OUTPUT_DIR holds app-logs.jsonl, harness-logs.jsonl and run.json. Without --extension the validator looks for
 extensions/<project>.schema.json next to this tool's parent directory, then falls back to the base schema.
-Schema checks need `pip install jsonschema` (>= 4.18); the invariant checks run without it.
+Schema checks need jsonschema (>= 4.18), declared in pyproject.toml: run with `uv run validate.py ...` in this folder.
+The invariant checks run without it.
 Exit code: 0 when every check passes, 1 otherwise.
 """
 import argparse
 import collections
 import hashlib
+import itertools
 import json
 import pathlib
 import sys
@@ -24,15 +26,11 @@ FINISH_EVENTS = {"container_finished", "test_finished"}
 
 
 def statement_id(caller, template):
-    """The standard statement_id algorithm (README.md, 'statement_id')."""
+    """The standard statement_id algorithm (docs/record.md, 'statement_id')."""
     if caller is None:
         return None
-    key = "%s#%s:%s|%s" % (
-        caller["class"],
-        caller.get("method") or "",
-        "" if caller.get("line") is None else caller["line"],
-        template or "",
-    )
+    line = "" if caller.get("line") is None else caller["line"]
+    key = f"{caller['class']}#{caller.get('method') or ''}:{line}|{template or ''}"
     return hashlib.sha1(key.encode("utf-8")).hexdigest()[:16]
 
 
@@ -51,7 +49,7 @@ class Report:
     def print(self):
         for title, bucket in (("ERROR", self.errors), ("WARNING", self.warnings)):
             for check, msgs in bucket.items():
-                print("%s %-22s %d" % (title, check, len(msgs)))
+                print(f"{title} {check:<22} {len(msgs)}")
                 for m in msgs[: self.max_examples]:
                     print("    " + m)
 
@@ -79,7 +77,7 @@ def schema_validators(ext_path):
 
 
 def check(out_dir, ext_path, report):
-    files = {s: load_jsonl(out_dir / ("%s-logs.jsonl" % s)) for s in ("app", "harness")}
+    files = {s: load_jsonl(out_dir / f"{s}-logs.jsonl") for s in ("app", "harness")}
     manifest_path = out_dir / "run.json"
     manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else None
     records = files["app"] + files["harness"]
@@ -88,9 +86,9 @@ def check(out_dir, ext_path, report):
         return files, manifest
 
     if ext_path is None:
-        candidate = STANDARD_DIR / "extensions" / ("%s.schema.json" % records[0].get("project"))
+        candidate = STANDARD_DIR / "extensions" / f"{records[0].get('project')}.schema.json"
         ext_path = candidate if candidate.exists() else None
-    print("record schema: %s" % (ext_path or BASE))
+    print(f"record schema: {ext_path or BASE}")
 
     # --- schema -------------------------------------------------------------------------------------------
     rec_v, man_v = schema_validators(ext_path)
@@ -99,20 +97,20 @@ def check(out_dir, ext_path, report):
             for r in recs:
                 for e in rec_v.iter_errors(r):
                     path = "/".join(str(p) for p in e.absolute_path)
-                    report.error("schema", "%s %s: /%s %s" % (stream, r.get("record_id"), path, e.message[:160]))
+                    report.error("schema", f"{stream} {r.get('record_id')}: /{path} {e.message[:160]}")
         if manifest is None:
             report.error("manifest", "run.json missing")
         else:
             for e in man_v.iter_errors(manifest):
-                report.error("manifest", "run.json /%s %s" % ("/".join(map(str, e.absolute_path)), e.message[:160]))
+                report.error("manifest", f"run.json /{'/'.join(map(str, e.absolute_path))} {e.message[:160]}")
 
     # --- file routing ---------------------------------------------------------------------------------------
     for stream, recs in files.items():
         for r in recs:
             if r.get("stream") != stream:
-                report.error("routing", "%s: stream=%s found in %s file" % (r.get("record_id"), r.get("stream"), stream))
+                report.error("routing", f"{r.get('record_id')}: stream={r.get('stream')} found in {stream} file")
             elif (r["origin"]["category"] in APP_CATEGORIES) != (stream == "app"):
-                report.error("routing", "%s: category %s in %s file" % (r["record_id"], r["origin"]["category"], stream))
+                report.error("routing", f"{r['record_id']}: category {r['origin']['category']} in {stream} file")
 
     # --- run identity -------------------------------------------------------------------------------------
     for field in ("run_id", "project", "schema_extension"):
@@ -120,7 +118,7 @@ def check(out_dir, ext_path, report):
         if manifest is not None:
             values.add(manifest.get(field))
         if len(values) != 1:
-            report.error("run_identity", "%s has %d values: %s" % (field, len(values), sorted(map(str, values))[:5]))
+            report.error("run_identity", f"{field} has {len(values)} values: {sorted(map(str, values))[:5]}")
 
     # --- processes, seq, record_id -----------------------------------------------------------------------------
     by_process = collections.defaultdict(list)
@@ -129,28 +127,28 @@ def check(out_dir, ext_path, report):
         p = r["process"]
         by_process[p["id"]].append(r)
         if process_info.setdefault(p["id"], p) != p:
-            report.error("process", "%s: process fields differ within process %s" % (r["record_id"], p["id"]))
-        if r["record_id"] != "%s:%s" % (p["id"], r["seq"]):
-            report.error("record_id", "%s: expected %s:%s" % (r["record_id"], p["id"], r["seq"]))
+            report.error("process", f"{r['record_id']}: process fields differ within process {p['id']}")
+        if r["record_id"] != f"{p['id']}:{r['seq']}":
+            report.error("record_id", f"{r['record_id']}: expected {p['id']}:{r['seq']}")
     for pid, recs in by_process.items():
         recs.sort(key=lambda r: r["seq"])
         seqs = [r["seq"] for r in recs]
         if seqs != list(range(1, len(seqs) + 1)):
-            report.error("seq", "process %s: seq not 1..%d without gaps or repeats" % (pid, len(seqs)))
+            report.error("seq", f"process {pid}: seq not 1..{len(seqs)} without gaps or repeats")
         events = [(r["lifecycle"] or {}).get("event") for r in recs]
         if events[0] != "process_started":
-            report.error("process_bracketing", "process %s: first record is %s, not process_started" % (pid, events[0]))
+            report.error("process_bracketing", f"process {pid}: first record is {events[0]}, not process_started")
         finished = [i for i, e in enumerate(events) if e == "plan_finished"]
         if len(finished) != 1:
-            report.error("process_bracketing", "process %s: %d plan_finished events" % (pid, len(finished)))
+            report.error("process_bracketing", f"process {pid}: {len(finished)} plan_finished events")
         else:
             for r in recs[finished[0] + 1:]:
                 if r["session"]["scope"] != "process":
-                    report.error("process_bracketing", "%s: %s-scope record after plan_finished" % (r["record_id"], r["session"]["scope"]))
+                    report.error("process_bracketing", f"{r['record_id']}: {r['session']['scope']}-scope record after plan_finished")
         stamps = [r["timestamp"] for r in recs]
-        regressions = sum(1 for a, b in zip(stamps, stamps[1:]) if b < a)
+        regressions = sum(1 for a, b in itertools.pairwise(stamps) if b < a)
         if regressions:
-            report.warn("timestamp_order", "process %s: timestamp goes back %d times in seq order" % (pid, regressions))
+            report.warn("timestamp_order", f"process {pid}: timestamp goes back {regressions} times in seq order")
     starts = sorted(p["started_at"] for p in process_info.values())
     if len(set(starts)) != len(starts):
         report.error("process", "two processes share started_at; (started_at, seq) is not a total order")
@@ -162,20 +160,20 @@ def check(out_dir, ext_path, report):
         shape = (s["key"], s["scope"], s["parent_id"], s["class_session_id"], pid,
                  None if t is None else (t["class"], t["class_key"], t["method"]))
         if sessions.setdefault(s["id"], shape) != shape:
-            report.error("session_identity", "%s: session %s changes key/scope/parent/test" % (r["record_id"], s["id"]))
+            report.error("session_identity", f"{r['record_id']}: session {s['id']} changes key/scope/parent/test")
         if s["scope"] == "process":
-            expected_key = "process:%s" % (r["process"]["module"] or r["project"])
+            expected_key = f"process:{r['process']['module'] or r['project']}"
             if s["id"] != pid or s["key"] != expected_key:
-                report.error("session_identity", "%s: process session must be id=%s key=%s" % (r["record_id"], pid, expected_key))
+                report.error("session_identity", f"{r['record_id']}: process session must be id={pid} key={expected_key}")
         elif t is not None and s["scope"] == "container" and s["id"] == s["class_session_id"] and t["class_key"] != s["key"]:
-            report.error("session_identity", "%s: test.class_key differs from the class session key" % r["record_id"])
-    for sid, (key, scope, parent, cls, pid, _) in sessions.items():
+            report.error("session_identity", f"{r['record_id']}: test.class_key differs from the class session key")
+    for sid, (_key, scope, parent, cls, pid, _) in sessions.items():
         if scope == "process":
             continue
         if parent not in sessions:
-            report.error("session_tree", "session %s: parent %s never appears" % (sid, parent))
+            report.error("session_tree", f"session {sid}: parent {parent} never appears")
         if cls not in sessions or sessions[cls][1] != "container" or sessions[cls][2] != pid:
-            report.error("session_tree", "session %s: class_session_id %s is not a top-level container" % (sid, cls))
+            report.error("session_tree", f"session {sid}: class_session_id {cls} is not a top-level container")
 
     # --- lifecycle bracketing ------------------------------------------------------------------------------
     life = collections.defaultdict(list)
@@ -186,13 +184,13 @@ def check(out_dir, ext_path, report):
             phases_seen[sid].add(r["session"]["phase"])
         if r["lifecycle"]:
             lc = r["lifecycle"]
-            life[sid].append(lc["event"] if lc["event"] != "phase_started" else "phase_started:%s" % lc["details"].get("phase"))
+            life[sid].append(lc["event"] if lc["event"] != "phase_started" else f"phase_started:{lc['details'].get('phase')}")
             if lc["event"] in ("container_started", "container_finished") and r["session"]["scope"] != "container":
-                report.error("lifecycle_scope", "%s: %s in %s session" % (r["record_id"], lc["event"], r["session"]["scope"]))
+                report.error("lifecycle_scope", f"{r['record_id']}: {lc['event']} in {r['session']['scope']} session")
             if lc["event"] in ("test_started", "test_finished", "phase_started") and r["session"]["scope"] != "test":
-                report.error("lifecycle_scope", "%s: %s in %s session" % (r["record_id"], lc["event"], r["session"]["scope"]))
+                report.error("lifecycle_scope", f"{r['record_id']}: {lc['event']} in {r['session']['scope']} session")
             if lc["event"] in ("process_started", "plan_started", "plan_finished") and r["session"]["scope"] != "process":
-                report.error("lifecycle_scope", "%s: %s in %s session" % (r["record_id"], lc["event"], r["session"]["scope"]))
+                report.error("lifecycle_scope", f"{r['record_id']}: {lc['event']} in {r['session']['scope']} session")
     for sid, (key, scope, *_rest) in sessions.items():
         if scope == "process":
             continue
@@ -201,30 +199,30 @@ def check(out_dir, ext_path, report):
         if ev == ["skipped"]:
             continue
         if not ev or ev[0] != kind + "_started" or ev.count(kind + "_finished") != 1:
-            report.error("session_bracketing", "%s session %s (%s): events %s" % (kind, sid, key, ev[:6]))
+            report.error("session_bracketing", f"{kind} session {sid} ({key}): events {ev[:6]}")
         if kind == "test":
             for phase in ("test_body", "after_each"):
                 if phase in phases_seen[sid] and "phase_started:" + phase not in ev:
-                    report.error("phase_events", "test session %s (%s): records in %s but no phase_started" % (sid, key, phase))
+                    report.error("phase_events", f"test session {sid} ({key}): records in {phase} but no phase_started")
 
     # --- statement_id -------------------------------------------------------------------------------------
     for r in records:
         expected = statement_id(r["caller"], r["message_template"])
         if r["statement_id"] != expected:
-            report.error("statement_id", "%s: %s, expected %s" % (r["record_id"], r["statement_id"], expected))
+            report.error("statement_id", f"{r['record_id']}: {r['statement_id']}, expected {expected}")
 
     # --- manifest consistency ---------------------------------------------------------------------------------
     if manifest is not None:
         c = manifest.get("counts", {})
         if c.get("app_records") != len(files["app"]) or c.get("harness_records") != len(files["harness"]):
-            report.error("manifest", "record counts %s/%s, files have %d/%d" % (
-                c.get("app_records"), c.get("harness_records"), len(files["app"]), len(files["harness"])))
+            report.error("manifest", f"record counts {c.get('app_records')}/{c.get('harness_records')}, "
+                f"files have {len(files['app'])}/{len(files['harness'])}")
         listed = {p["id"]: p for p in manifest.get("processes", [])}
         if set(listed) != set(by_process):
-            report.error("manifest", "processes listed %d, found in records %d" % (len(listed), len(by_process)))
+            report.error("manifest", f"processes listed {len(listed)}, found in records {len(by_process)}")
         for pid, recs in by_process.items():
             if pid in listed and listed[pid].get("records") != len(recs):
-                report.error("manifest", "process %s: records %s, found %d" % (pid, listed[pid].get("records"), len(recs)))
+                report.error("manifest", f"process {pid}: records {listed[pid].get('records')}, found {len(recs)}")
         finished = collections.Counter()
         for r in records:
             lc = r["lifecycle"]
@@ -234,7 +232,7 @@ def check(out_dir, ext_path, report):
                 finished["tests_skipped"] += 1
         for k in ("tests_successful", "tests_failed", "tests_aborted", "tests_skipped"):
             if c.get(k) != finished[k]:
-                report.error("manifest", "counts.%s = %s, lifecycle records give %d" % (k, c.get(k), finished[k]))
+                report.error("manifest", f"counts.{k} = {c.get(k)}, lifecycle records give {finished[k]}")
     return files, manifest
 
 
@@ -245,16 +243,16 @@ def main(argv=None):
     ap.add_argument("--max-examples", type=int, default=5)
     args = ap.parse_args(argv)
     report = Report(args.max_examples)
-    files, manifest = check(args.output_dir, args.extension, report)
+    files, _manifest = check(args.output_dir, args.extension, report)
     records = files["app"] + files["harness"]
-    print("app records:     %d" % len(files["app"]))
-    print("harness records: %d" % len(files["harness"]))
-    print("processes:       %d" % len({r["process"]["id"] for r in records}))
-    print("sessions:        %s" % dict(collections.Counter(r["session"]["scope"] for r in records)))
-    print("app statements:  %d" % len({r["statement_id"] for r in files["app"]}))
+    print(f"app records:     {len(files['app'])}")
+    print(f"harness records: {len(files['harness'])}")
+    print(f"processes:       {len({r['process']['id'] for r in records})}")
+    print(f"sessions:        {dict(collections.Counter(r['session']['scope'] for r in records))}")
+    print(f"app statements:  {len({r['statement_id'] for r in files['app']})}")
     report.print()
     if report.errors:
-        print("FAILED: %d check(s) with errors" % len(report.errors))
+        print(f"FAILED: {len(report.errors)} check(s) with errors")
         return 1
     print("OK: schema and invariants hold")
     return 0

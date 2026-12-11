@@ -1,7 +1,7 @@
 /*
- * LogPath test-log extractor for metastore2.
+ * Test-log extractor for metastore2.
  */
-package logpath.logextract;
+package logextract;
 
 import java.lang.instrument.Instrumentation;
 import java.lang.reflect.Method;
@@ -12,7 +12,7 @@ import net.bytebuddy.matcher.ElementMatchers;
 
 /**
  * Java agent ({@code -javaagent:logextract.jar}) that gives JUnit 4 tests the phase boundaries the JUnit Jupiter
- * extension gives Jupiter tests in the other LogPath harnesses. The vintage engine has no callback around the test
+ * extension gives Jupiter tests in the other harnesses. The vintage engine has no callback around the test
  * method, so the agent adds advice to {@code org.junit.runners.model.FrameworkMethod#invokeExplosively}, through which
  * JUnit 4 invokes every {@code @Before}, {@code @Test}, {@code @After}, {@code @BeforeClass} and {@code @AfterClass}
  * method:
@@ -22,7 +22,7 @@ import net.bytebuddy.matcher.ElementMatchers;
  * <li>entering an {@code @After} method (only reached without a body, e.g. after a failing {@code @Before}):
  * {@code after_each}.</li>
  * </ul>
- * Each transition writes a phase_started lifecycle record (LogPath standard, section 7). Only the thread executing
+ * Each transition writes a phase_started lifecycle record (standard, section 7). Only the thread executing
  * the current test changes its phase. Without the agent, vintage tests are recorded entirely in test_body.
  */
 public final class Junit4PhaseAgent {

@@ -1,7 +1,7 @@
 # Microcks test-log extraction
 
 Runs the Microcks test suite in a self-contained Docker image and captures every log line produced
-during test execution, in the **LogPath log-record standard 1.0.0** (`log-record-standard/` next to
+during test execution, in the **log-record standard 1.0.0** (`log-record-standard/` next to
 this repository) with the microcks extension 1.0.0 ([EXTENSION.md](EXTENSION.md)):
 
 | File | Content |
@@ -14,7 +14,7 @@ this repository) with the microcks extension 1.0.0 ([EXTENSION.md](EXTENSION.md)
 Every record carries a `session` (the test execution it belongs to), a stable cross-run
 `session.key`, the raw `message_template`, the exact `caller` location of the log statement and a
 stable `statement_id`. Logs can therefore be grouped into per-test sessions, joined with the test
-outcome, and compared across runs, and they load with the same code as every other LogPath
+outcome, and compared across runs, and they load with the same code as every other
 project.
 
 No Microcks source file or POM is modified. The extractor is injected at test time.
@@ -61,7 +61,7 @@ python3 projects/microcks/analysis/validate.py data/microcks/out
 ```
 projects/microcks/
 ├── README.md
-├── EXTENSION.md                    # microcks extension of the LogPath standard
+├── EXTENSION.md                    # microcks extension of the standard
 ├── SCHEMA.md / USAGE.md / DETERMINISM.md
 ├── Dockerfile                      # image: JDK 25 + Maven + compiled Microcks + offline deps + dockerd
 ├── Dockerfile.dockerignore

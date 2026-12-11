@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 #
-# dm.ai (dmtools-core) test-log extraction image (LogPath log-record standard 1.0.0, extension dm-ai/1.0.0).
+# dm.ai (dmtools-core) test-log extraction image (log-record standard 1.0.0, extension dm-ai/1.0.0).
 # Build (from log-extraction-projects/):
 #   tools/build.sh dm-ai
 # Run (whole dmtools-core suite, or TEST_CLASSES=... for a selection):

@@ -61,7 +61,7 @@ live network (json-schema.org meta-schemas, httpbin.org, example.org). See secti
 `determinism.py` aligns the sessions of the runs on `session.key` (the JUnit unique id, the same in
 every run) and compares, per session and per stream, in increasing strictness: record count;
 multiset of event templates; ordered template sequence; ordered event keys (`statement_id`,
-`ext.location_id`); and rendered messages at the mask levels of the standard (§13): L0 raw, L1
+`ext.location_id`); and rendered messages at the mask levels of the [standard](../../log-record-standard/docs/comparing-runs.md): L0 raw, L1
 timestamps, L2 ids (UUID, hex, object hash), L3 temp paths and ports, L4 every remaining number.
 
 Filtered views, computed for both streams: `test_thread_only` (drops `concurrent` attribution),

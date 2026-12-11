@@ -6,7 +6,7 @@
     - a JUnit Platform TestExecutionListener (auto-registered through ServiceLoader),
     - PhaseExtension: a Jupiter extension (auto-detected) marking the test_body / after_each boundaries of Jupiter tests,
     - Junit4PhaseAgent: a Java agent marking the same boundaries for JUnit 4 tests (ByteBuddy, shaded),
-    - a Log4j 2 appender (plugin LogPathJsonl) writing app-logs.jsonl / harness-logs.jsonl, plus System.out /
+    - a Log4j 2 appender (plugin LogExtractJsonl) writing app-logs.jsonl / harness-logs.jsonl, plus System.out /
       System.err capture,
     - RunManifest, run once after the tests to write run.json and decide the exit code.
   All other runtime dependencies are "provided" by dmtools-core's test classpath. Versions as in
@@ -17,7 +17,7 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
 
-  <groupId>logpath</groupId>
+  <groupId>logextract</groupId>
   <artifactId>logextract</artifactId>
   <version>1.0.0</version>
   <packaging>jar</packaging>
@@ -86,7 +86,7 @@
               <relocations>
                 <relocation>
                   <pattern>net.bytebuddy</pattern>
-                  <shadedPattern>logpath.shaded.bytebuddy</shadedPattern>
+                  <shadedPattern>logextract.shaded.bytebuddy</shadedPattern>
                 </relocation>
               </relocations>
               <filters>
@@ -104,7 +104,7 @@
               <transformers>
                 <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
                   <manifestEntries>
-                    <Premain-Class>logpath.logextract.Junit4PhaseAgent</Premain-Class>
+                    <Premain-Class>logextract.Junit4PhaseAgent</Premain-Class>
                     <Can-Retransform-Classes>true</Can-Retransform-Classes>
                   </manifestEntries>
                 </transformer>

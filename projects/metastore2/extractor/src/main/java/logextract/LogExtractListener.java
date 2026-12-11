@@ -1,9 +1,9 @@
 /*
- * LogPath test-log extractor for metastore2. Derived from the LogPath javarosa / dependency-check / atlasmap / ai-git-bot /
+ * Test-log extractor for metastore2. Derived from the javarosa / dependency-check / atlasmap / ai-git-bot /
  * microcks harnesses
  * (projects/microcks/extractor, Apache License 2.0, The Microcks Authors).
  */
-package logpath.logextract;
+package logextract;
 
 import org.junit.platform.engine.TestExecutionResult;
 import org.junit.platform.engine.TestSource;

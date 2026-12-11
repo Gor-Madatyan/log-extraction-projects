@@ -1,4 +1,4 @@
-# Representative selection of metastore2's tests (LogPath PROCEDURE.md, Phase 3). One fully-qualified class per line.
+# Representative selection of metastore2's tests (PROCEDURE.md, Phase 3). One fully-qualified class per line.
 # metastore2 has one Gradle project and one test engine (JUnit 4, run by the JUnit Vintage engine).
 # Plain unit tests, no Spring context (baseline; @BeforeClass / @Before / @After / @AfterClass hooks, empty)
 edu.kit.datamanager.metastore2.domain.acl.AclEntryTest

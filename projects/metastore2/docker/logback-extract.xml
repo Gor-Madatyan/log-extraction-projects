@@ -22,7 +22,7 @@
   <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
   <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
 
-  <appender name="JSONL" class="logpath.logextract.JsonlAppender"/>
+  <appender name="JSONL" class="logextract.JsonlAppender"/>
 
   <logger name="edu.kit.datamanager" level="${LOG_LEVEL:-DEBUG}"/>
 

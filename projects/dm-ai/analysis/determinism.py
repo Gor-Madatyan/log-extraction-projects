@@ -6,7 +6,7 @@ Usage:
     python3 determinism.py RUN_DIR [RUN_DIR ...] [--json report.json] [--examples N]
 
 Each RUN_DIR holds app-logs.jsonl, harness-logs.jsonl and run.json produced by one container execution
-(LogPath log-record standard 1.0.0). Adapted from the dependency-check harness for javarosa, metastore2 and dm.ai: records are
+(log-record standard 1.0.0). Adapted from the dependency-check harness for javarosa, metastore2 and dm.ai: records are
 reduced to slim dicts while loading (messages truncated, the five masking levels kept as hashes), because one run of
 the whole suite is large. JavaRosa has no rate-limited logger and no SLF4J markers, so there is no "without_once_logger"
 view; the filtered views are test_thread_only and the per-class grouping (DETERMINISM.md). Sessions are aligned across runs with the run-independent session key

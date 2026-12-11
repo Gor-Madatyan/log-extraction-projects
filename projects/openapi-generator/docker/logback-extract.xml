@@ -23,7 +23,7 @@
       <pattern>[%thread] %-5level %logger - %msg%n</pattern>
     </encoder>
   </appender>
-  <appender name="JSONL" class="logpath.logextract.JsonlAppender"/>
+  <appender name="JSONL" class="logextract.JsonlAppender"/>
 
   <logger name="org.openapitools" level="${LOG_LEVEL:-DEBUG}"/>
 

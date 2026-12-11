@@ -1,6 +1,6 @@
 # Usage
 
-How to build the image, run tests, and read the extracted logs. The output follows the LogPath
+How to build the image, run tests, and read the extracted logs. The output follows the
 log-record standard 1.0.0 (`log-record-standard/README.md`, at the root of this repository); the record
 format as microcks writes it is summarised in [SCHEMA.md](SCHEMA.md), and what microcks adds to the
 standard in [EXTENSION.md](EXTENSION.md).
@@ -95,7 +95,7 @@ JVM per `*IT` class, as the project's `it` profile does.
 
 ### Environment variables
 
-The first block is the standard set every LogPath harness accepts; the second is microcks-specific.
+The first block is the standard set every harness accepts; the second is microcks-specific.
 
 | Variable | Default | Effect |
 |---|---|---|
@@ -159,7 +159,7 @@ example `-- -e TEST_SCOPE=unit`.
 ```bash
 # Check an output directory against the standard, the microcks extension and every run invariant
 # (pip install jsonschema; runs log-record-standard/tools/validate.py, found at the root of this repository
-# or in $LOGPATH_STANDARD)
+# or in $LOG_RECORD_STANDARD)
 python3 projects/microcks/analysis/validate.py data/microcks/out
 
 # Compare runs and measure determinism (see DETERMINISM.md)

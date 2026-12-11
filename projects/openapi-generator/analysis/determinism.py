@@ -6,7 +6,7 @@ Usage:
     python3 determinism.py RUN_DIR [RUN_DIR ...] [--json report.json] [--examples N]
 
 Each RUN_DIR holds app-logs.jsonl, harness-logs.jsonl and run.json produced by one container execution
-(LogPath log-record standard 1.0.0). Adapted from the dependency-check harness for openapi-generator: records are
+(log-record standard 1.0.0). Adapted from the dependency-check harness for openapi-generator: records are
 reduced to slim dicts while loading (messages truncated, the five masking levels kept as hashes), because one run of
 the representative selection is ~130 MB of JSON; the "without_once_logger" view drops records carrying the SLF4J
 marker ONCE (OnceLogger's time-based de-duplication, DETERMINISM.md). Sessions are aligned across runs with the run-independent session key

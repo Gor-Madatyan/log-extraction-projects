@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 #
-# MetaStore2 test-log extraction image (LogPath log-record standard 1.0.0, extension metastore2/1.0.0).
+# MetaStore2 test-log extraction image (log-record standard 1.0.0, extension metastore2/1.0.0).
 # Build (from log-extraction-projects/):
 #   tools/build.sh metastore2
 # Run (whole suite, or TEST_CLASSES=... for a selection):

@@ -25,4 +25,4 @@ exec java ${RUNTIME_OPTS:-} \
     -Dlogcapture.app.library.paths="$LIB/app" \
     -Dlogcapture.test.library.paths="$LIB/test" \
     -cp "$CLASSPATH" \
-    logpath.capture.junit.TestRunner "$@"
+    logextract.capture.junit.TestRunner "$@"

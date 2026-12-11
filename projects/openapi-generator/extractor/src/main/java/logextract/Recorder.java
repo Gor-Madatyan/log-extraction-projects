@@ -1,9 +1,9 @@
 /*
- * LogPath test-log extractor for openapi-generator. Derived from the LogPath dependency-check / atlasmap / ai-git-bot
+ * Test-log extractor for openapi-generator. Derived from the dependency-check / atlasmap / ai-git-bot
  * / microcks harnesses
  * (projects/microcks/extractor, Apache License 2.0, The Microcks Authors).
  */
-package logpath.logextract;
+package logextract;
 
 import java.io.BufferedWriter;
 import java.io.IOException;
@@ -25,10 +25,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-import logpath.logextract.OriginClassifier.Origin;
+import logextract.OriginClassifier.Origin;
 
 /**
- * Process-wide singleton that owns the two JSONL output files and builds LogPath standard 1.0.0 records with the
+ * Process-wide singleton that owns the two JSONL output files and builds standard 1.0.0 records with the
  * openapi-generator extension 1.0.0 (see projects/openapi-generator/SCHEMA.md). One instance per test JVM (one Surefire fork of
  * modules/openapi-generator). The Logback appender and the console capture only delegate to it, so it survives Logback
  * re-configurations.
@@ -38,7 +38,7 @@ public final class Recorder {
    static final String SCHEMA_VERSION = "1.0.0";
    static final String PROJECT = "openapi-generator";
    static final String SCHEMA_EXTENSION = PROJECT + "/1.0.0";
-   static final String LIFECYCLE_LOGGER = "logpath.lifecycle";
+   static final String LIFECYCLE_LOGGER = "logextract.lifecycle";
    static final String HARNESS_NAME = "logextract";
    static final String HARNESS_VERSION = "1.0.0";
    static final String APP_FILE = "app-logs.jsonl";
@@ -57,7 +57,7 @@ public final class Recorder {
    });
 
    /** Frames belonging to logging plumbing: the emitting statement is the first frame not matching these. */
-   private static final String[] LOGGING_PLUMBING = { "logpath.logextract.", "ch.qos.logback.", "org.slf4j.",
+   private static final String[] LOGGING_PLUMBING = { "logextract.", "ch.qos.logback.", "org.slf4j.",
          "org.apache.logging.", "org.apache.log4j.", "org.apache.commons.logging.", "java.util.logging.",
          "sun.util.logging.", "jdk.internal.", "java.lang.reflect.", "java.lang.invoke.", "java.lang.System$",
          "org.springframework.core.log.", "org.springframework.boot.logging.", "org.jboss.logging.",
@@ -67,7 +67,7 @@ public final class Recorder {
          // the frame that called OnceLogger, not OnceLogger itself.
          "org.openapitools.codegen.utils.OnceLogger" };
    /** Frames belonging to console plumbing (System.out / System.err writes). */
-   private static final String[] CONSOLE_PLUMBING = { "logpath.logextract.", "java.io.", "sun.nio.",
+   private static final String[] CONSOLE_PLUMBING = { "logextract.", "java.io.", "sun.nio.",
          "org.springframework.boot.test.system.", "org.apache.maven.surefire.", "jdk.internal.", "java.lang.reflect.",
          "java.lang.invoke.", "java.lang.Throwable", "java.lang.ThreadGroup", "java.lang.Thread", "java.util.Formatter",
          "org.codehaus.groovy.", "groovy.lang." };

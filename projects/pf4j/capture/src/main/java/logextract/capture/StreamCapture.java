@@ -1,4 +1,4 @@
-package logpath.capture;
+package logextract.capture;
 
 import java.io.ByteArrayOutputStream;
 import java.io.OutputStream;

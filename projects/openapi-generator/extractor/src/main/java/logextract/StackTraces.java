@@ -1,9 +1,9 @@
 /*
- * LogPath test-log extractor for openapi-generator. Derived from the LogPath dependency-check / atlasmap / ai-git-bot
+ * Test-log extractor for openapi-generator. Derived from the dependency-check / atlasmap / ai-git-bot
  * / microcks harnesses
  * (projects/microcks/extractor, Apache License 2.0, The Microcks Authors).
  */
-package logpath.logextract;
+package logextract;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -14,7 +14,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Renders a throwable as the LogPath {@code exception} object: {class, message, stack_trace, frames_omitted}. The text
+ * Renders a throwable as the standard's {@code exception} object: {class, message, stack_trace, frames_omitted}. The text
  * follows Java's {@code printStackTrace()} layout (causes, suppressed exceptions, "... n more" for frames shared with
  * the enclosing trace). MAX_STACK_DEPTH limits the frames printed per throwable; the dropped frames are announced in
  * the text and summed in frames_omitted.

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://logpath.local/schemas/log-record/1.0.0/run-manifest.schema.json",
-  "title": "LogPath run manifest (run.json, base standard 1.0.0)",
+  "$id": "https://logextract.local/schemas/log-record/1.0.0/run-manifest.schema.json",
+  "title": "Run manifest (run.json, base standard 1.0.0)",
   "description": "Written once per run, next to app-logs.jsonl and harness-logs.jsonl, after the last process ends. Holds what is true of the whole run, so that records do not have to repeat it. Project-specific data goes in `ext`.",
   "type": "object",
   "additionalProperties": false,
@@ -23,7 +23,7 @@
       "additionalProperties": false,
       "required": ["name", "version"],
       "properties": {
-        "name": { "description": "Name of the capture code, e.g. 'logpath-capture', 'logextract'.", "type": "string" },
+        "name": { "description": "Name of the capture code, e.g. 'logextract-capture', 'logextract'.", "type": "string" },
         "version": { "description": "Version or commit of the capture code.", "type": ["string", "null"] }
       }
     },

@@ -1,6 +1,6 @@
-# microcks extension of the LogPath log-record standard
+# microcks extension of the log-record standard
 
-The harness writes the **LogPath log-record standard 1.0.0** (base record, `run.json`, file layout,
+The harness writes the **log-record standard 1.0.0** (base record, `run.json`, file layout,
 variables, exit codes), defined in the `log-record-standard/` folder at the root of this repository
 (`log-record-standard/README.md`). This page lists only what microcks adds or decides on top of it,
 as the standard's section 12 asks.
@@ -8,7 +8,7 @@ as the standard's section 12 asks.
 | | |
 |---|---|
 | Extension | `microcks/1.0.0` (`schema_extension` of every record and of `run.json`) |
-| Extension schema | [schema/log-record.schema.json](schema/log-record.schema.json), a copy of `log-record-standard/extensions/microcks.schema.json`; it `$ref`s the base schema `https://logpath.local/schemas/log-record/1.0.0/base.schema.json` |
+| Extension schema | [schema/log-record.schema.json](schema/log-record.schema.json), a copy of `log-record-standard/extensions/microcks.schema.json`; it `$ref`s the base schema `https://logextract.local/schemas/log-record/1.0.0/base.schema.json` |
 | `project` | `microcks` |
 | Capture code | `logextract` 2.0.0 ([extractor/](extractor/)), `harness` in `run.json` |
 

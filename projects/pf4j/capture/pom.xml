@@ -6,9 +6,9 @@
     log-extraction/Dockerfile and never ends up in a pf4j artifact.
     -->
     <modelVersion>4.0.0</modelVersion>
-    <groupId>logpath</groupId>
+    <groupId>logextract</groupId>
     <artifactId>log-capture</artifactId>
-    <!-- 2.x writes LogPath log-record standard 1.0.0 (pf4j extension 1.0.0) -->
+    <!-- 2.x writes log-record standard 1.0.0 (pf4j extension 1.0.0) -->
     <version>2.0.0</version>
     <packaging>jar</packaging>
 

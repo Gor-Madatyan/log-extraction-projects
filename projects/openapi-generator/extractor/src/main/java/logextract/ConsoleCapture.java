@@ -1,11 +1,11 @@
 /*
- * LogPath test-log extractor for openapi-generator. Derived from the LogPath dependency-check / atlasmap / ai-git-bot
+ * Test-log extractor for openapi-generator. Derived from the dependency-check / atlasmap / ai-git-bot
  * / microcks harnesses
  * (projects/microcks/extractor, Apache License 2.0, The Microcks Authors).
  */
-package logpath.logextract;
+package logextract;
 
-import logpath.logextract.OriginClassifier.Origin;
+import logextract.OriginClassifier.Origin;
 
 import java.io.ByteArrayOutputStream;
 import java.io.OutputStream;
@@ -93,7 +93,7 @@ final class ConsoleCapture extends OutputStream {
          if (caller.fromLoggingFramework()) {
             return;
          }
-         // A console line has no level and no logger (LogPath standard 4.3). A line printed entirely from JDK code
+         // A console line has no level and no logger (standard 4.3). A line printed entirely from JDK code
          // (uncaught exception handler, JVM agent warning) is "platform" and goes to harness-logs.jsonl.
          Origin origin = caller.frame() != null ? rec.originOf(caller, null)
                : new Origin(OriginClassifier.JDK, null, null, "code_source");

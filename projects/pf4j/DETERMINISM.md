@@ -4,7 +4,7 @@
 > ones: `test.unique_id` is now `session.key`, `template` / `params` are `message_template` / `message_arguments`,
 > `source_type` is `record_type`, `mdc` is `context`, and `test.phase` is `session.phase`
 > (see [schema/log-record.md](schema/log-record.md#changes-from-the-pre-standard-pf4j-format)). The harness now
-> writes the LogPath standard, and `statement_id` values are unchanged. A native run has one more harness record
+> writes the standard, and `statement_id` values are unchanged. A native run has one more harness record
 > per run (`plan_started`), and the two skip records have level `WARN`.
 
 The full pf4j test suite was run five times with the same Docker image, and the logs of the five runs were compared record by record.

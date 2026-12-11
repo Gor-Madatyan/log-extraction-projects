@@ -1,7 +1,7 @@
 /*
- * LogPath test-log extractor for dm.ai (dmtools-core). Derived from the LogPath atlasmap harness.
+ * Test-log extractor for dm.ai (dmtools-core). Derived from the atlasmap harness.
  */
-package logpath.logextract;
+package logextract;
 
 import java.io.Serializable;
 import java.time.Instant;
@@ -28,7 +28,7 @@ import org.apache.logging.log4j.message.Message;
  * stay synchronous (no AsyncAppender / async loggers): the emitting thread and call stack are inspected at append
  * time.
  */
-@Plugin(name = "LogPathJsonl", category = Core.CATEGORY_NAME, elementType = Appender.ELEMENT_TYPE, printObject = true)
+@Plugin(name = "LogExtractJsonl", category = Core.CATEGORY_NAME, elementType = Appender.ELEMENT_TYPE, printObject = true)
 public final class Log4j2JsonlAppender extends AbstractAppender {
 
    private Log4j2JsonlAppender(String name, Filter filter, Layout<? extends Serializable> layout) {

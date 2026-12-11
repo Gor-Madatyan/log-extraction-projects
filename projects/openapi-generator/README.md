@@ -2,8 +2,8 @@
 
 Runs the tests of **`modules/openapi-generator`** (openapi-generator's core library: `DefaultCodegen`,
 `DefaultGenerator`, its 172 registered generators and their templates) in a self-contained Docker
-image and captures every log line produced during the run as JSON lines, in the **LogPath
-log-record standard 1.0.0** ([log-record-standard/](../../log-record-standard)) with the
+image and captures every log line produced during the run as JSON lines, in the
+**log-record standard 1.0.0** ([log-record-standard/](../../log-record-standard)) with the
 **openapi-generator extension 1.0.0**:
 
 | File | Content |
@@ -17,7 +17,7 @@ Every record carries a `session` (the test, data-provider row, test class or JVM
 in), a stable cross-run `session.key`, the raw `message_template` and its arguments, the exact
 `caller` of the log statement and two stable statement keys (`statement_id`, `ext.location_id`).
 So logs can be grouped into per-test sessions, joined with each test's outcome, and compared across
-runs, with the same code as every other LogPath project.
+runs, with the same code as every other project.
 
 No file of the repository is modified. The extractor is injected at test time; the few build
 adjustments it needs (no Develocity build cache, no re-runs of failing tests, harness JVM options)

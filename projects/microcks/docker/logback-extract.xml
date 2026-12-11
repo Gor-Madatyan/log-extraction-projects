@@ -6,7 +6,7 @@
 
   Logger levels mirror the production webapp/src/main/resources/logback.xml, except Microcks code which
   is raised to DEBUG by default to capture every application log statement. All levels can be overridden
-  with environment variables: LOG_LEVEL (LogPath standard), LOGEXTRACT_HARNESS_LEVEL, LOGEXTRACT_ROOT_LEVEL.
+  with environment variables: LOG_LEVEL (standard), LOGEXTRACT_HARNESS_LEVEL, LOGEXTRACT_ROOT_LEVEL.
 -->
 <configuration scan="false">
   <statusListener class="ch.qos.logback.core.status.NopStatusListener"/>

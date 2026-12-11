@@ -1,9 +1,9 @@
 /*
- * LogPath test-log extractor for openapi-generator. Derived from the LogPath dependency-check / atlasmap / ai-git-bot
+ * Test-log extractor for openapi-generator. Derived from the dependency-check / atlasmap / ai-git-bot
  * / microcks harnesses
  * (projects/microcks/extractor, Apache License 2.0, The Microcks Authors).
  */
-package logpath.logextract;
+package logextract;
 
 import java.io.File;
 import java.net.URI;
@@ -22,7 +22,7 @@ import java.util.regex.Pattern;
 
 /**
  * Decides whether a piece of code belongs to the application (-> app-logs.jsonl) or to the tests / test harness (->
- * harness-logs.jsonl), based on the code source (directory or jar) the class was loaded from (LogPath standard,
+ * harness-logs.jsonl), based on the code source (directory or jar) the class was loaded from (standard,
  * section 5). openapi-generator rules (SCHEMA.md, "Which file a record goes to"):
  * <ul>
  * <li>{@code target/test-classes} of any module, and any jar / directory under a module's {@code src/test} or
@@ -35,7 +35,7 @@ import java.util.regex.Pattern;
  */
 final class OriginClassifier {
 
-   // origin.category values of the LogPath standard 1.0.0 (README section 5).
+   // origin.category values of the standard 1.0.0 (README section 5).
    static final String APPLICATION = "app";
    static final String LIBRARY = "app_library";
    static final String JDK = "platform";
@@ -120,7 +120,7 @@ final class OriginClassifier {
          } catch (Throwable ignored) {
             // Not a class name.
          }
-         if (name.startsWith("logpath.logextract")) {
+         if (name.startsWith("logextract")) {
             return HARNESS_ORIGIN;
          }
          for (String p : TEST_PREFIXES) {

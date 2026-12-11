@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Runs the tests of modules/openapi-generator inside the container and writes their logs in the LogPath log-record
+# Runs the tests of modules/openapi-generator inside the container and writes their logs in the log-record
 # standard 1.0.0 with the openapi-generator extension 1.0.0 (app-logs.jsonl, harness-logs.jsonl, run.json, raw/).
 # See projects/openapi-generator/USAGE.md and projects/openapi-generator/SCHEMA.md.
 #
-# Standard variables (LogPath README, section 11):
+# Standard variables (README, section 11):
 #   TEST_CLASSES     Tests to run, comma- or space-separated: simple or fully-qualified class names, Class#method,
 #                    Surefire -Dtest patterns. Empty = whole suite within TEST_SCOPE. Unknown class names: exit 2.
 #   TEST_SCOPE       With empty TEST_CLASSES: all (default) or unit, both = Surefire's default includes, as `mvn test`;
@@ -65,7 +65,7 @@ LOGEXTRACT_STARTED_AT=$(now)
 finish() {
   export LOGEXTRACT_FINISHED_AT
   LOGEXTRACT_FINISHED_AT=$(now)
-  LOGEXTRACT_FORCE_EXIT=${1:-} java -cp "$LOGEXTRACT_HOME/logextract.jar" logpath.logextract.RunManifest
+  LOGEXTRACT_FORCE_EXIT=${1:-} java -cp "$LOGEXTRACT_HOME/logextract.jar" logextract.RunManifest
   local rc=$?
   log "exit code $rc"
   # Files written as root in a bind-mounted directory: hand them to the directory's owner.

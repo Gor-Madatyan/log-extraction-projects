@@ -1,4 +1,4 @@
-package logpath.capture.slf4j;
+package logextract.capture.slf4j;
 
 import org.slf4j.ILoggerFactory;
 import org.slf4j.IMarkerFactory;

@@ -2,7 +2,7 @@
 
 Test-log extraction harnesses for open-source Java projects. Each harness is a Docker image that
 runs a project's test suite and writes every log record produced during the run as JSON lines.
-The records follow the [LogPath log-record standard](log-record-standard/README.md) (base 1.0.0),
+The records follow the [log-record standard](log-record-standard/README.md) (base 1.0.0),
 plus a small per-project extension. Each record says which test session it belongs to, so
 application logs can be grouped by test and compared across runs.
 
@@ -70,7 +70,7 @@ python3 log-record-standard/tools/validate.py data/javarosa/out --extension proj
 
 Each project's `USAGE.md` lists its variables, exit codes and run times, and `README.md` gives its
 results. The environment variables and exit codes shared by all harnesses are in
-[standard §11](log-record-standard/README.md#11-harness-interface).
+[standard: harness interface](log-record-standard/docs/harness-interface.md).
 
 ## Projects
 

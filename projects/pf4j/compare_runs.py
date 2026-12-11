@@ -3,7 +3,7 @@
 
 Usage: compare_runs.py <run dir> <run dir> [<run dir> ...]
 
-Each run dir holds app-logs.jsonl and harness-logs.jsonl in LogPath standard 1.0.0 format (one process per pf4j
+Each run dir holds app-logs.jsonl and harness-logs.jsonl in standard 1.0.0 format (one process per pf4j
 run, so seq is a total order). Records are aligned by seq; tests are matched by session.key. The report covers:
 
 1. structure: same tests in the same order, and the same log statements (statement_id, level, phase) at

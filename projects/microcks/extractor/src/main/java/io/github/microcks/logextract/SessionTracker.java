@@ -25,7 +25,7 @@ import java.util.regex.Pattern;
 /**
  * Keeps track of the JUnit node (test or container) currently executing in this JVM. Surefire / JUnit Jupiter execute
  * nodes sequentially (no parallel execution is configured in Microcks), so the innermost active node is the session
- * every log record belongs to, whatever thread emits it (LogPath standard, section 6).
+ * every log record belongs to, whatever thread emits it (standard, section 6).
  */
 final class SessionTracker {
 

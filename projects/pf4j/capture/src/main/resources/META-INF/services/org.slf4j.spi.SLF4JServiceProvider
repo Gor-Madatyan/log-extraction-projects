@@ -1,1 +1,1 @@
-logpath.capture.slf4j.CaptureServiceProvider
+logextract.capture.slf4j.CaptureServiceProvider

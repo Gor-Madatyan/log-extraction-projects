@@ -1,9 +1,9 @@
 /*
- * LogPath test-log extractor for dm.ai (dmtools-core). Derived from the LogPath metastore2 / javarosa / atlasmap / ai-git-bot /
+ * Test-log extractor for dm.ai (dmtools-core). Derived from the metastore2 / javarosa / atlasmap / ai-git-bot /
  * microcks harnesses
  * (projects/microcks/extractor, Apache License 2.0, The Microcks Authors).
  */
-package logpath.logextract;
+package logextract;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -20,9 +20,9 @@ import java.util.TreeSet;
 import java.util.regex.Pattern;
 
 /**
- * Writes run.json (LogPath standard, section 9) after the last test JVM has ended, and decides the harness exit code
+ * Writes run.json (standard, section 9) after the last test JVM has ended, and decides the harness exit code
  * (section 11): 0 all tests passed, 1 a test or container failed, 2 bad selection or no test ran, 3 harness error
- * (output incomplete). Run by run-tests.sh as {@code java -cp logextract.jar logpath.logextract.RunManifest};
+ * (output incomplete). Run by run-tests.sh as {@code java -cp logextract.jar logextract.RunManifest};
  * everything it needs comes from the environment of the entrypoint script. Its exit status is the harness exit code.
  */
 public final class RunManifest {

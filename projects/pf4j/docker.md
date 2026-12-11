@@ -1,6 +1,6 @@
 # Using the test-log Docker image
 
-The image runs pf4j's tests and writes the logs they produce in the LogPath log-record standard 1.0.0 format
+The image runs pf4j's tests and writes the logs they produce in the log-record standard 1.0.0 format
 (extension `pf4j/1.0.0`):
 
 - `app-logs.jsonl`: logs from pf4j's own code and its runtime libraries.
@@ -8,7 +8,7 @@ The image runs pf4j's tests and writes the logs they produce in the LogPath log-
 - `run.json`: what ran, with which settings, the counts and the exit code. Written last.
 
 For the record format, see [`schema/log-record.md`](schema/log-record.md) and the standard
-(`log-record-standard/README.md` in the LogPath workspace). What pf4j adds to the standard is in
+(`log-record-standard/README.md` in this repository). What pf4j adds to the standard is in
 [EXTENSION.md](EXTENSION.md). For how the capture works, see [README.md](README.md).
 
 All commands below run from the **repository root**.

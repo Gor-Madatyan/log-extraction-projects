@@ -37,7 +37,7 @@ import java.util.UUID;
 import io.github.microcks.logextract.OriginClassifier.Origin;
 
 /**
- * Process-wide singleton that owns the two JSONL output files and builds LogPath standard 1.0.0 records (see
+ * Process-wide singleton that owns the two JSONL output files and builds standard 1.0.0 records (see
  * projects/microcks/EXTENSION.md). It survives Logback re-configurations (Spring Boot resets the logger context when an
  * application context starts), since appenders only delegate to it.
  */
@@ -46,7 +46,7 @@ public final class Recorder {
    static final String SCHEMA_VERSION = "1.0.0";
    static final String PROJECT = "microcks";
    static final String SCHEMA_EXTENSION = PROJECT + "/1.0.0";
-   static final String LIFECYCLE_LOGGER = "logpath.lifecycle";
+   static final String LIFECYCLE_LOGGER = "logextract.lifecycle";
    static final String HARNESS_NAME = "logextract";
    static final String HARNESS_VERSION = "2.0.0";
    static final String APP_FILE = "app-logs.jsonl";

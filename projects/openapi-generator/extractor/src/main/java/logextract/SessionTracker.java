@@ -1,9 +1,9 @@
 /*
- * LogPath test-log extractor for openapi-generator. Derived from the LogPath dependency-check / atlasmap / ai-git-bot
+ * Test-log extractor for openapi-generator. Derived from the dependency-check / atlasmap / ai-git-bot
  * / microcks harnesses
  * (projects/microcks/extractor, Apache License 2.0, The Microcks Authors).
  */
-package logpath.logextract;
+package logextract;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -16,7 +16,7 @@ import java.util.regex.Pattern;
  * Keeps track of the JUnit Platform node (test or container) currently executing in this JVM. Surefire's JUnit Platform
  * provider runs the TestNG engine and the Jupiter engine one after the other, and neither is configured for parallel
  * execution (the root pom's parallel=classes is a setting of the TestNG / JUnit 4 providers only), so the
- * innermost active node is the session every log record belongs to, whatever thread emits it (LogPath standard, section 6).
+ * innermost active node is the session every log record belongs to, whatever thread emits it (standard, section 6).
  */
 final class SessionTracker {
 

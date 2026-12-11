@@ -2,7 +2,7 @@
 
 Runs the tests of **dm.ai** (DMTools), module **`dmtools-core`** (Gradle, Java 17, JUnit Jupiter and
 JUnit 4 through the Vintage engine, Log4j 2), in a self-contained Docker image and captures every
-log line produced during the run as JSON lines, in the **LogPath log-record standard 1.0.0**
+log line produced during the run as JSON lines, in the **log-record standard 1.0.0**
 (`log-record-standard/` at the root of this repository) with the **dm-ai extension 1.0.0**:
 
 | File | Content |

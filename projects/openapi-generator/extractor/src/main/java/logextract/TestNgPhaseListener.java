@@ -1,7 +1,7 @@
 /*
- * LogPath test-log extractor for openapi-generator.
+ * Test-log extractor for openapi-generator.
  */
-package logpath.logextract;
+package logextract;
 
 import org.testng.IDataProviderListener;
 import org.testng.IDataProviderMethod;
