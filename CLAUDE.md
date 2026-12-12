@@ -25,3 +25,21 @@ Instead:
 
 Before finishing a documentation change, reread the new text and remove every sentence that would
 become wrong if another project were added, a run were repeated or a value were changed.
+
+## One work mode at a time
+
+Each working session is in exactly one mode:
+
+- **Harness work**: changes to an extraction harness, including its code, tests and runs.
+- **Specification/documentation work**: changes to specifications, procedures and documentation.
+
+Do not mix the two modes in one session, and do not touch files of the other mode while working in
+the current one.
+
+If a task appears to need a switch of mode (for example, a harness run reveals a gap in the
+specification, or a documentation change requires a harness change), stop at that point. Report
+what was found and which mode the switch would move into, then ask the user before continuing.
+Do not make the switch on your own judgment.
+
+**Why:** Mixing the modes makes changes hard to review, and lets the specification and the
+implementations drift apart without anyone noticing.
