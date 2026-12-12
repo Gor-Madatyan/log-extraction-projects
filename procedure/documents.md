@@ -27,26 +27,31 @@ changes, run the tool again and rewrite the table and notes.
 3. Notes: a few bullets on what bears on the choice of modules (where the log statements are,
    modules with logs but no tests, test-only modules, modules without logs, limits of the counts
    that matter here)
-4. Decision: the modules in scope, the modules left out and why, as decided by the human
+4. Decision: the modules chosen for the source reading, the modules left out and why, as decided by
+   the human (the final modules in scope are decided in `FINDINGS.md`)
 
 ## `FINDINGS.md`: what the sources show
 
-What reading the sources of the modules in scope showed, before any harness code was written
-([survey](survey-and-schema.md#2b-read-the-sources)). Every finding names the file in the sources
-that shows it. It holds no numbers from runs; if the implementation later proves a finding wrong,
-correct it here and say so.
+What reading the sources of the modules chosen in `SURVEY.md` showed, before any harness code was
+written ([survey](survey-and-schema.md#2b-read-the-sources)), and which modules are finally in scope.
+Every finding names the file in the sources that shows it. It holds no numbers from runs; if the
+implementation later proves a finding wrong, correct it here and say so.
 
-1. Scope: the upstream commit, the modules in scope (linked to `SURVEY.md`)
-2. Build and runtime: build tool, runtime version and the CI file it comes from
-3. Tests: frameworks and engines, the test kinds that exist, Surefire / Failsafe settings, build
+1. Scope: the upstream commit, the modules read (linked to `SURVEY.md`)
+2. Concurrency: one row per module with its class (`none`, `direct`, `tests`, `indirect`,
+   `unclear`), the evidence (file and construct) and the recommendation; parallel test execution set
+   by the build ([concurrency check](survey-and-schema.md#concurrency-check))
+3. Build and runtime: build tool, runtime version and the CI file it comes from
+4. Tests: frameworks and engines, the test kinds that exist, Surefire / Failsafe settings, build
    extensions that change test execution, parameterised tests and data providers
-4. Logging: APIs, backends and bindings on the test classpath, test logging configuration
-5. External needs, concurrency and timing-dependent logging
-6. Pitfalls: each [pitfall](pitfalls.md) that applies, where it shows in the sources, and how the
+5. Logging: APIs, backends and bindings on the test classpath, test logging configuration
+6. External needs and timing-dependent logging
+7. Pitfalls: each [pitfall](pitfalls.md) that applies, where it shows in the sources, and how the
    harness will handle it
-7. Consequences: the build adjustments the image will need, the tests that cannot run reproducibly,
+8. Consequences: the build adjustments the image will need, the tests that cannot run reproducibly,
    the gaps already expected, and the existing harness to start from
-8. Review: what the human confirmed or changed when the findings were reported
+9. Decision: the final modules in scope, the modules excluded and why, and anything else the human
+   confirmed or changed when the findings were reported
 
 ## `SCHEMA.md`: the extension
 

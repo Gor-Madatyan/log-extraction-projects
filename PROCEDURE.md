@@ -17,9 +17,10 @@ harness with the same stack.
   `harness-logs.jsonl` (test classes and the harness itself).
 - An extension schema, written before the implementation, that adds to the base standard the fields
   needed to group logs into test sessions and to link application logs to the test that caused them.
-- Documents: `SURVEY.md` (size and log density per module, and the modules chosen),
-  `FINDINGS.md` (what the sources show), `SCHEMA.md` (the extension), `USAGE.md` (how to run),
-  `DETERMINISM.md` (results of the repeated runs) and `README.md` (overview and results).
+- Documents: `SURVEY.md` (size and log density per module, and the modules to read),
+  `FINDINGS.md` (what the sources show, and the final modules), `SCHEMA.md` (the extension),
+  `USAGE.md` (how to run), `DETERMINISM.md` (results of the repeated runs) and `README.md` (overview
+  and results).
 
 ## Step 1: Set up the project
 
@@ -43,9 +44,12 @@ First measure the project with `tools/count-size.py`: size, tests and log statem
 Write the output, with short notes, into `SURVEY.md`, then **stop**: the human decides from it
 which modules are in scope, or drops the project.
 
-Then read the sources of those modules: the runtime version, which build changes the harness
-needs, which kinds of tests exist, and each known problem in [pitfalls.md](procedure/pitfalls.md).
-Write the findings into `FINDINGS.md`, report them, and **stop** until the human confirms them.
+Then read the sources of those modules. First check each one for concurrency or parallelism: the
+research uses only deterministic code, so a module whose code is concurrent is excluded. For the
+others, find the runtime version, which build changes the harness needs, which kinds of tests
+exist, and each known problem in [pitfalls.md](procedure/pitfalls.md). Write the findings into
+`FINDINGS.md`, report them, and **stop**: the human decides the final modules in scope, or drops
+the project.
 
 Detail: [survey-and-schema.md](procedure/survey-and-schema.md).
 
