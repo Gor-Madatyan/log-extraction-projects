@@ -254,7 +254,7 @@ Consequences worth knowing:
 - Console lines written by the Log4j 2 console appender are not recorded twice: the logging event
   itself is the record.
 
-Distribution in the reference run (V5 of [PROCEDURE.md](../../PROCEDURE.md#phase-3-verify-the-harness)):
+Distribution in the reference run (V5 of [procedure/verification.md](../../procedure/verification.md)):
 `app-logs.jsonl` holds 2,850 `app` records (1,757 `log`, 1,093 `stderr`) and 744 `app_library`
 records (Truffle `stderr`), all `code_source`; `harness-logs.jsonl` holds 2,895 lifecycle records,
 1,043 `test` records (`stdout` of test classes, mostly `LLMOptimizedJsonTest`'s performance report)
@@ -460,7 +460,7 @@ on JDK 17), and why. Everything below happens inside the image only, through the
    change logging.
 8. **One test JVM.** Gradle's defaults, which dm.ai keeps: one test worker
    (`maxParallelForks = 1`), never restarted (`forkEvery = 0`). No build cache, configuration cache,
-   Develocity or test-retry plugin is used (lessons L1, L2), so nothing else was removed.
+   Develocity or test-retry plugin is used (lesson P1), so nothing else was removed.
 9. **Runtime and tools.** JDK 17 (Temurin 17.0.21.1), the JDK of upstream's unit-test CI; Gradle
    9.9.2 from the wrapper. `git` is installed and given an identity, as upstream's CI does before
    the tests (`PreCommitHookTest`, `SkillInstallerScriptsTest` and the shell-wrapper tests run git

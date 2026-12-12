@@ -77,12 +77,13 @@ its README and must not reuse a standard name with another meaning.
    It never adds a top-level field, never widens a base constraint and never changes a field's
    meaning. Data that some projects have and others do not (tracing ids, SLF4J markers,
    elapsed time) belongs in `ext`.
-3. Write `projects/<project>/SCHEMA.md` (full section list in [PROCEDURE.md](../../PROCEDURE.md), Phase 4).
-   Among its sections, these four (numbers are those of `SCHEMA.md`) describe the extension:
-   - **Origin rules** (§5 *Which file a record goes to*): which code locations are `app`; how runtime and test-only libraries are told apart.
-   - **Process model** (§6 *Sessions*): how many processes a run has and what `process.module` holds.
-   - **Extension fields** (§8): each `ext` field and its purpose.
-   - **Known gaps** (§11): anything the harness cannot capture (output written natively by the JVM, mocked loggers...).
+3. Write `projects/<project>/SCHEMA.md` (full section list in [procedure/documents.md](../../procedure/documents.md#schemamd-the-extension)).
+   It documents only the extension; the base record is defined by the standard. Its sections
+   include:
+   - **Origin rules**: which code locations are `app`; how runtime and test-only libraries are told apart.
+   - **Process model**: how many processes a run has and what `process.module` holds.
+   - **Extension fields**: each `ext` field and its purpose.
+   - **Known gaps**: anything the harness cannot capture (output written natively by the JVM, mocked loggers...).
 4. Run `python3 <standard>/tools/validate.py OUTPUT_DIR --extension projects/<project>/schema/log-record.schema.json`
    on every reference run; it must print `OK`. A reference run covers the whole suite, or a
    representative selection when the whole suite is too large to run. The documents say which.

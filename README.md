@@ -2,18 +2,19 @@
 
 Test-log extraction harnesses for open-source Java projects. Each harness is a Docker image that
 runs a project's test suite and writes every log record produced during the run as JSON lines.
-The records follow the [log-record standard](log-record-standard/README.md) (base 1.0.0),
+The records follow the [log-record standard](log-record-standard/README.md),
 plus a small per-project extension. Each record says which test session it belongs to, so
 application logs can be grouped by test and compared across runs.
 
-The first eleven projects come from the LogPath dataset. Later ones may come from other sources.
+Each project folder has its own `README.md`; see [Projects](#projects).
 
 ## Layout
 
 ```
 log-extraction-projects/
   README.md                 this page
-  PROCEDURE.md              how a new harness is built, checked and documented (phases 0–7)
+  PROCEDURE.md              how a new harness is built, checked and documented: overview of the steps
+  procedure/                the detail of each step, the checks and the known pitfalls
   log-record-standard/      the record standard, its schemas, validator and extension registry
   tools/
     fetch-upstream.sh       check out a project's pinned upstream commit into work/<id>/src
@@ -41,31 +42,32 @@ Needs Docker with BuildKit (Docker Desktop, or `docker buildx`), git and, for va
 with `pip install jsonschema referencing`.
 
 ```bash
-tools/build.sh javarosa
+tools/build.sh <id>
 ```
 
-The first build fetches the pinned commit into `work/javarosa/src`. Extra arguments are passed on
+The first build fetches the pinned commit into `work/<id>/src`. Extra arguments are passed on
 to `docker build`.
 
-Run a few test classes and write the logs to `data/javarosa/out`:
+Run a few test classes and write the logs to `data/<id>/out`:
 
 ```bash
-docker run --rm -v "$PWD/data/javarosa/out:/output" -e TEST_CLASSES="XFormParserTest,TriggerableDagTest" javarosa-test-logs
+docker run --rm -v "$PWD/data/<id>/out:/output" -e TEST_CLASSES="<ClassA>,<ClassB>" <id>-test-logs
 ```
 
 Or let the project's `run.env` decide the selection, the `docker run` arguments and the output folder
 (`data/<id>/output/run`); container variables are passed as is, and `--validate` checks the output:
 
 ```bash
-tools/run.sh metastore2
-tools/run.sh metastore2 LOG_LEVEL=INFO TEST_CLASSES=AclEntryTest --validate -- --cpus=2
+tools/run.sh <id>
+tools/run.sh <id> LOG_LEVEL=INFO TEST_CLASSES=<ClassA> --validate -- --cpus=2
 ```
 
-Leave `TEST_CLASSES` empty to run the whole suite. Most projects have a representative selection
-in `projects/<id>/scripts/sample-classes.txt`. Check the output against the standard:
+Leave `TEST_CLASSES` empty to run the whole suite. A project may provide a representative selection
+in `projects/<id>/scripts/sample-classes.txt`. Check the output against the standard (`run.env`
+names the validation command of a project that needs its own):
 
 ```bash
-python3 log-record-standard/tools/validate.py data/javarosa/out --extension projects/javarosa/schema/log-record.schema.json
+python3 log-record-standard/tools/validate.py data/<id>/out --extension projects/<id>/schema/log-record.schema.json
 ```
 
 Each project's `USAGE.md` lists its variables, exit codes and run times, and `README.md` gives its
@@ -74,18 +76,12 @@ results. The environment variables and exit codes shared by all harnesses are in
 
 ## Projects
 
-| Id | Source | Upstream | Pin | Determinism study (Phase 6) |
-|---|---|---|---|---|
-| [dm-ai](projects/dm-ai) | LogPath | [epam/dm.ai](https://github.com/epam/dm.ai) | `30e0bc11` | whole suite |
-| [metastore2](projects/metastore2) | LogPath | [kit-data-manager/metastore2](https://github.com/kit-data-manager/metastore2) | `7c8dec28` | 17-class selection |
-| [microcks](projects/microcks) | LogPath | [microcks/microcks](https://github.com/microcks/microcks) | `dada0b44` | whole suite (pre-standard harness) |
-| [openapi-generator](projects/openapi-generator) | LogPath | [OpenAPITools/openapi-generator](https://github.com/OpenAPITools/openapi-generator) | `16ca4215` | 26-class selection |
-| [pf4j](projects/pf4j) | LogPath | [pf4j/pf4j](https://github.com/pf4j/pf4j) | `beb59809` | whole suite (pre-standard harness) |
-
-The full pinned commit is in each project's `upstream.env`.
+Each folder in [projects/](projects) is one harness. The upstream repository and the pinned
+commit are in its `upstream.env`; its determinism study and results are in its `DETERMINISM.md` and
+`README.md`.
 
 ## Adding a project
 
 Follow [PROCEDURE.md](PROCEDURE.md). In short: write `projects/<id>/upstream.env` with the pinned
-commit, run `tools/fetch-upstream.sh <id>`, then build the harness in phases 0–5 and stop at the
-cost gate before the determinism study.
+commit, run `tools/fetch-upstream.sh <id>`, then build and verify the harness and stop at the cost gate
+before the repeated runs.

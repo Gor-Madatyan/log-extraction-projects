@@ -258,7 +258,7 @@ Consequences worth knowing:
 - Console lines written by the Logback console appender are not recorded twice: the logging event
   itself is the record.
 
-Distribution in the reference run (V5 of [PROCEDURE.md](../../PROCEDURE.md#phase-3-verify-the-harness)):
+Distribution in the reference run (V5 of [procedure/verification.md](../../procedure/verification.md)):
 2,321 `app` and 2,716 `app_library` records in `app-logs.jsonl` (all `code_source`); in
 `harness-logs.jsonl` 23,252 `test_library` (MockMvc output and Spring Test's own logging), 687
 `test` (test classes printing) and 554 lifecycle records. No record was `unknown` / `unresolved`,
