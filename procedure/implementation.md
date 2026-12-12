@@ -18,6 +18,13 @@ These keep the projects comparable. Paths without a leading folder are relative 
 | Capture code | `extractor/` (Java package `logextract`, harness name `logextract`) |
 | Container files | `docker/` (`run-tests.sh` entrypoint, logging configuration) |
 
+## Start from an existing harness
+
+Do not write the capture code from scratch: adapt the newest harness in `projects/*/` with the same
+build tool, test framework and logging backend (for example, search `projects/*/extractor` for a
+TestNG listener or a Log4j 2 appender). The [README](../README.md) lists the projects. The stack
+recorded in `FINDINGS.md` (sections 4 and 5) tells you which one fits.
+
 ## 4.1 Docker image (`Dockerfile`)
 
 Built with `tools/build.sh <project-id>` (from any folder). It fetches the pinned commit when needed

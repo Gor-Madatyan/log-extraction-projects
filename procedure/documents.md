@@ -49,7 +49,7 @@ implementation later proves a finding wrong, correct it here and say so.
 7. Pitfalls: each [pitfall](pitfalls.md) that applies, where it shows in the sources, and how the
    harness will handle it
 8. Consequences: the build adjustments the image will need, the tests that cannot run reproducibly,
-   the gaps already expected, and the existing harness to start from
+   the gaps already expected
 9. Decision: the final modules in scope, the modules excluded and why, and anything else the human
    confirmed or changed when the findings were reported
 

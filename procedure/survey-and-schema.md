@@ -40,10 +40,10 @@ with the answer, then go on to 2b. This choice is not final: 2b can still exclud
 
 ### 2b: Read the sources
 
-Read the upstream sources in `work/<project-id>/src` for the modules chosen in 2a, before writing
-anything. Start with the [concurrency check](#concurrency-check): the rest of the reading skips
-modules classed `direct`, which the research rule excludes. For the other modules, answer each
-question below, and check each problem in the [pitfalls](pitfalls.md) list against the sources.
+Read the sources in `work/<project-id>/src` of the modules chosen in 2a before writing anything.
+Do the [concurrency check](#concurrency-check) first and skip modules classed `direct` afterwards.
+For the other modules, answer each question below and check each [pitfall](pitfalls.md) against the
+sources.
 
 | Question | Where to look |
 |---|---|
@@ -60,55 +60,45 @@ question below, and check each problem in the [pitfalls](pitfalls.md) list again
 
 #### Concurrency check
 
-The research uses only code that runs deterministically, so a module whose code uses concurrency or
-parallelism is not analysed, and a project in which no module is left is dropped. Search each
-module's sources and record what you find, with the file and the construct:
+The research uses only deterministic code: a module whose code is concurrent or parallel is not
+analysed, and a project with no module left is dropped. Search each module and record every finding
+with its file and construct:
 
 | Where | What counts |
 |---|---|
 | Production code (`src/main`) | Starting threads or tasks: `new Thread`, `ExecutorService` / `Executors`, `ForkJoinPool`, `CompletableFuture.*Async`, `parallelStream()` / `.parallel()`, `Timer`, scheduled executors; framework equivalents such as `@Async`, `@Scheduled`, reactive schedulers (Reactor, RxJava), Kotlin coroutines, event loops (Netty, Vert.x); embedded servers, message listeners and consumers that run on their own threads |
 | Test code (`src/test`) of the module | Tests that run the module's code on other threads: concurrent test helpers, `Awaitility`, servers or clients started by the test, latches and barriers |
-| Libraries the module's code calls | Library code that starts its own threads on the paths the tests run (connection pools, clients with background workers, container start-up) |
+| Libraries the module's code calls | Library code that starts its own threads on the tested paths (connection pools, clients with background workers, container start-up) |
 | Build | Parallel test execution: Surefire / Failsafe `parallel` and `threadCount`, `junit.jupiter.execution.parallel.enabled`, Gradle `maxParallelForks` |
 
-Thread-safety constructs alone (`synchronized`, `volatile`, atomics, concurrent collections, locks)
-start nothing; they are not concurrency by themselves, but list them as hints, because they often
-point at threads elsewhere.
-
-Classify each module:
+Thread-safety constructs (`synchronized`, `volatile`, atomics, concurrent collections, locks) start
+nothing and are not concurrency by themselves; list them only as hints of threads elsewhere.
 
 | Class | Meaning | Recommendation |
 |---|---|---|
 | `none` | No concurrency found | Keep |
-| `direct` | The production code itself is concurrent | Exclude |
-| `tests` | Only the module's tests, or the build's parallel test execution, run code concurrently | Decide case by case: whether the concurrent tests can be left out, or the build can run them sequentially |
-| `indirect` | Only libraries start threads on the paths the tests run | Decide case by case: whether those threads log or change what the module logs |
-| `unclear` | Concurrency could not be confirmed or ruled out from the sources | Say what is unclear |
+| `direct` | The production code is concurrent | Exclude |
+| `tests` | Only the module's tests or the build's parallel test execution run code concurrently | Case by case: can the concurrent tests be left out, or run sequentially? |
+| `indirect` | Only libraries start threads on the tested paths | Case by case: do those threads log, or change what the module logs? |
+| `unclear` | Neither confirmed nor ruled out from the sources | Say what is unclear |
 
-Write the results into the *Concurrency* section of `FINDINGS.md`. `none` and `direct` follow from
-the rule; for the other classes, give your recommendation and its reason. The human decides every
-module at the stop below.
+Record the class of each module in the *Concurrency* section of `FINDINGS.md`, with your
+recommendation and its reason for every class other than `none` and `direct`.
 
-**Find a starting point.** Do not write the capture code from scratch. Look in `projects/*/` for the
-newest harness with the same build tool, test framework and logging backend (for example, search
-`projects/*/extractor` for a TestNG listener or a Log4j 2 appender), and adapt it. The
-[README](../README.md) lists the projects.
+Write `projects/<project-id>/FINDINGS.md` ([sections](documents.md#findingsmd-what-the-sources-show)):
+the answer to each question and the pitfalls that apply, with their consequences and the source file
+behind each finding. It is the record of the survey; `SCHEMA.md`'s *Decisions* and *Known gaps*,
+which state what the harness finally does, are written from it in Step 5.
 
-Write what you found into `projects/<project-id>/FINDINGS.md`
-([sections](documents.md#findingsmd-what-the-sources-show)): the answer to each question, the pitfalls
-that apply, and what follows from them. Name the file in the sources that shows each finding, so the
-human can check it. `FINDINGS.md` is the record of the survey; the *Decisions* and *Known gaps*
-sections of `SCHEMA.md` are written from it in Step 5 and state what the harness finally does.
+**Stop and report.** Summarise `FINDINGS.md`: each module's concurrency class and the modules you
+recommend keeping, the runtime version, the build adjustments the image will need, the tests that
+cannot run reproducibly, the gaps you expect. The human decides
+the final modules in scope, or drops the project if none is left. Record the decision in the
+*Decision* section of `FINDINGS.md`, then go on to Step 3.
 
-**Stop and report.** Summarise `FINDINGS.md` for the human: the concurrency class of each module
-and the modules you recommend to keep, the runtime version, the build adjustments the image will
-need, the tests that cannot run reproducibly, the gaps you already expect, and the harness you will
-start from. The human decides the final modules in scope, or drops the project if none is left.
-Record the decision in the *Decision* section of `FINDINGS.md`, then go on to Step 3.
-
-Output of the step: `FINDINGS.md` with the final modules in scope, the runtime version, the build
-adjustments the image will need, and the test kinds that exist (needed for the selection in
-[Step 6](verification.md)). From Step 3 on, "modules in scope" means this final set.
+Output: `FINDINGS.md` with the final modules in scope, the runtime version, the build adjustments
+and the test kinds that exist (needed for the selection in [Step 6](verification.md)). From Step 3
+on, "modules in scope" means this final set.
 
 ## Step 3: Define the schema first
 
