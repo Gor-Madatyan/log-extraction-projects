@@ -10,7 +10,7 @@
 #   --out-dir DIR    parent directory of the run directories (default data/<id>/runs)
 #   --prefix NAME    run directories are NAME-1 .. NAME-N (default run); also the RUN_LABEL of each run
 #   --start N        first run index (default 1), to resume an interrupted series
-#   --container-per-run  a fresh container for each run (one tools/run.sh call per run), as before 2026-12-10
+#   --container-per-run  a fresh container for each run (one tools/run.sh call per run)
 #
 # Everything else goes to tools/run.sh as is: VAR=VALUE container variables, --classes-file FILE, --suite,
 # --build, --no-build, --validate, and "-- extra docker run args" (e.g. "-- --cpus=1" for a slowed-down series).

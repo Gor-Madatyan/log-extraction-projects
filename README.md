@@ -38,8 +38,9 @@ made inside the image. `run.json` `git_commit` is always the pinned upstream com
 
 ## Build and run a project
 
-Needs Docker with BuildKit (Docker Desktop, or `docker buildx`), git and, for validation, Python 3
-with `pip install jsonschema referencing`.
+Needs Docker with BuildKit (Docker Desktop, or `docker buildx`), git, Python 3 and, for validation,
+[uv](https://docs.astral.sh/uv/): the validator's folder is a uv project that installs its own
+dependencies.
 
 ```bash
 tools/build.sh <id>
@@ -67,11 +68,11 @@ in `projects/<id>/scripts/sample-classes.txt`. Check the output against the stan
 names the validation command of a project that needs its own):
 
 ```bash
-python3 log-record-standard/tools/validate.py data/<id>/out --extension projects/<id>/schema/log-record.schema.json
+uv run --project log-record-standard/tools log-record-standard/tools/validate.py data/<id>/out --extension projects/<id>/schema/log-record.schema.json
 ```
 
-Each project's `USAGE.md` lists its variables, exit codes and run times, and `README.md` gives its
-results. The environment variables and exit codes shared by all harnesses are in
+Each project's `USAGE.md` lists its variables and exit codes, and `README.md` gives its results.
+The environment variables and exit codes shared by all harnesses are in
 [standard: harness interface](log-record-standard/docs/harness-interface.md).
 
 ## Projects

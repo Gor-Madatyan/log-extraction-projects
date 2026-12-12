@@ -80,7 +80,8 @@ separate `EXTENSION.md`; this document contains the parts the standard requires 
 2. Run tests (selection, `Class#method`, the representative selection file, the whole suite)
 3. Environment variables (the standard table, then the project-specific table)
 4. Exit codes
-5. Validate the output (`pip install jsonschema referencing`, validator command, expected warnings)
+5. Validate the output (the validator command with `uv run`, as in check V3 of
+   [verification](verification.md#checks), and the expected warnings)
 6. Reading the logs: `jq` recipes for the outcome of every test, the application lines per test
    session, the event-key sequence of each test session, the application logs of failed tests, and
    both files merged in emission order; a pandas example joining outcomes; the *group by* table

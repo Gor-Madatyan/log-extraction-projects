@@ -41,9 +41,10 @@ with the answer, then go on to 2b. This choice is not final: 2b can still exclud
 ### 2b: Read the sources
 
 Read the sources in `work/<project-id>/src` of the modules chosen in 2a before writing anything.
-Do the [concurrency check](#concurrency-check) first and skip modules classed `direct` afterwards.
-For the other modules, answer each question below and check each [pitfall](pitfalls.md) against the
-sources.
+Do the [concurrency check](#concurrency-check) first. Modules classed `direct` are recommended for
+exclusion: skip the questions below for them and leave the decision to the human at the end of 2b
+(if the human keeps one, answer the questions for it then). For the other modules, answer each
+question below and check each [pitfall](pitfalls.md) against the sources.
 
 | Question | Where to look |
 |---|---|

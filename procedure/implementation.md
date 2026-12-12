@@ -22,7 +22,7 @@ These keep the projects comparable. Paths without a leading folder are relative 
 
 Do not write the capture code from scratch: adapt the newest harness in `projects/*/` with the same
 build tool, test framework and logging backend (for example, search `projects/*/extractor` for a
-TestNG listener or a Log4j 2 appender). The [README](../README.md) lists the projects. The stack
+TestNG listener or a Log4j 2 appender). Each folder in [projects/](../projects) is one harness. The stack
 recorded in `FINDINGS.md` (sections 4 and 5) tells you which one fits.
 
 ## 4.1 Docker image (`Dockerfile`)
@@ -81,5 +81,5 @@ The variables, their defaults and the exit codes are fixed by the standard:
 | `StackTraces` | Native stack-trace rendering, `MAX_STACK_DEPTH`, `frames_omitted` |
 | `RunManifest` | Reads both files and writes `run.json` |
 
-Adapt these from the closest existing harness ([Step 2](survey-and-schema.md)) rather than
+Adapt these from the closest existing harness ([above](#start-from-an-existing-harness)) rather than
 rewriting them.

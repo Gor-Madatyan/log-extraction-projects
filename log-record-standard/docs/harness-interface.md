@@ -12,20 +12,21 @@ projects/<project>/
 ├── README.md                     overview, quick start, results of the reference runs, limitations
 ├── SURVEY.md                     size and log density per module, and the modules to read
 ├── FINDINGS.md                   what the sources show (concurrency, build, tests, logging, pitfalls), the final modules
-├── SCHEMA.md                     the record in this project, including what it adds to the standard (see below)
+├── SCHEMA.md                     what the project adds to the standard: the extension (see below)
 ├── USAGE.md                      build, run, variables, exit codes, validation, reading the logs
 ├── DETERMINISM.md                repeat-run study
 ├── Dockerfile                    image <project>-test-logs; context = this folder, upstream = named context
 ├── Dockerfile.dockerignore
+├── run.env                       how tools/run.sh runs the harness: default selection, docker arguments, validator
+├── docker/                       container entrypoint and logging configuration
 ├── schema/log-record.schema.json extension schema, $ref to the base
 ├── scripts/                      sample-classes.txt (representative selection)
-├── analysis/                     determinism.py
+├── analysis/                     determinism.py, isolation.py (comparison of runs)
 └── <capture code>/
 ```
 
 [PROCEDURE.md](../../PROCEDURE.md) describes how a harness is built, checked and documented, including
-the sections each of these documents must have. Harnesses built before it (pf4j, microcks) have
-an `EXTENSION.md` instead of, or as well as, `SCHEMA.md`.
+the sections each of these documents must have.
 
 ## Build and run
 
@@ -43,7 +44,7 @@ itself needs no network access beyond what the tests themselves do.
 ## Environment variables
 
 Every harness accepts these names with these meanings. Harness-specific variables are documented in
-its README and must not reuse a standard name with another meaning.
+its `USAGE.md` and must not reuse a standard name with another meaning.
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -86,7 +87,7 @@ its README and must not reuse a standard name with another meaning.
    - **Process model**: how many processes a run has and what `process.module` holds.
    - **Extension fields**: each `ext` field and its purpose.
    - **Known gaps**: anything the harness cannot capture (output written natively by the JVM, mocked loggers...).
-4. Run `python3 <standard>/tools/validate.py OUTPUT_DIR --extension projects/<project>/schema/log-record.schema.json`
+4. Run `uv run --project <standard>/tools <standard>/tools/validate.py OUTPUT_DIR --extension projects/<project>/schema/log-record.schema.json`
    on every reference run; it must print `OK`. A reference run covers the whole suite, or a
    representative selection when the whole suite is too large to run. The documents say which.
 5. Copy the extension schema into [extensions/](../extensions) as `<project>.schema.json`, so the

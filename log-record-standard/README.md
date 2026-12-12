@@ -13,7 +13,7 @@ project-specific under one field, `ext`, described by a small extension schema.
 | [schema/log-record.base.schema.json](schema/log-record.base.schema.json) | JSON Schema 2020-12 of one record. **Authoritative** where it and these pages disagree. |
 | [schema/run-manifest.schema.json](schema/run-manifest.schema.json) | JSON Schema of `run.json`. |
 | [schema/extension.template.schema.json](schema/extension.template.schema.json) | Starting point for a project's extension schema. |
-| [extensions/](extensions) | Extension schemas of the existing projects (`pf4j`, `microcks`, `openapi-generator`, `metastore2`, `dm-ai`). |
+| [extensions/](extensions) | Extension schemas of the harnesses, one `<project>.schema.json` per project; the validator finds a run's extension here by `project`. |
 | [tools/validate.py](tools/validate.py) | Checks an output directory against the schemas and every [invariant](docs/conformance.md#invariants). |
 | [tools/check_routing.py](tools/check_routing.py) | Checks that the app / harness [routing](docs/record.md#routing-app-vs-harness) is plausible and reports how records were classified. |
 

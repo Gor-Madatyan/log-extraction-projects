@@ -104,4 +104,4 @@ percentages, what the variation depends on, the whole-suite estimate if a select
 5. Estimate for the whole suite (when a selection was used): measured value, estimate, reason, per
    aspect
 6. Recommendations for using these logs (how to align, which event key, what to filter, which masks)
-7. Reproducing (every command of 6.1 and 6.2, run times, where the runs and reports are)
+7. Reproducing (every command of 8.1 and 8.2, run times, where the runs and reports are)
