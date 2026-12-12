@@ -4,8 +4,8 @@ Part of the [harness procedure](../PROCEDURE.md).
 
 ## Step 2: Survey the project
 
-The survey has two parts with a stop between them: measure the whole project, let the human choose
-the modules, then read the sources of those modules only.
+The survey has two parts, each ending with a report to the human: measure the whole project and let
+the human choose the modules, then read the sources of those modules only and report what they show.
 
 ### 2a: Measure and choose modules
 
@@ -40,8 +40,8 @@ with the answer, then go on to 2b.
 ### 2b: Read the sources
 
 Read the upstream sources in `work/<project-id>/src` for the modules in scope, before writing
-anything. Record what you find: it becomes the *Decisions* and *Known gaps* sections of `SCHEMA.md`,
-and the [pitfalls](pitfalls.md) list tells you which findings matter.
+anything. Answer each question below, and check each problem in the [pitfalls](pitfalls.md) list
+against the sources.
 
 | Question | Where to look |
 |---|---|
@@ -57,14 +57,25 @@ and the [pitfalls](pitfalls.md) list tells you which findings matter.
 | Concurrency | Thread pools, async code, embedded servers, schedulers, `finalize()`; anything logging off the test thread |
 | Timing-dependent logging | Rate-limited or de-duplicated loggers, timeouts, retries |
 
-Output of the step: the modules in scope (in `SURVEY.md`), the runtime version, the list of build
-adjustments the image will need, and the test kinds that exist (needed for the selection in
-[Step 6](verification.md)).
-
 **Find a starting point.** Do not write the capture code from scratch. Look in `projects/*/` for the
 newest harness with the same build tool, test framework and logging backend (for example, search
 `projects/*/extractor` for a TestNG listener or a Log4j 2 appender), and adapt it. The
 [README](../README.md) lists the projects.
+
+Write what you found into `projects/<project-id>/FINDINGS.md`
+([sections](documents.md#findingsmd-what-the-sources-show)): the answer to each question, the pitfalls
+that apply, and what follows from them. Name the file in the sources that shows each finding, so the
+human can check it. `FINDINGS.md` is the record of the survey; the *Decisions* and *Known gaps*
+sections of `SCHEMA.md` are written from it in Step 5 and state what the harness finally does.
+
+**Stop and report.** Summarise `FINDINGS.md` for the human: the runtime version, the build
+adjustments the image will need, the tests that cannot run reproducibly, the gaps you already
+expect, and the harness you will start from. Wait for confirmation before Step 3; record any change
+the human asks for in `FINDINGS.md`.
+
+Output of the step: `SURVEY.md` with the modules in scope and `FINDINGS.md` with the runtime
+version, the build adjustments the image will need, and the test kinds that exist (needed for the
+selection in [Step 6](verification.md)).
 
 ## Step 3: Define the schema first
 

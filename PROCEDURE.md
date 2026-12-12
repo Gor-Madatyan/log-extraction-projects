@@ -18,8 +18,8 @@ harness with the same stack.
 - An extension schema, written before the implementation, that adds to the base standard the fields
   needed to group logs into test sessions and to link application logs to the test that caused them.
 - Documents: `SURVEY.md` (size and log density per module, and the modules chosen),
-  `SCHEMA.md` (the extension), `USAGE.md` (how to run), `DETERMINISM.md` (results of the
-  repeated runs) and `README.md` (overview and results).
+  `FINDINGS.md` (what the sources show), `SCHEMA.md` (the extension), `USAGE.md` (how to run),
+  `DETERMINISM.md` (results of the repeated runs) and `README.md` (overview and results).
 
 ## Step 1: Set up the project
 
@@ -43,9 +43,9 @@ First measure the project with `tools/count-size.py`: size, tests and log statem
 Write the output, with short notes, into `SURVEY.md`, then **stop**: the human decides from it
 which modules are in scope, or drops the project.
 
-Then read the sources of those modules and decide the runtime version, which build changes the
-harness needs, and which kinds of tests exist. Check each known problem in
-[pitfalls.md](procedure/pitfalls.md).
+Then read the sources of those modules: the runtime version, which build changes the harness
+needs, which kinds of tests exist, and each known problem in [pitfalls.md](procedure/pitfalls.md).
+Write the findings into `FINDINGS.md`, report them, and **stop** until the human confirms them.
 
 Detail: [survey-and-schema.md](procedure/survey-and-schema.md).
 

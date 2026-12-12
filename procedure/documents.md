@@ -3,10 +3,11 @@
 Part of the [harness procedure](../PROCEDURE.md). `DETERMINISM.md` is described with its step in
 [determinism-study.md](determinism-study.md#determinismmd).
 
-Every project has `SURVEY.md`, `SCHEMA.md`, `USAGE.md`, `DETERMINISM.md` and `README.md`.
-`SURVEY.md` is written first, in the survey, and holds only the static measurement of the sources.
-`SCHEMA.md` and `USAGE.md` are written right after the implementation, before any run, so they hold
-no numbers from runs. `DETERMINISM.md` and `README.md` are written at the end and hold the results.
+Every project has `SURVEY.md`, `FINDINGS.md`, `SCHEMA.md`, `USAGE.md`, `DETERMINISM.md` and
+`README.md`. `SURVEY.md` and `FINDINGS.md` are written first, in the survey: the static measurement
+of the sources, and what reading them showed. `SCHEMA.md` and `USAGE.md` are written right after the
+implementation, before any run, so they hold no numbers from runs. `DETERMINISM.md` and `README.md`
+are written at the end and hold the results.
 
 Keep the section order below so readers find the same thing in the same place in every project.
 Every number in `SURVEY.md` comes from `data/<project-id>/count-size.json`. Every number in
@@ -28,6 +29,25 @@ changes, run the tool again and rewrite the table and notes.
    that matter here)
 4. Decision: the modules in scope, the modules left out and why, as decided by the human
 
+## `FINDINGS.md`: what the sources show
+
+What reading the sources of the modules in scope showed, before any harness code was written
+([survey](survey-and-schema.md#2b-read-the-sources)). Every finding names the file in the sources
+that shows it. It holds no numbers from runs; if the implementation later proves a finding wrong,
+correct it here and say so.
+
+1. Scope: the upstream commit, the modules in scope (linked to `SURVEY.md`)
+2. Build and runtime: build tool, runtime version and the CI file it comes from
+3. Tests: frameworks and engines, the test kinds that exist, Surefire / Failsafe settings, build
+   extensions that change test execution, parameterised tests and data providers
+4. Logging: APIs, backends and bindings on the test classpath, test logging configuration
+5. External needs, concurrency and timing-dependent logging
+6. Pitfalls: each [pitfall](pitfalls.md) that applies, where it shows in the sources, and how the
+   harness will handle it
+7. Consequences: the build adjustments the image will need, the tests that cannot run reproducibly,
+   the gaps already expected, and the existing harness to start from
+8. Review: what the human confirmed or changed when the findings were reported
+
 ## `SCHEMA.md`: the extension
 
 Documents only what the project adds to the standard. Everything else (the base fields, files,
@@ -44,7 +64,8 @@ separate `EXTENSION.md`; this document contains the parts the standard requires 
    sessions and phases
 5. `ext` fields of records: every field and its purpose
 6. `run.json` `ext`: every field and its purpose
-7. Decisions: every way the run differs from upstream's own test command, and why
+7. Decisions: every way the run differs from upstream's own test command, and why (starting from
+   the consequences in `FINDINGS.md`)
 8. Known gaps: what the harness cannot capture or attribute exactly, and which tests the whole suite
    would include that cannot run reproducibly
 

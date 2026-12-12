@@ -27,7 +27,7 @@ log-extraction-projects/
     run.env                 how tools/run.sh runs the harness: default selection, docker arguments, validator
     Dockerfile              build context = this folder; upstream sources = named context "upstream"
     extractor/ docker/ schema/ scripts/ analysis/
-    SURVEY.md SCHEMA.md USAGE.md DETERMINISM.md README.md
+    SURVEY.md FINDINGS.md SCHEMA.md USAGE.md DETERMINISM.md README.md
   data/<id>/                git-ignored: run output (output/, runs/), count-size.json
   work/<id>/                git-ignored: upstream checkout, rebuilt at will
 ```
