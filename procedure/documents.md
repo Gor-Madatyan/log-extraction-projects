@@ -3,14 +3,30 @@
 Part of the [harness procedure](../PROCEDURE.md). `DETERMINISM.md` is described with its step in
 [determinism-study.md](determinism-study.md#determinismmd).
 
-Every project has `SCHEMA.md`, `USAGE.md`, `DETERMINISM.md` and `README.md`. `SCHEMA.md` and
-`USAGE.md` are written right after the implementation, before any run, so they hold no numbers from
-runs. `DETERMINISM.md` and `README.md` are written at the end and hold the results.
+Every project has `SURVEY.md`, `SCHEMA.md`, `USAGE.md`, `DETERMINISM.md` and `README.md`.
+`SURVEY.md` is written first, in the survey, and holds only the static measurement of the sources.
+`SCHEMA.md` and `USAGE.md` are written right after the implementation, before any run, so they hold
+no numbers from runs. `DETERMINISM.md` and `README.md` are written at the end and hold the results.
 
 Keep the section order below so readers find the same thing in the same place in every project.
-Every number in `DETERMINISM.md` and `README.md` comes from a real run (the reference run in
+Every number in `SURVEY.md` comes from `data/<project-id>/count-size.json`. Every number in
+`DETERMINISM.md` and `README.md` comes from a real run (the reference run in
 `data/<project-id>/output/sample/`, the checks of [verification](verification.md), or a report in
 `data/<project-id>/`), and every command in any document was executed.
+
+## `SURVEY.md`: size and module choice
+
+Short: it reports what [`tools/count-size.py`](../tools/count-size.py) measured and what was decided
+from it ([survey](survey-and-schema.md#2a-measure-and-choose-modules)). If the pinned commit
+changes, run the tool again and rewrite the table and notes.
+
+1. Measurement: the upstream commit measured and the exact command
+2. Size per module: the tool's table in Markdown, same columns and `TOTAL` row; the column
+   definitions are linked to the tool's header, not repeated
+3. Notes: a few bullets on what bears on the choice of modules (where the log statements are,
+   modules with logs but no tests, test-only modules, modules without logs, limits of the counts
+   that matter here)
+4. Decision: the modules in scope, the modules left out and why, as decided by the human
 
 ## `SCHEMA.md`: the extension
 

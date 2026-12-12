@@ -17,7 +17,8 @@ harness with the same stack.
   `harness-logs.jsonl` (test classes and the harness itself).
 - An extension schema, written before the implementation, that adds to the base standard the fields
   needed to group logs into test sessions and to link application logs to the test that caused them.
-- Documents: `SCHEMA.md` (the extension), `USAGE.md` (how to run), `DETERMINISM.md` (results of the
+- Documents: `SURVEY.md` (size and log density per module, and the modules chosen),
+  `SCHEMA.md` (the extension), `USAGE.md` (how to run), `DETERMINISM.md` (results of the
   repeated runs) and `README.md` (overview and results).
 
 ## Step 1: Set up the project
@@ -38,8 +39,12 @@ the Docker build as a second build context.
 
 ## Step 2: Survey the project
 
-Read the sources and decide: which modules are in scope, the runtime version, which build changes
-the harness needs, and which kinds of tests exist. Check each known problem in
+First measure the project with `tools/count-size.py`: size, tests and log statements per module.
+Write the output, with short notes, into `SURVEY.md`, then **stop**: the human decides from it
+which modules are in scope, or drops the project.
+
+Then read the sources of those modules and decide the runtime version, which build changes the
+harness needs, and which kinds of tests exist. Check each known problem in
 [pitfalls.md](procedure/pitfalls.md).
 
 Detail: [survey-and-schema.md](procedure/survey-and-schema.md).
@@ -119,8 +124,9 @@ Detail: [documents.md](procedure/documents.md).
 - The extension schema is in `projects/<project-id>/schema/` and registered in
   `log-record-standard/extensions/`.
 - Every kept run validates `OK` and is `complete`.
-- The four documents have the sections [documents.md](procedure/documents.md) lists.
-- Every number in the documents can be traced to a `run.json` or report in `data/<project-id>/`.
+- The project documents have the sections [documents.md](procedure/documents.md) lists.
+- Every number in the documents can be traced to a `run.json` or report in `data/<project-id>/`
+  (for `SURVEY.md`: `count-size.json`).
 - Every command in the documents was run as written, from the directory the document names, and
   every relative link resolves.
 - Nothing changed outside `projects/<project-id>/` and the extension copy; run output is only under

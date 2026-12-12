@@ -10,7 +10,7 @@ A project with a single module (the repo root) gets only the global row; otherwi
 
 Metrics (main = src/main, test = src/test; .java and .kt files, comments removed before counting):
   main_kloc / test_kloc            non-blank lines / 1000
-  main_log / test_log              logger calls (log/logger/LOG.<level>( ...), the rules of logging_analysis/analyze2.py (LOG_CALL)
+  main_log / test_log              logger calls: <logger-like name>.<level>( as matched by LOG_CALL below
   log_density                      main_log / main_kloc
   main_classes / test_classes      type declarations (class, interface, enum, record, object, @interface), nested ones included
   test_methods                     static test methods (@Test, @ParameterizedTest, @RepeatedTest, @TestFactory, @TestTemplate)

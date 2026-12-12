@@ -4,9 +4,44 @@ Part of the [harness procedure](../PROCEDURE.md).
 
 ## Step 2: Survey the project
 
-Read the upstream sources in `work/<project-id>/src` before writing anything. Record what you find:
-it becomes the *Decisions* and *Known gaps* sections of `SCHEMA.md`, and the [pitfalls](pitfalls.md) list
-tells you which findings matter.
+The survey has two parts with a stop between them: measure the whole project, let the human choose
+the modules, then read the sources of those modules only.
+
+### 2a: Measure and choose modules
+
+Measure size, test count and log-statement density per module, so the human can see where the
+log statements are and which tests can reach them. Run from the repository root:
+
+```bash
+mkdir -p data/<project-id> && python3 tools/count-size.py --json data/<project-id>/count-size.json <project-id>
+```
+
+The metrics and how they are counted are described in the header of
+[tools/count-size.py](../tools/count-size.py). The tool reads Maven / Gradle layouts with Java and
+Kotlin sources only; for another stack, measure by hand and say so in `SURVEY.md`.
+
+Write `projects/<project-id>/SURVEY.md` from the output ([sections](documents.md#surveymd-size-and-module-choice)).
+Keep it short: the tool's table, a few notes and the decision. The notes point out only what bears
+on the choice of modules:
+
+- which modules hold most of the log statements (`main_log`);
+- modules with log statements but no tests: their logs appear only if tests of other modules run
+  their code;
+- modules with tests but no production code, which exercise other modules (integration-test
+  modules);
+- modules without any log statements;
+- limits of the counts that matter for this project: logging through a project-specific wrapper is
+  not matched, `test_methods` counts annotations, not parameterised rows.
+
+**Stop and report.** Give the table, the notes and the modules you recommend. The human decides
+which modules are in scope, or drops the project. Fill in the *Decision* section of `SURVEY.md`
+with the answer, then go on to 2b.
+
+### 2b: Read the sources
+
+Read the upstream sources in `work/<project-id>/src` for the modules in scope, before writing
+anything. Record what you find: it becomes the *Decisions* and *Known gaps* sections of `SCHEMA.md`,
+and the [pitfalls](pitfalls.md) list tells you which findings matter.
 
 | Question | Where to look |
 |---|---|
@@ -17,12 +52,12 @@ tells you which findings matter.
 | Test logging configuration | `src/test/resources/logback-test.xml`, `log4j2-test.xml`… |
 | Surefire / Failsafe settings | `forkCount`, `reuseForks`, `parallel`, `rerunFailingTestsCount`, `argLine` (JaCoCo `@{argLine}`), includes / excludes, groups |
 | Build extensions that change test execution | `.mvn/extensions.xml` (Develocity build cache), Gradle build cache |
-| Size of the suite | Number of test classes and `@Test` methods per module; parameterised tests and data providers |
+| Size of the suite | `test_classes` and `test_methods` in `SURVEY.md`; parameterised tests and data providers, which the counts do not expand |
 | External needs of tests | Network, Docker / Testcontainers, databases, browsers, native tools, API keys, live data |
 | Concurrency | Thread pools, async code, embedded servers, schedulers, `finalize()`; anything logging off the test thread |
 | Timing-dependent logging | Rate-limited or de-duplicated loggers, timeouts, retries |
 
-Output of the step: the project id, the modules in scope, the runtime version, the list of build
+Output of the step: the modules in scope (in `SURVEY.md`), the runtime version, the list of build
 adjustments the image will need, and the test kinds that exist (needed for the selection in
 [Step 6](verification.md)).
 

@@ -21,14 +21,14 @@ log-extraction-projects/
     build.sh                build the image <id>-test-logs
     run.sh                  run a harness once, as projects/<id>/run.env specifies
     run-repeated.sh         run it N times in a row (determinism study), one directory per run
-    count-size.py           size and log-statement counts of each project
+    count-size.py           size, test and log-statement counts per module (survey, step 2)
   projects/<id>/            one harness per project
     upstream.env            UPSTREAM_URL and UPSTREAM_COMMIT: the system under test
     run.env                 how tools/run.sh runs the harness: default selection, docker arguments, validator
     Dockerfile              build context = this folder; upstream sources = named context "upstream"
     extractor/ docker/ schema/ scripts/ analysis/
-    SCHEMA.md USAGE.md DETERMINISM.md README.md
-  data/<id>/                git-ignored: run output (output/, runs/)
+    SURVEY.md SCHEMA.md USAGE.md DETERMINISM.md README.md
+  data/<id>/                git-ignored: run output (output/, runs/), count-size.json
   work/<id>/                git-ignored: upstream checkout, rebuilt at will
 ```
 

@@ -10,6 +10,7 @@ commit, and the build fetches that commit.
 projects/<project>/
 ├── upstream.env                  UPSTREAM_URL, UPSTREAM_COMMIT (the pinned system under test)
 ├── README.md                     overview, quick start, results of the reference runs, limitations
+├── SURVEY.md                     size and log density per module, and the modules chosen
 ├── SCHEMA.md                     the record in this project, including what it adds to the standard (see below)
 ├── USAGE.md                      build, run, variables, exit codes, validation, reading the logs
 ├── DETERMINISM.md                repeat-run study

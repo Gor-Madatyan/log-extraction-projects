@@ -4,8 +4,9 @@ Part of the [harness procedure](../PROCEDURE.md).
 
 Estimate one whole-suite run **without running it**, then stop and report.
 
-1. Count the whole suite: test classes, `@Test` methods, parameterised rows / data-provider rows
-   where they can be counted, per module.
+1. Count the whole suite, per module in scope: start from `test_classes` and `test_methods` in
+   `SURVEY.md`, and add parameterised rows / data-provider rows where they can be counted (the tool
+   counts annotations, not rows).
 2. From the reference run, take time per test and records / MB per test. The selection is biased
    towards heavy classes, so also time one ordinary class alone, and give a range rather than one
    number.
