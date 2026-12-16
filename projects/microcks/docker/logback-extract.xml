@@ -21,9 +21,6 @@
   <logger name="io.github.microcks" level="${LOG_LEVEL:-DEBUG}"/>
 
   <!-- Test tooling. -->
-  <logger name="org.testcontainers" level="${LOGEXTRACT_HARNESS_LEVEL:-INFO}"/>
-  <logger name="tc" level="${LOGEXTRACT_HARNESS_LEVEL:-INFO}"/>
-  <logger name="com.github.dockerjava" level="WARN"/>
   <logger name="org.springframework.test" level="${LOGEXTRACT_HARNESS_LEVEL:-INFO}"/>
   <logger name="org.springframework.boot.test" level="${LOGEXTRACT_HARNESS_LEVEL:-INFO}"/>
 

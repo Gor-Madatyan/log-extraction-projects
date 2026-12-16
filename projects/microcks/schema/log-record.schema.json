@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://logextract.local/schemas/log-record/ext/microcks/1.0.0",
   "title": "Microcks log record (base 1.0.0 + microcks extension 1.0.0)",
-  "description": "Microcks runs unit tests in one JVM per Maven module and each *IT class in its own JVM, through Surefire with Logback. The extension keeps the Logback / SLF4J 2 and tracing data the base standard does not define.",
+  "description": "Microcks runs the tests of each Maven module in one JVM, through Surefire with Logback. The extension keeps the Logback / SLF4J 2 and tracing data the base standard does not define.",
   "allOf": [
     { "$ref": "https://logextract.local/schemas/log-record/1.0.0/base.schema.json" }
   ],
@@ -12,7 +12,7 @@
     "process": {
       "type": "object",
       "properties": {
-        "module": { "description": "Maven artifactIds of commons/util, commons/model, commons/util-el and webapp.", "enum": ["microcks-util", "microcks-model", "microcks-el", "microcks-app"] }
+        "module": { "description": "Maven artifactIds of commons/util, commons/model and commons/util-el.", "enum": ["microcks-util", "microcks-model", "microcks-el"] }
       }
     },
     "ext": {

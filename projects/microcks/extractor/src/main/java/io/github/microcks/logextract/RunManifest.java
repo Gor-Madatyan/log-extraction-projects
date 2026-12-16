@@ -160,7 +160,7 @@ public final class RunManifest {
          }
       }
 
-      // Maven phases: "label;pattern;reuseForks;exitCode" separated by '|'.
+      // Maven phases: "label;pattern;exitCode" separated by '|'.
       List<Map<String, Object>> phases = new ArrayList<>();
       boolean mavenOk = true;
       for (String ph : env("LOGEXTRACT_PHASES", "").split("\\|")) {
@@ -171,8 +171,7 @@ public final class RunManifest {
          Map<String, Object> m = new LinkedHashMap<>();
          m.put("label", f[0]);
          m.put("test", f.length > 1 && !f[1].isEmpty() ? f[1] : null);
-         m.put("reuse_forks", f.length > 2 ? Boolean.valueOf(f[2]) : null);
-         int rc = f.length > 3 && !f[3].isEmpty() ? Integer.parseInt(f[3]) : 0;
+         int rc = f.length > 2 && !f[2].isEmpty() ? Integer.parseInt(f[2]) : 0;
          m.put("maven_exit_code", rc);
          mavenOk &= rc == 0;
          phases.add(m);
@@ -255,8 +254,6 @@ public final class RunManifest {
       config.put("max_stack_depth", Integer.parseInt(env("MAX_STACK_DEPTH", "0")));
       config.put("runtime_opts", env("RUNTIME_OPTS", ""));
       config.put("modules", split(env("TEST_MODULES", "")));
-      config.put("docker_mode", env("DOCKER_MODE", null));
-      config.put("reuse_forks", env("REUSE_FORKS", "auto"));
       config.put("maven_offline", Boolean.parseBoolean(env("MAVEN_OFFLINE", "true")));
       config.put("harness_log_level", env("LOGEXTRACT_HARNESS_LEVEL", "INFO"));
       config.put("root_log_level", env("LOGEXTRACT_ROOT_LEVEL", "INFO"));

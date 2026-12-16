@@ -16,10 +16,6 @@ RUN mvn -B -ntp -q package
 
 # ---------------------------------------------------------------- application + dependencies
 FROM ${MAVEN_IMAGE}
-# Docker engine for the Docker-in-Docker mode used by Testcontainers-based tests.
-RUN apt-get update \
- && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends docker.io iptables \
- && rm -rf /var/lib/apt/lists/*
 ENV MAVEN_ARGS="-B -ntp -Dgit.hooks.skip=true -Dspotless.check.skip=true"
 WORKDIR /workspace
 
@@ -31,20 +27,11 @@ COPY --from=upstream distro/uber-async-minion/pom.xml distro/uber-async-minion/
 COPY --from=upstream minions/async/pom.xml minions/async/
 COPY --from=upstream webapp/pom.xml webapp/
 
-# Commons modules first: they change rarely and webapp depends on them.
+# Modules in scope (projects/microcks/FINDINGS.md, section 9): compiled (main and test classes) and installed,
+# so that a module's tests see the jars of the modules it depends on; runtime classpath of each module.
 COPY --from=upstream commons commons
-RUN mvn -pl commons/util,commons/model,commons/util-el -am install -DskipTests
-
-# Pre-fetch webapp dependencies and plugins in their own layer.
-RUN mvn -pl webapp dependency:go-offline || mvn -pl webapp dependency:resolve dependency:resolve-plugins
-
-# Application and test sources (tests read ../samples relative to webapp).
-COPY --from=upstream samples samples
-COPY --from=upstream webapp/src/main/java webapp/src/main/java
-COPY --from=upstream webapp/src/main/resources webapp/src/main/resources
-COPY --from=upstream webapp/src/test webapp/src/test
-RUN mvn -pl commons/util,commons/model,commons/util-el,webapp test-compile \
- && mvn -pl commons/util,commons/model,commons/util-el,webapp dependency:build-classpath \
+RUN mvn -pl commons/util,commons/model,commons/util-el -am install -DskipTests \
+ && mvn -pl commons/util,commons/model,commons/util-el dependency:build-classpath \
       -DincludeScope=runtime -Dmdep.outputFile=target/runtime-classpath.txt
 
 # Extraction tooling.
@@ -54,11 +41,10 @@ COPY schema/log-record.schema.json /opt/logextract/
 RUN chmod +x /opt/logextract/run-tests.sh
 
 # Warm-up run (online) so that Surefire's JUnit Platform provider and every plugin are in the local
-# repository (containers then run Maven offline), and so that protoc-jar's binary cache
-# (/tmp/protocjar.webcache, used by ProtobufImporter) is baked into the image.
+# repository (containers then run Maven offline).
 # Exit code 0 or 1 (tests ran, logs complete) is accepted; 2 / 3 fail the build.
-RUN MAVEN_OFFLINE=false DOCKER_MODE=none OUTPUT_DIR=/tmp/warmup TEST_SCOPE=unit \
-    TEST_CLASSES=SanitizerTest,TemplateEngineTest,RandomIntELFunctionTest,URIBuilderTest,ProtobufImporterTest \
+RUN MAVEN_OFFLINE=false OUTPUT_DIR=/tmp/warmup TEST_SCOPE=unit \
+    TEST_CLASSES=SanitizerTest,TemplateEngineTest,RandomIntELFunctionTest,AvroUtilTest \
     /opt/logextract/run-tests.sh; rc=$?; [ "$rc" -le 1 ] \
  && test -s /tmp/warmup/harness-logs.jsonl && test -s /tmp/warmup/run.json \
  && rm -rf /tmp/warmup
@@ -67,5 +53,5 @@ RUN MAVEN_OFFLINE=false DOCKER_MODE=none OUTPUT_DIR=/tmp/warmup TEST_SCOPE=unit 
 ARG GIT_COMMIT=
 ENV GIT_COMMIT=${GIT_COMMIT}
 
-VOLUME ["/output", "/var/lib/docker"]
+VOLUME ["/output"]
 ENTRYPOINT ["/opt/logextract/run-tests.sh"]
