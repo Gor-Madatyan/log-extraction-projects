@@ -1,96 +1,166 @@
-# How deterministic are the extracted logs?
+# pf4j: how deterministic are the extracted logs?
 
-> These runs were made with the pre-standard harness (pf4j record format 1.0.0), so field names below are the old
-> ones: `test.unique_id` is now `session.key`, `template` / `params` are `message_template` / `message_arguments`,
-> `source_type` is `record_type`, `mdc` is `context`, and `test.phase` is `session.phase`
-> (see [schema/log-record.md](schema/log-record.md#changes-from-the-pre-standard-pf4j-format)). The harness now
-> writes the standard, and `statement_id` values are unchanged. A native run has one more harness record
-> per run (`plan_started`), and the two skip records have level `WARN`.
+The whole pf4j test suite was run five times with the same Docker image, and the logs of the five
+runs were compared record by record ([procedure, Step 8](../../PROCEDURE.md#step-8-run-repeatedly-and-analyse)).
 
-The full pf4j test suite was run five times with the same Docker image, and the logs of the five runs were compared record by record.
+> These runs were made with the pre-standard harness, so the field names in sections 2–4 are the
+> old ones; [section 1](#field-names-of-these-runs) maps them to the standard.
 
-**Short answer:** the logs are structurally deterministic. Every run produced the same records, in the same order, from the same log statements, in the same tests and phases. What varies is the text inside some messages:
+**Short answer:** the logs are structurally deterministic. What varies is the text inside some
+messages.
 
-- **Random values.** Temporary directory names and UUIDs that the tests generate. Replacing them with placeholders removes almost all of the variation.
-- **Plugin discovery order.** In 7 of the 195 tests that produce application logs, the order in which plugins were found changed between runs. The cause is a timing-dependent tie when pf4j sorts plugin files by modification time.
+- **Outcomes:** the same in all five runs: 341 tests found, 339 passed, 2 skipped (Windows-only),
+  0 failed.
+- **Harness stream:** the same lifecycle events, outcomes and printed lines in every run; only the
+  per-run fields (ids, timestamps, durations) differ.
+- **Application stream:** the same records, in the same order, from the same statements, in the
+  same tests and phases (4,571 of 4,571 positions across both files); the `statement_id` sequence of
+  every test session is identical. The message text differs in 1,377 of 3,115 application records
+  (44%); after masking temporary directories and UUIDs, in 149 (4.8%), and 188 of the 195 test
+  sessions with application logs have identical message sequences.
+- **What the variation depends on:** random values that the tests generate (temporary directory
+  names, UUIDs), and, in 7 tests, the order in which pf4j finds plugins, which depends on a tie
+  between file modification times.
+- **Whole suite:** run in full; there is no estimate to make.
 
-## Setup
+## 1. Setup
 
 | | |
 |---|---|
-| Date | 2026-11-26 |
-| Code | pf4j at commit `beb5980`, capture code from branch `log-extraction` (`cb04467`) |
-| Image | `pf4j-test-logs`, one build used for all runs |
-| Runtime | Docker Desktop 29.9.3 on an Apple-silicon Mac; Linux 7.0.14-linuxkit aarch64 VM; Temurin JDK 17.0.21 |
-| Runs | 5 × entire suite, back to back, `LOG_LEVEL=DEBUG`, `RUN_ID=det-run-1` … `det-run-5` |
-| Comparison | [`compare_runs.py`](compare_runs.py); records aligned by `seq` |
+| System under test | pf4j, module `pf4j`, commit `beb5980` |
+| Harness | capture code from branch `log-extraction` (`cb04467`), pre-standard record format |
+| Image | `pf4j-test-logs`, one build used for all runs; digest not recorded |
+| Host | Docker Desktop 29.9.3 on an Apple-silicon Mac; Linux 7.0.14-linuxkit aarch64 VM; Temurin JDK 17.0.21 |
+| Selection | the whole suite: 341 tests in 47 test classes |
+| Runs and date | 5 runs back to back, one container each, on 2026-11-26; `LOG_LEVEL=DEBUG`, `RUN_ID=det-run-1` … `det-run-5` |
+| Duration | about 4.2–4.5 s per run |
+| Validation | not recorded; the runs are in the pre-standard format, to which the standard validator does not apply |
+| Analysis | [compare_runs.py](compare_runs.py) on the five runs ([section 7](#7-reproducing)) |
 
-All five runs had the same result: 341 tests found, 339 passed, 2 skipped (Windows-only), 0 failed. Each took about 4.2–4.5 s.
+### Field names of these runs
 
-## Results
+The harness wrote pf4j's own record format before it adopted the standard. In sections 2–4:
 
-### Volume and structure: identical
+| Pre-standard | Standard |
+|---|---|
+| `source_type: slf4j` | `record_type: log` |
+| `origin: "app"`, `"third_party"`, `"jvm"`… | `origin: {category, module, artifact, resolution}`; `third_party` split into `app_library` / `test_library` (JUnit is `test_library`), `jvm` is `platform` |
+| `template`, `params`, `mdc` | `message_template`, `message_arguments`, `context` |
+| `session.session_id`, `session.scope: run / class` | `session.id`, `session.scope: process / container` |
+| `test.unique_id`, `test.class_unique_id` | `session.key`, `test.class_key` |
+| `test.test_execution_id`, `test.class_execution_id` | `session.id`, `session.class_session_id` |
+| `test.phase` | `session.phase` |
+| `run_started` / `run_finished`, `class_started` / `class_finished`, `test_skipped` | `process_started` / `plan_finished`, `container_started` / `container_finished`, `skipped` |
+| `harness.lifecycle` logger | `logextract.lifecycle` |
+| run metadata in `run_started.details` | `run.json` |
+
+`statement_id` values are unchanged: a native whole-suite run and the converted reference run have
+the same 3,115 application `statement_id` values in the same order, per test session. A native run
+has one more harness record (`plan_started`), and its two skip records have level `WARN`.
+
+## 2. Method
+
+[compare_runs.py](compare_runs.py) loads the runs and, because each run has one process, aligns
+their records by `seq`; tests are matched by `test.unique_id`. It checks, in increasing strictness:
+
+1. the same tests in the same order;
+2. the same structure at every position: stream, origin, record type, level, `statement_id`, test,
+   phase and lifecycle event;
+3. which fields differ at the same position;
+4. the message text of each record, raw and after masking;
+5. the message sequence of each test session with application logs, raw and after masking.
+
+Masks, in the order the script applies them
+([standard: comparing runs](../../log-record-standard/docs/comparing-runs.md)):
+
+| Mask | Pattern | Placeholder | Standard level |
+|---|---|---|---|
+| Temporary directories | `/tmp/[A-Za-z0-9_.-]*?\d{6,}` | `<TMP>` | L3 (narrower: only the random directory name) |
+| UUIDs | `8-4-4-4-12` hex | `<UUID>` | L2 |
+
+Identity hash codes (`@[0-9a-f]{4,8}`) are counted, not masked. No filtered view (by
+`attribution` or by timing-dependent records) was computed.
+
+## 3. Results
+
+### Tests and volume per run
 
 | | Every run |
 |---|---|
+| Tests found / passed / skipped / failed | 341 / 339 / 2 / 0 |
 | `app-logs.jsonl` records | 3,115 |
 | `harness-logs.jsonl` records | 1,456 |
+| Duration | 4.2–4.5 s |
 | Test classes and tests, in execution order | identical |
-| Positions (by `seq`) with the same statement, level, logger, origin, test, phase and lifecycle event | 4,571 of 4,571 |
 
-The structure matches at every position, so the same `seq` points to the same log statement in every run. Two consequences:
+### Session level
 
-- The **sequence of log statements** (`statement_id`) of every test session is identical across runs. That includes the 7 tests whose message text changes order.
-- Tests run in the same order each time. The runner finds test classes by scanning the class files in the image, which stay fixed for one build.
+| Stream | Check | Test sessions equal in all five runs |
+|---|---|---|
+| app | `statement_id` sequence | all |
+| app | message sequence, raw | 78 of 195 |
+| app | message sequence, masked | 188 of 195 |
+| harness | lifecycle events, outcomes, printed lines | all; only the per-run fields differ |
 
-### Fields: what differs
+### Record level
 
-Number of records, out of 4,571, where a field was not the same in all five runs:
+The structure matches at every position (4,571 of 4,571), so the same `seq` points to the same log
+statement in every run. Records, out of 4,571, where a field was not the same in all five runs:
 
 | Field | Records that differ | Why |
 |---|---|---|
-| `run_id`, `record_id`, `timestamp` | 4,571 (all) | Different for every run by design. |
-| `class_execution_id`, `test_execution_id`, `session_id` | all records with test context | Random per execution by design. Use `test.unique_id` / `test.class_unique_id` to match tests across runs. |
-| `lifecycle.duration_ms` | 387 (all finish events) | Wall-clock timing. |
-| `message`, `params` | 1,377 (all in `app-logs.jsonl`) | See below. |
-| `stream`, `origin`, `source_type`, `level`, `logger`, `template`, `statement_id`, `caller`, `thread`, `exception`, `mdc`, other `lifecycle` fields | **0** | Fully deterministic. That includes the complete stack traces of all logged exceptions. |
+| `run_id`, `record_id`, `timestamp` | 4,571 (all) | Different for every run by design |
+| `class_execution_id`, `test_execution_id`, `session_id` | all records with test context | Random per execution by design |
+| `lifecycle.duration_ms` | 387 (all finish events) | Wall-clock timing |
+| `message`, `params` | 1,377 (all in `app-logs.jsonl`) | [Section 4](#4-sources-of-non-determinism) |
+| `stream`, `origin`, `source_type`, `level`, `logger`, `template`, `statement_id`, `caller`, `thread`, `exception`, `mdc`, other `lifecycle` fields | **0** | Deterministic, including the complete stack traces of all logged exceptions |
 
-`harness-logs.jsonl` differed only in the per-run fields above. Its lifecycle events, test outcomes and the lines printed by tests were the same every time.
-
-### Message text: what varies inside messages
+Message text:
 
 | | Count |
 |---|---|
 | App records whose message differs between runs | 1,377 of 3,115 (44%) |
-| … still differing after replacing temp directories and UUIDs | 149 (4.8%) |
+| … still differing after masking | 149 (4.8%) |
 | App statements (distinct `statement_id`) | 91 |
 | … with identical text in every run | 67 |
-| … identical after normalisation | 78 |
+| … identical after masking | 78 |
 | Test sessions with app logs | 195 |
 | … with an identical message sequence in every run | 78 |
-| … identical after normalisation | 188 |
-| … still different after normalisation | 7 |
+| … identical after masking | 188 |
+| … still different after masking | 7 |
 
-The variation has three sources.
+### Experiments B and C
 
-#### 1. Temporary directories (random by design)
+Not run: the study adds them only when it runs on a selection
+([determinism study](../../procedure/determinism-study.md#81-runs)), and this one ran the whole
+suite.
 
-Most tests work in fresh temporary directories: JUnit's `@TempDir` or `Files.createTempDirectory`. Their names end in a random number, and every pf4j message that mentions a plugin path includes it:
+## 4. Sources of non-determinism
 
-```
-run 1: Lookup plugins in '[/tmp/junit12071674339028080238]'
-run 2: Lookup plugins in '[/tmp/junit10226937939291519383]'
-```
+### 4.1 Temporary directories
 
-Prefixes seen: `junit`, `junit-pf4j-`, `test`, `zipSlip`, `legitimate`. All match `/tmp/<letters, digits, - _ .>…<6+ digits>`.
+- **Cause:** most tests work in fresh temporary directories (JUnit's `@TempDir` or
+  `Files.createTempDirectory`) whose names end in a random number, and every pf4j message that
+  mentions a plugin path includes it:
 
-#### 2. UUIDs (random by design)
+  ```
+  run 1: Lookup plugins in '[/tmp/junit12071674339028080238]'
+  run 2: Lookup plugins in '[/tmp/junit10226937939291519383]'
+  ```
 
-Some tests use `UUID.randomUUID()` as a plugin id, for example `Finding extensions from plugin 'b1da4b99-2be6-…'`.
+  Prefixes seen: `junit`, `junit-pf4j-`, `test`, `zipSlip`, `legitimate`.
+- **Kind:** value. **Affected:** most of the 1,377 records whose message differs.
+- **Removed by:** the `<TMP>` mask: all names match `/tmp/<letters, digits, - _ .>…<6+ digits>`.
 
-#### 3. Plugin discovery order (timing-dependent)
+### 4.2 UUIDs
 
-This is the only real nondeterminism. It affected 7 tests: 149 records from 13 statements.
+- **Cause:** some tests use `UUID.randomUUID()` as a plugin id, for example
+  `Finding extensions from plugin 'b1da4b99-2be6-…'`.
+- **Kind:** value. **Removed by:** the `<UUID>` mask.
+
+### 4.3 Plugin discovery order
+
+The only real non-determinism. It affected 7 tests: 149 records from 13 statements.
 
 | Test | Runs 1–5 (same letter = same output) |
 |---|---|
@@ -102,48 +172,81 @@ This is the only real nondeterminism. It affected 7 tests: 149 records from 13 s
 | `IndexedExtensionFinderTest#shouldFindTheExtensionsOfAPluginLoadedWithAnotherClassLoader` | A A A B A |
 | `IndexedExtensionFinderTest#shouldNotReadTheExtensionsOfADependency` | A A B A B |
 
-Each of these tests has exactly two variants. They differ only in the order in which the plugins are found, for example:
+Each of these tests has exactly two variants. They differ only in the order in which the plugins
+are found, for example:
 
 ```
 A: Found 3 possible plugins: [<TMP>/plugin-b-1.0.0, <TMP>/plugin-a-1.0.0, <TMP>/plugin-c-1.0.0]
 B: Found 3 possible plugins: [<TMP>/plugin-a-1.0.0, <TMP>/plugin-b-1.0.0, <TMP>/plugin-c-1.0.0]
 ```
 
-pf4j then processes the plugins in that order: it finds descriptors, loads, resolves and starts them. So every per-plugin message that follows appears in the swapped order too. The log statements stay the same at every position; only the plugin each message names is swapped. The test outcome did not change.
+pf4j then processes the plugins in that order: it finds descriptors, loads, resolves and starts
+them, so every per-plugin message that follows appears in the swapped order too. The statement at
+every position stays the same; only the plugin each message names is swapped. The test outcome did
+not change.
 
-**Cause.** `BasePluginRepository.getPluginPaths()` sorts the plugin files with `Comparator.comparingLong(File::lastModified)`, and `lastModified` has millisecond resolution. The plugin files are written one after another, close together in time:
+- **Cause:** `BasePluginRepository.getPluginPaths()` sorts the plugin files with
+  `Comparator.comparingLong(File::lastModified)`, and `lastModified` has millisecond resolution. The
+  plugin files are written one after another, close together in time:
+  - for **jar plugins**, the test writes the jars itself;
+  - for **zip plugins**, `DefaultPluginRepository` first extracts each zip into a directory, in the
+    order `File.listFiles()` returns the zips, then sorts the extracted directories.
 
-- For **jar plugins**, the test writes the jars itself.
-- For **zip plugins**, `DefaultPluginRepository` first extracts each zip into a directory. It extracts them in the order `File.listFiles()` returns the zips, then sorts the extracted directories.
+  If the writes cross a millisecond boundary, the times differ and the plugins come out in the
+  **order they were written**. If two writes fall in the same millisecond, the times tie and the
+  stable sort keeps the order of `File.listFiles()`: the **directory listing order**. Whether a tie
+  happens depends on timing, so it changes from run to run.
 
-Two outcomes follow:
+  This was checked inside the container. `/tmp` is overlayfs; its listing order depends only on the
+  names, so it is the same every time. File timestamps advance in whole-millisecond steps, and
+  entries written in a row by a shell loop were 1–3 ms apart. For every affected test, the two
+  observed variants are exactly the write order and the listing order:
 
-- If the writes cross a millisecond boundary, the times differ, and the plugins come out in the **order they were written**.
-- If two writes fall in the same millisecond, the times tie. The stable sort then keeps the order of `File.listFiles()`: the **directory listing order**.
+  | Plugins | Written order (zips: zip listing order; jars: creation order) | Listing order of the plugin entries |
+  |---|---|---|
+  | `my-first/second/third-plugin` | first, second, third | first, third, second |
+  | `dependent`, `failing-dep` | dependent, failing-dep | failing-dep, dependent |
+  | `dependent-optional`, `failing-optional-dep` | dependent-optional, failing-optional-dep | failing-optional-dep, dependent-optional |
+  | `plugin-a/b/c-1.0.0` (zips) | a, b, c | b, a, c |
+  | `plugin-a.jar`, `plugin-b.jar` | a, b | b, a |
 
-Whether a tie happens depends on timing, so it changes from run to run.
+- **Kind:** order. **Affected:** 7 test sessions, 149 records, 13 statements.
+- **Other tests at risk:** 32 tests list two or more plugins; 25 of them gave the same order in all
+  five runs. They go through the same sort, so five runs do not show that they are stable: their
+  write order may match the listing order, in which case a tie changes nothing, or they may have been
+  lucky. Examples: most tests in `SecurePluginManagerWrapperTest`,
+  `PluginDependencyTest#dependentStop`, `LoadPluginsTest#deletePlugin`.
+- **Removed by:** no mask. Compare these sessions per plugin or as a multiset, or accept both orders.
 
-This was checked inside the container. `/tmp` is overlayfs. Its listing order depends only on the names, so it is the same every time. File timestamps advance in whole-millisecond steps (the sub-millisecond digits never change), and entries written in a row by a shell loop were 1–3 ms apart. For every affected test, the two observed variants are exactly the write order and the listing order:
+### 4.4 Identity hash codes: stable here, but not in general
 
-| Plugins | Written order (zips: zip listing order; jars: creation order) | Listing order of the plugin entries |
-|---|---|---|
-| `my-first/second/third-plugin` | first, second, third | first, third, second |
-| `dependent`, `failing-dep` | dependent, failing-dep | failing-dep, dependent |
-| `dependent-optional`, `failing-optional-dep` | dependent-optional, failing-optional-dep | failing-optional-dep, dependent-optional |
-| `plugin-a/b/c-1.0.0` (zips) | a, b, c | b, a, c |
-| `plugin-a.jar`, `plugin-b.jar` | a, b | b, a |
+- **Cause:** 441 records contain an object's identity hash, such as
+  `org.pf4j.JarPluginLoader@402e37bc` or `PluginClassLoader@6a01e23`. They were **identical in all
+  five runs**: HotSpot's default hash generator is a per-thread pseudo-random sequence with a fixed
+  seed, which repeats when the same objects ask for hashes in the same order on the same JVM build.
+  Any change to the JVM version, JVM flags, test selection or test order shifts them.
+- **Kind:** value (not observed). **Removed by:** an `@<HASH>` mask (below).
 
-**Other tests at risk.** 32 tests list two or more plugins. 25 of them gave the same order in all five runs. They go through the same sort, so five runs do not show that they are stable. Their write order may match the listing order, in which case a tie changes nothing, or they may have been lucky. Examples are most tests in `SecurePluginManagerWrapperTest`, `PluginDependencyTest#dependentStop`, and `LoadPluginsTest#deletePlugin`.
+### Not a source
 
-### Identity hash codes: stable here, but don't rely on it
+- **Threads:** pf4j starts none ([FINDINGS.md](FINDINGS.md#2-concurrency)); the `thread` field was
+  identical in every run.
+- **Test order:** the same in every run. The runner finds test classes by scanning the class files
+  in the image, which stay fixed for one build.
+- **Statements, levels, loggers, callers and stack traces:** identical at every position.
 
-441 records contain an object's identity hash, such as `org.pf4j.JarPluginLoader@402e37bc` or `PluginClassLoader@6a01e23`. These were **identical in all five runs**. HotSpot's default hash generator is a per-thread pseudo-random sequence with a fixed seed. It repeats when the same objects ask for hashes in the same order on the same JVM build. Any change to the JVM version, JVM flags, test selection or test order shifts them, so treat them as random.
+## 5. Estimate for the whole suite
 
-## What this means for using the logs
+The whole suite was run, so there is nothing to estimate. No cost-gate estimate
+([Step 7](../../PROCEDURE.md#step-7-decide-what-to-run-repeatedly)) was recorded before the runs.
 
-- **Match tests across runs by `test.unique_id`** (and `test.phase`), not by `seq` or time. `seq` happens to line up here only because the suite, image and order were identical.
-- **Statement sequences can be used as they are.** The `statement_id` sequence of every test session was identical in all runs. Sequence models that work on statement ids (log keys) see no run-to-run noise.
-- **Normalise message text before comparing it.** Replace at least:
+## 6. Recommendations for using these logs
+
+- **Match tests across runs by `session.key`** (and `session.phase`), not by `seq` or time. `seq`
+  lined up here only because the suite, image and order were identical.
+- **Use statement sequences as they are.** The `statement_id` sequence of every test session was
+  identical in all runs, so sequence models on statement ids see no run-to-run noise.
+- **Mask message text before comparing it.** Replace at least:
 
   | Pattern | Placeholder |
   |---|---|
@@ -151,11 +254,19 @@ This was checked inside the container. `/tmp` is overlayfs. Its listing order de
   | UUIDs (`8-4-4-4-12` hex) | `<UUID>` |
   | `@[0-9a-f]{4,8}` after a class name | `@<HASH>` (stable here, but not in general) |
 
-  After this, 188 of 195 sessions and 2,966 of 3,115 app records (95.2%) are identical across runs.
-- **Expect plugin order to vary.** In tests that load several plugins, the order of per-plugin messages can swap between runs. If content matters, compare these sessions per plugin or as a multiset, not as an ordered sequence. Alternatively, accept both orders as normal; neither is an anomaly.
-- **Results depend on the environment.** The listing order comes from the filesystem, and the chance of a timestamp tie depends on machine speed. On another host or filesystem, the listing order may differ, and flips may be more or less frequent.
+  After this, 188 of 195 sessions and 2,966 of 3,115 application records (95.2%) are identical
+  across runs.
+- **Expect plugin order to vary.** In tests that load several plugins, the order of per-plugin
+  messages can swap between runs. If content matters, compare these sessions per plugin or as a
+  multiset, not as an ordered sequence; neither order is an anomaly.
+- **Results depend on the environment.** The listing order comes from the filesystem, and the chance
+  of a timestamp tie from the machine's speed. On another host or filesystem the listing order may
+  differ, and flips may be more or less frequent.
 
-## Reproducing
+## 7. Reproducing
+
+The commands used, from the repository root. The runs were made with a `docker run` loop, one
+container per run, not with `tools/run-repeated.sh`.
 
 ```bash
 tools/build.sh pf4j
@@ -169,4 +280,10 @@ for i in 1 2 3 4 5; do mkdir -p data/pf4j/det/run-$i && docker run --rm -v "$PWD
 python3 projects/pf4j/compare_runs.py data/pf4j/det/run-1 data/pf4j/det/run-2 data/pf4j/det/run-3 data/pf4j/det/run-4 data/pf4j/det/run-5
 ```
 
-`compare_runs.py` prints the counts above and lists every difference left after normalisation, by test, with each run's variant. The runs it compares must contain the same tests, because it aligns records by `seq`.
+- **Run times:** about 4.2–4.5 s per run.
+- **Where:** the runs are in `data/pf4j/det/run-1` … `run-5`. `compare_runs.py` prints its report
+  to the console (the counts above, and every difference left after masking, by test, with each
+  run's variant); no report file was kept.
+- The runs it compares must contain the same tests, because it aligns records by `seq`.
+- `compare_runs.py` reads the standard format ([its header](compare_runs.py)); the numbers above
+  come from the pre-standard runs.

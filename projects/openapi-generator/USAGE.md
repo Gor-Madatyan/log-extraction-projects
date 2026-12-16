@@ -1,19 +1,11 @@
 # openapi-generator test-log extraction: usage
 
-This harness runs the tests of **`modules/openapi-generator`** (the core library: the generators,
-templates, parser glue and `DefaultCodegen`) in a self-contained Docker image and writes every log
-line produced during the run as JSON lines:
-
-| File | Content |
-|---|---|
-| `app-logs.jsonl` | Logs of **openapi-generator code** (`openapi-generator`, `openapi-generator-core`) and the libraries it runs with (swagger-parser, Jackson, jmustache, Handlebars, Guava…), plus their console output (e.g. the "Thanks for using OpenAPI Generator" banner) |
-| `harness-logs.jsonl` | Logs of **test classes** and **test tooling** (TestNG, JUnit, Mockito, Logback, Surefire…), JDK-only output, and **test lifecycle events**: start, phase, finish, status, duration, failure |
-| `run.json` | Run manifest: selection, versions, settings, the test JVM, counts, completeness, exit code |
-| `raw/` | Container console output (`console.log`) and Surefire reports |
-
-The record format, the routing rules and how to group records into sessions are described in
-[SCHEMA.md](SCHEMA.md); how reproducible the logs are in [DETERMINISM.md](DETERMINISM.md). The format is the **log-record standard 1.0.0**
-([log-record-standard/](../../log-record-standard)) with the `openapi-generator/1.0.0` extension.
+How to build the harness, run the tests of **`modules/openapi-generator`** (the core library: the
+generators, templates, parser glue and `DefaultCodegen`) and read the JSON-lines files it writes
+([README.md](README.md#files) lists them). The format is the
+[log-record standard 1.0.0](../../log-record-standard/README.md) with the `openapi-generator/1.0.0`
+extension ([SCHEMA.md](SCHEMA.md)); how reproducible the logs are is in
+[DETERMINISM.md](DETERMINISM.md).
 
 Contents:
 [1 Build the image](#1-build-the-image) ·
@@ -36,14 +28,14 @@ tools/build.sh openapi-generator
 
 The build compiles `openapi-generator-core` and `openapi-generator` (main and test classes),
 records which jars are application libraries, builds the extractor jar and ends with a short
-warm-up test run. It needs network access and takes about 6 minutes the first time; later builds
-reuse the compiled layers as long as no file outside `projects/openapi-generator/` changes. `GIT_COMMIT` is
-optional; it is copied into `run.json` (`git_commit`).
+warm-up test run. Later builds reuse the compiled layers as long as no file outside
+`projects/openapi-generator/` changes. `tools/build.sh` passes the pinned commit as `GIT_COMMIT`,
+which is copied into `run.json` (`git_commit`).
 
 The image contains JDK 17 (Temurin), Maven 3.9, the compiled module, every dependency in the local
-Maven repository, and the extraction tooling in `/opt/logextract`. Runs need no network access:
-Maven runs offline, and the representative selection passes with `docker run --network none`
-(the whole suite was not tried that way).
+Maven repository, and the extraction tooling in `/opt/logextract`. The build needs network access;
+runs do not need it for Maven, which runs offline. Some tests of the whole suite use the network or
+tools the image does not have ([SCHEMA.md §8](SCHEMA.md#8-known-gaps)).
 
 ## 2. Run tests
 
@@ -65,30 +57,31 @@ docker run --rm -v "$PWD/data/openapi-generator/out:/output" -e TEST_CLASSES="De
 docker run --rm -v "$PWD/data/openapi-generator/out:/output" -e TEST_CLASSES="*Php*Test" openapi-generator-test-logs
 ```
 
-The representative selection used to check the harness
-([scripts/sample-classes.txt](scripts/sample-classes.txt): 26 classes, 494 tests including 183
-data-provider rows, about 25 seconds per run; about 48,000 application records, 126 MB at the
-default `LOG_LEVEL=DEBUG`):
+A simple class name matches every test class with that simple name; use the fully-qualified name
+to pick one.
+
+The representative selection used to verify the harness and for the determinism study
+([scripts/sample-classes.txt](scripts/sample-classes.txt); its size and run time are in
+[README.md](README.md#results-of-the-reference-runs)):
 
 ```bash
 docker run --rm -v "$PWD/data/openapi-generator/out:/output" -e TEST_CLASSES="$(grep -v '^#' projects/openapi-generator/scripts/sample-classes.txt | paste -sd, -)" openapi-generator-test-logs
 ```
 
-Whole suite (empty `TEST_CLASSES`): every class `mvn test` runs in the module, about 300 classes
-with some 4,000 test methods plus data-provider rows. It was **not run** while building the harness
-(it takes a long time and produces very large files at `LOG_LEVEL=DEBUG`); prefer a selection, and
-give Docker enough memory if you do run it:
+Whole suite (empty `TEST_CLASSES`): every class `mvn test` runs in the module. Its size is in
+[SURVEY.md](SURVEY.md), and whether it was run and what it is estimated to cost are in
+[README.md](README.md#results-of-the-reference-runs) and
+[DETERMINISM.md §5](DETERMINISM.md#5-estimate-for-the-whole-suite). It writes very large files at
+`LOG_LEVEL=DEBUG`; give Docker enough memory:
 
 ```bash
 docker run --rm -v "$PWD/data/openapi-generator/out:/output" openapi-generator-test-logs
 ```
 
-A simple class name matches every test class with that simple name; use the fully-qualified name
-to pick one.
-
 ## 3. Environment variables
 
-Standard variables (same names and meanings in every harness):
+Standard variables (same names and meanings in every harness,
+[standard: environment variables](../../log-record-standard/docs/harness-interface.md#environment-variables)):
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -120,21 +113,18 @@ openapi-generator-specific variables:
 
 ## 5. Validate the output
 
-The standard ships a validator for the schema and every invariant (sequence numbers,
-session tree, lifecycle bracketing, `statement_id`, `run.json` counts). From the `log-extraction-projects`
-directory:
+The standard's validator checks the schema and every invariant (sequence numbers, session tree,
+lifecycle bracketing, `statement_id`, `run.json` counts). From the repository root; the tools folder
+is a uv project, which installs its own dependencies:
 
 ```bash
-pip install jsonschema referencing
-```
-
-```bash
-python3 log-record-standard/tools/validate.py data/openapi-generator/out --extension projects/openapi-generator/schema/log-record.schema.json
+uv run --project log-record-standard/tools log-record-standard/tools/validate.py data/openapi-generator/out --extension projects/openapi-generator/schema/log-record.schema.json
 ```
 
 It prints `OK` (exit 0) or the failed checks. A `timestamp_order` warning is expected: log events
 carry Logback 1.2's millisecond timestamp while lifecycle records carry microseconds, so a log line
-can look a few hundred microseconds older than the lifecycle record before it (SCHEMA.md §11).
+can look a few hundred microseconds older than the lifecycle record before it
+([SCHEMA.md §8](SCHEMA.md#8-known-gaps)).
 
 ## 6. Reading the logs
 
@@ -193,7 +183,8 @@ Grouping choices:
 | `session.key` | The same test (or data-provider row) across runs |
 
 For keys: `ext.location_id` is the code location alone; `statement_id` (the standard's key) also
-includes the template, which for concatenated messages contains data (SCHEMA.md §8).
+includes the template, which for concatenated messages contains data
+([SCHEMA.md §5](SCHEMA.md#5-ext-fields-of-records)).
 
 ## 7. How it works
 
@@ -220,33 +211,22 @@ docker run ─► run-tests.sh (entrypoint)
 - Main and test classes are compiled when the image is built; a run only executes
   `surefire:test`, so nothing is compiled or downloaded.
 - Almost all of the module's test classes are TestNG tests, run through `testng-engine` on the
-  JUnit Platform; two classes are JUnit Jupiter tests, for which Surefire adds
-  `junit-jupiter-engine` itself. The image build's warm-up run downloads that engine, so
-  containers can run offline.
-- Source layout: [extractor/](extractor) (Java, 11 classes), [docker/](docker) (`run-tests.sh`,
-  `logback-extract.xml`), [schema/](schema), [scripts/](scripts) (`sample-classes.txt`), [analysis/](analysis) (`determinism.py`, `isolation.py`),
-  [Dockerfile](Dockerfile), [Dockerfile.dockerignore](Dockerfile.dockerignore).
-
-Checked on the representative selection, run twice: exit 0 both times, 494 tests (489 TestNG,
-5 Jupiter) all passed, 48,221 application and 2,117 harness records each time, `validate.py`
-reporting `OK`. The `ext.location_id` sequence of every one of the 494 test sessions was identical
-in both runs; `statement_id` sequences were identical in 487 (the other 7 log messages that
-concatenate random temp-directory paths, SCHEMA.md §8); message texts were identical in all 494
-after masking timestamps, UUIDs and temp paths (the standard's L1–L3 masks). Also checked: the
-selection with `--network none` (exit 0), a single `Class#method` (exit 0), an unknown class name,
-`TEST_SCOPE=it` and an invalid `TEST_SCOPE` (exit 2), and
-throw-away TestNG probe classes for the phase placement of `@BeforeClass` / `@BeforeMethod` /
-`@AfterMethod` / `@AfterClass` / data providers, for a failing test, a failing `@BeforeMethod` and a
-failing `@BeforeClass` (exit 1, output valid). The whole suite was **not** run.
+  JUnit Platform; the few JUnit Jupiter classes run on `junit-jupiter-engine`, which Surefire adds
+  itself. The image build's warm-up run downloads that engine, so containers can run offline.
+- Source layout: [extractor/](extractor) (Java), [docker/](docker) (`run-tests.sh`,
+  `logback-extract.xml`), [schema/](schema), [scripts/](scripts) (`sample-classes.txt`),
+  [analysis/](analysis) (`determinism.py`, `isolation.py`), [Dockerfile](Dockerfile),
+  [Dockerfile.dockerignore](Dockerfile.dockerignore), [run.env](run.env) (how `tools/run.sh` and
+  `tools/run-repeated.sh` run the harness).
 
 ## 8. Differences from mvn test
 
 Everything below happens inside the image only; no file of the repository is changed.
-[SCHEMA.md §10](SCHEMA.md#10-decisions) gives the reasons in detail.
+[SCHEMA.md §7](SCHEMA.md#7-decisions) gives the reasons in detail.
 
 | `mvn test` in the repository | In the harness |
 |---|---|
-| `.mvn/extensions.xml` loads the Gradle Develocity extension (build scans, build cache) | Removed: its build cache could replay test results instead of running the tests |
+| `.mvn/extensions.xml` loads the Develocity extension (build scans, build cache) | Removed: its build cache could replay test results instead of running the tests |
 | Failing tests are re-run up to 2 times (`rerunFailingTestsCount`) | Not re-run: every test runs once and gets one session |
 | `@{argLine}` is filled by JaCoCo's agent | JaCoCo is not attached; `${argLine}` takes the harness JVM options |
 | SLF4J finds Logback and slf4j-simple on the test classpath and picks the first | slf4j-simple is removed from the test classpath; Logback is used, as before |

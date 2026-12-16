@@ -1,4 +1,4 @@
-# Representative selection of metastore2's tests (PROCEDURE.md, Phase 3). One fully-qualified class per line.
+# Representative selection of metastore2's tests (PROCEDURE.md, Step 6: procedure/verification.md). One fully-qualified class per line.
 # metastore2 has one Gradle project and one test engine (JUnit 4, run by the JUnit Vintage engine).
 # Plain unit tests, no Spring context (baseline; @BeforeClass / @Before / @After / @AfterClass hooks, empty)
 edu.kit.datamanager.metastore2.domain.acl.AclEntryTest
@@ -7,7 +7,7 @@ org.openarchives.oai._2.VerbTypeTest
 edu.kit.datamanager.metastore2.util.JsonUtilsTest
 edu.kit.datamanager.metastore2.validation.impl.XmlValidatorTest
 edu.kit.datamanager.metastore2.util.SchemaUtilsTest
-# Unit tests that download from URLs (live network: httpbin.org, zenodo.org, unreachable hosts)
+# Unit tests that download from URLs (live network: httpbin.org, www.example.org, an unresolvable host)
 edu.kit.datamanager.metastore2.util.DownloadUtilTest
 # Spring Boot test context, Spring Data JPA on in-memory H2 (DAO tests; a disabled test)
 edu.kit.datamanager.metastore2.dao.IUrl2PathDaoTest
@@ -20,7 +20,7 @@ edu.kit.datamanager.metastore2.test.SchemaRegistryControllerTestAccessWithAuthen
 edu.kit.datamanager.metastore2.documentation.SchemaRegistryControllerDocumentationTest
 # OAI-PMH endpoint (Spring context)
 edu.kit.datamanager.metastore2.oaipmh.web.OaiPmhControllerTest
-# Command-line runners (CommandLineRunner beans; System.exit caught with system-lambda)
+# Command-line runners (CommandLineRunner beans; the system-lambda System.exit check runs only on JDK 17 or older)
 edu.kit.datamanager.metastore2.runner.ElasticIndexerRunnerTest
 edu.kit.datamanager.metastore2.runner.Migrate2DataciteTest
 # Scheduled monitoring service and actuator endpoints (scheduler threads, Prometheus registry)

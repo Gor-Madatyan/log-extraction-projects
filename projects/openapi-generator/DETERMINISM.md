@@ -2,8 +2,9 @@
 
 Does running the same tests again produce the same logs? This page answers that for
 `modules/openapi-generator` with three experiments on the 26-class representative selection
-([scripts/sample-classes.txt](scripts/sample-classes.txt), 494 tests), and estimates what to expect
-from the whole suite, which was **not run** (about 300 classes; [USAGE.md §2](USAGE.md#2-run-tests)).
+([scripts/sample-classes.txt](scripts/sample-classes.txt), 494 tests), the choice recorded in
+[run.env](run.env), and estimates what to expect from the whole suite, which was **not run** (its
+size: [SURVEY.md](SURVEY.md); procedure: [step 8](../../procedure/determinism-study.md)).
 
 **Short answer.**
 
@@ -41,10 +42,14 @@ Contents:
 | | |
 |---|---|
 | System under test | openapi-generator `7.29.0-SNAPSHOT`, commit `16ca4215`, module `modules/openapi-generator` |
-| Image | `openapi-generator-test-logs` ([Dockerfile](Dockerfile)), JDK 17 (Eclipse Temurin), Maven offline |
+| Image | `openapi-generator-test-logs` ([Dockerfile](Dockerfile)), JDK 17 (Eclipse Temurin), Maven offline; image digest not recorded |
 | Host | Docker Desktop 29.9.3, aarch64, 6 vCPU, 4 GB |
-| Selection | the 26 classes of `scripts/sample-classes.txt`: small TestNG unit tests, data providers, code-generation tests (Go, PHP, Protobuf, Asciidoc, WSDL, Elm…), options tests, the two JUnit Jupiter classes |
+| Selection | the 26 classes, 494 tests of `scripts/sample-classes.txt`: small TestNG unit tests, data providers, code-generation tests (Go, PHP, Protobuf, Asciidoc, WSDL, Elm…), options tests, the two JUnit Jupiter classes |
 | Variables | defaults (`LOG_LEVEL=DEBUG`, console capture on) |
+| Runs | 33: 5 repeats (A), 2 slowed down (B), 26 isolated (C), each in a fresh container; dates not recorded |
+| Duration | 22–32 s per run of the selection, 38–40 s on one CPU (§3.1) |
+| Validation | `validate.py`: `OK` for every run |
+| Analysis | [analysis/determinism.py](analysis/determinism.py) and [analysis/isolation.py](analysis/isolation.py); commands in §7 |
 
 | Experiment | What it shows |
 |---|---|
@@ -67,7 +72,9 @@ runs) and checks, per session and stream, in increasing strictness:
 | L0 … L4 | ordered sequence of rendered messages: L0 raw, then masking timestamps (L1), ids (L2), temp paths / ports / IPs (L3), all numbers (L4) |
 
 The masks are those of the standard
-([standard: comparing runs](../../log-record-standard/docs/comparing-runs.md)). Where a
+([standard: comparing runs](../../log-record-standard/docs/comparing-runs.md)); the project-defined
+L2 patterns (UUIDs, object ids, hex strings, `@hash` object identities, generated class names) are
+`MASKS` in [analysis/determinism.py](analysis/determinism.py). Where a
 session varies, the tool reports which templates differ in count, which only change order, and
 which mask level first makes the messages equal; it repeats everything for filtered views
 (test-thread records only, by test class, and without `OnceLogger` records). Because one run is
@@ -232,8 +239,9 @@ affects nothing by itself (sessions are aligned by `session.key`), only through 
 
 ### 4.5 What is *not* a source of variation here
 
-- **Threads:** the module's code starts no worker threads; every record is on the test thread.
-  There is no garbage-collector or background-thread noise, unlike other projects.
+- **Threads:** the module's production code starts no worker threads, and in the selection every
+  record is on the test thread. There is no garbage-collector or background-thread noise. (Two tests
+  outside the selection run application code on thread pools, §5.)
 - **Randomness in the code paths tested:** the Python and TypeScript generators use `new Random(18)`
   (a fixed seed), so their output is stable.
 - **Clock:** no timestamps in the selection's logs (`DefaultGenerator`'s `generatedDate` goes into
@@ -242,17 +250,21 @@ affects nothing by itself (sessions are aligned by `session.key`), only through 
 
 ## 5. Estimate for the whole suite
 
-The whole suite (about 300 classes) was not run. The estimate combines the measurements above with
-a survey of the code that the selection does not cover.
+The whole suite (every class `mvn test` runs in the module; size in [SURVEY.md](SURVEY.md)) was not
+run. The estimate combines the measurements above with a survey of the code that the selection does
+not cover ([FINDINGS.md](FINDINGS.md)).
 
 | Aspect | Selection (measured) | Whole suite (estimated) | Why |
 |---|---|---|---|
 | Test outcomes, repeated runs | 494/494 stable | Stable for almost all; **a few flaky tests are possible** | Upstream's pom re-runs failing tests twice (`rerunFailingTestsCount=2`), which suggests flaky tests exist. The harness does not re-run, so a flaky test shows as `FAILED` in some runs |
-| Event multiset per session, same machine | 100 % | ~100 % | No threads; `OnceLogger` placement was stable on an unchanged machine |
-| Event order per session, same machine | 99.0 % | **~97–99 %** | Only §4.1. Sessions of generators that iterate `Map.of` / `Set.of` (18 main files) and of tests that loop over them can reorder; most uses do not reach logs |
-| Sessions differing by an `ONCE` warning, other machine / load / class order | 2.4–3.6 % | **~2–6 %** | The suite runs every class next to ~300 others, in an order that can change with the CPU count; the 37 `OnceLogger` statements sit in shared code (`URLPathUtils`, `ModelUtils`, `DefaultCodegen`) used by most generator tests |
+| Event multiset per session, same machine | 100 % | ~100 % | No production-code threads; `OnceLogger` placement was stable on an unchanged machine |
+| Event order per session, same machine | 99.0 % | **~97–99 %** | §4.1, and the thread-pool test of the *Threads* row. Sessions of generators that iterate `Map.of` / `Set.of` (18 main files) and of tests that loop over them can reorder; most uses do not reach logs |
+| Sessions differing by an `ONCE` warning, other machine / load / class order | 2.4–3.6 % | **~2–6 %** | The suite runs every class next to all the others, in an order that can change with the CPU count; the 37 `OnceLogger` statements sit in shared code (`URLPathUtils`, `ModelUtils`, `DefaultCodegen`) used by most generator tests |
 | Messages needing masks | L3 equalises all but reordered sessions | L1–L3 still sufficient for almost everything; **some values beyond the masks** | Not covered by the selection: `AspNetServerCodegen`, `CSharpFunctionsServerCodegen`, `AspnetFastendpointsServerCodegen` create random GUIDs (L2 masks them where logged); `JavaCXFExtServerCodegen` generates test data with `Math.random()` (only its 9 warning / error statements could show such values); TypeScript snapshot versions contain the date (L4) |
-| `statement_id` vs `ext.location_id` | 97.1 % vs 99.2 % stable | `location_id` clearly more stable | 81 of the module's ~970 log statements concatenate values into the message |
+| `statement_id` vs `ext.location_id` | 97.1 % vs 99.2 % stable | `location_id` clearly more stable | 81 of the module's log statements concatenate values into the message |
+| Threads | every record on the test thread | Two tests with `concurrent` records | `DefaultCodegenTest#testExecutePostProcessor` and `CompositionDescriptorTest#isolatesCompositionStateAcrossParallelGeneratorInstances` run application code on thread pools; the second logs from four threads in an order that is not fixed ([FINDINGS.md §2](FINDINGS.md#2-concurrency)) |
+| Live data and missing tools | none in the selection | Some tests depend on the network or are skipped | The Helidon generator tests download a version list from `helidon.io`; tests calling `go`, `node` / `tsc` or `php` return early or throw `SkipException` in the image ([SCHEMA.md §8](SCHEMA.md#8-known-gaps)) |
+| Cost of one run | 22–32 s, 126 MB of application logs | **10–25 minutes, several GB** at `LOG_LEVEL=DEBUG` | Extrapolated from the selection, which is biased towards heavy generator classes; a single class can dominate the volume (README); how the range was derived was not recorded |
 
 In short: on a fixed machine, the whole suite's application logs should be almost as reproducible as
 the selection's, the main difference being more sessions with reordered records. Across machines,
@@ -274,6 +286,13 @@ the `ONCE` warnings are the part that moves.
   baseline (§5).
 
 ## 7. Reproducing
+
+The runs of this study were made with the harness's own run scripts, before the harness moved
+into this repository; they started a fresh container for every run. Those scripts were replaced by
+[tools/run-repeated.sh](../../tools/run-repeated.sh) and [tools/run.sh](../../tools/run.sh) (the old
+scripts are in the history of `projects/openapi-generator/scripts/`). The commands below are the
+replacements; they were not used for this study. `tools/run-repeated.sh` runs a series in one
+container by default (options in its header), while this study used one container per run.
 
 From the repository root (`log-extraction-projects/`), with the image built ([USAGE.md §1](USAGE.md#1-build-the-image)):
 
@@ -303,6 +322,7 @@ python3 projects/openapi-generator/analysis/determinism.py data/openapi-generato
 python3 projects/openapi-generator/analysis/isolation.py data/openapi-generator/runs/run-1 data/openapi-generator/runs/isolated --json data/openapi-generator/runs/isolation-report.json
 ```
 
-The whole series takes about 6 minutes of container time; each `determinism.py` call takes about
-45 s and 0.8 GB of memory for 5 runs. The runs of this study and the three reports are in `runs/`
-(1.1 GB, git-ignored).
+The whole series took about 6 minutes of container time; each `determinism.py` call took about
+45 s and 0.8 GB of memory for 5 runs. The runs of this study and the three reports (1.1 GB) are not
+in the repository; the commands above write runs and reports to `data/openapi-generator/runs/`
+(git-ignored).

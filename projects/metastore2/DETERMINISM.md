@@ -1,15 +1,17 @@
 # metastore2: determinism of the extracted logs
 
 Question: if the same tests run again, do the extracted logs come out the same, and where they do
-not, why?
-
-**A selection was run, not the whole suite:** 17 test classes, 130 tests (list in
-[`scripts/sample-classes.txt`](scripts/sample-classes.txt)). The whole suite (82 classes, 942 tests)
-was not run: the Phase 5 estimate was 6–9 minutes per run, above the 5-minute limit, and it needs
-live network (json-schema.org meta-schemas, httpbin.org, example.org). See section 5.
+not, why? ([Step 8](../../procedure/determinism-study.md) of the [procedure](../../PROCEDURE.md).)
 
 ## Short answer
 
+- **A selection was run, not the whole suite:** 17 test classes, 130 tests (list in
+  [`scripts/sample-classes.txt`](scripts/sample-classes.txt)). The whole suite (82 classes, 942
+  tests) was not run: the [Step 7](../../procedure/cost-gate.md) estimate was 6–9 minutes per run,
+  above the 5-minute limit, and it needs live network (json-schema.org meta-schemas, httpbin.org,
+  www.example.org). Estimate (section 5): as stable as the selection at `test_thread` attribution,
+  with more value variation and more `concurrent` records, and not comparable record by record with
+  a selection run (order effect, 4.3).
 - **Outcomes: fully deterministic.** In all 5 runs the same 130 tests give 129 `SUCCESSFUL`, 1
   `SKIPPED` (`@Ignore`), none failed, in the same execution order.
 - **Volume: nearly deterministic.** Harness records: 24,493 in every run; harness sessions: 148 in
@@ -49,8 +51,8 @@ live network (json-schema.org meta-schemas, httpbin.org, example.org). See secti
 | Runs | 1 discarded warm-up, then `run-1` … `run-5` back to back on 2026-12-01, starting 18:43:45 UTC, fresh container each. Experiment B: `slow-1`, `slow-2` (`--cpus=1`) at 18:50 and 18:52. Experiment C: 17 containers, one class each, 18:54–18:59 |
 | Duration | 77.8–83.3 s per run (`started_at`/`finished_at` in `run.json`); `slow-1/2`: 122 and 132 s (wall clock from the script); isolated classes 7–33 s each |
 | Exit code / completeness | 0 and `complete: true` in all 8 runs, including the warm-up, and in the 17 isolated runs |
-| Validation | `validate.py` prints `OK` for `run-1` … `run-5`, `slow-1`, `slow-2`. One `timestamp_order` warning per run (1–2 backwards steps in the single process; expected, see [SCHEMA.md §11](SCHEMA.md#11-known-gaps)). The isolated runs were not validated one by one (only checked for `complete: true` and exit code 0 by the script) |
-| Analysis | `projects/metastore2/analysis/determinism.py` and `isolation.py` (reports: `runs/determinism-report.json`, `runs/determinism-report-slow.json`, `runs/isolation-report.json`) |
+| Validation | `validate.py` prints `OK` for `run-1` … `run-5`, `slow-1`, `slow-2`. One `timestamp_order` warning per run (1–2 backwards steps in the single process; expected, see [SCHEMA.md §8](SCHEMA.md#8-known-gaps)). The isolated runs were not validated one by one (only checked for `complete: true` and exit code 0 by the script) |
+| Analysis | `projects/metastore2/analysis/determinism.py` and `isolation.py`; commands in section 7 (reports: `runs/determinism-report.json`, `runs/determinism-report-slow.json`, `runs/isolation-report.json`) |
 
 `isolation.py` had a bug when this study was run (`KeyError: 'markers'`: it read
 `r["ext"]["markers"]`, which the metastore2 records do not carry); it now reads
@@ -62,7 +64,8 @@ live network (json-schema.org meta-schemas, httpbin.org, example.org). See secti
 every run) and compares, per session and per stream, in increasing strictness: record count;
 multiset of event templates; ordered template sequence; ordered event keys (`statement_id`,
 `ext.location_id`); and rendered messages at the mask levels of the [standard](../../log-record-standard/docs/comparing-runs.md): L0 raw, L1
-timestamps, L2 ids (UUID, hex, object hash), L3 temp paths and ports, L4 every remaining number.
+timestamps, L2 ids (UUID, hex, object hash), L3 temp paths and ports, L4 every remaining number. The
+project's L2 patterns are the `ids` entry of `MASKS` in [analysis/determinism.py](analysis/determinism.py).
 
 Filtered views, computed for both streams: `test_thread_only` (drops `concurrent` attribution),
 `by_test_class` (sessions merged per class) and the combination. A view without rate-limited
@@ -253,25 +256,35 @@ shared JVM state (logging configuration).
 - **Tests and their order:** the same 130 tests in the same order in all runs (single JVM, tests run
   sequentially); no re-runs of failed tests.
 - **No network variation in the logs of this selection:** `DownloadUtilTest` and `JsonUtilsTest`
-  download from live hosts (httpbin.org, zenodo.org, json-schema.org). All 8 runs passed the same
+  download from live hosts (httpbin.org, www.example.org, json-schema.org). All 8 runs passed the same
   tests with the same record counts, so the sites were available and answered the same way; **a
   host that is down or answers differently would change these logs**. This is a risk that the study
   measured only for the time it ran (about 20 minutes on 2026-12-01).
 - **Threads outliving tests:** only the scheduler of 4.2 (13 `concurrent` records); the thread names
-  are identical in 100 % of aligned records.
+  are identical in 100 % of aligned records. The scheduler that `IIpMonitoringDaoTest` starts (hourly
+  cron) also outlives its class ([FINDINGS.md §2](FINDINGS.md#2-concurrency)); no run of this study
+  spanned minute 3 of an hour (section 1), so it never fired.
 - **No rate-limited loggers** (no markers).
 - **CPU count:** with `--cpus=1` the logs are as stable as with all CPUs (3.4).
 
 ## 5. Estimate for the whole suite
 
+The whole suite is every class `gradle test` runs: 82 test classes with 942 test methods (2
+`@Ignore`d; no parameterised tests), of which 39 classes / 666 tests start a Spring Boot application
+context. Its cost was estimated in [Step 7](../../procedure/cost-gate.md) without running it, from
+the reference run and from two classes timed alone: about **6–9 minutes** and **250–450 MB** per run
+at `LOG_LEVEL=DEBUG` (0.7–1 GB at `TRACE`). Gradle's start-up and the JVM take about 8 seconds of a
+run (a 17-test plain unit class ran in 9 s). It needs network access; the tests that cannot run
+reproducibly are listed in [SCHEMA.md §8](SCHEMA.md#8-known-gaps).
+
 | Aspect | Measured on the selection | Estimate for the whole suite (82 classes, 942 tests) |
 |---|---|---|
-| Outcomes | identical in 5 runs | Likely identical for the classes that need no network; not measured. Classes that call live services (json-schema.org meta-schemas, httpbin, example.org) depend on those services |
+| Outcomes | identical in 5 runs | Likely identical for the classes that need no network; not measured. Classes that call live services (json-schema.org meta-schemas, httpbin.org, www.example.org) depend on those services |
 | Application records and test-thread sessions | 100 % same template sequence at L4 | Same, as long as the sessions are not affected by 4.3 |
 | Value variation | 26 application sessions (PID, date) | Every Spring context start logs the PID: about 39 contexts, so about 39 more sessions need L4 |
-| Timing-dependent records | 1 session (`ActuatorPrometheusTest`) | Expect more such sessions where tests run schedulers or async jobs; none were found besides that class in this selection |
+| Timing-dependent records | 1 session (`ActuatorPrometheusTest`) | Expect more `concurrent` records. Every class that starts the monitoring scheduler is in the selection, but `IIpMonitoringDaoTest`'s hourly scheduler logs in any run that spans minute 3 of an hour, which a longer run does more often; `MetadataControllerTest` and `MetadataControllerTestV2`, not in the selection, make the application log on Tomcat request threads ([FINDINGS.md §2](FINDINGS.md#2-concurrency)). Filtering on `test_thread` removes them |
 | Order dependence (4.3) | Up to 2.3 times more records when a class runs alone | **Large**: after the first Spring context nearly all later classes lose their DEBUG lines. A whole-suite run is not comparable to a selection run at the record level, only at the test-outcome level |
-| Duration, size | 78–83 s, about 56 MB (10 + 45) | 6–9 min and 250–450 MB per run at DEBUG (Phase 5 estimate; not run) |
+| Duration, size | 78–83 s, about 56 MB (10 + 45) | 6–9 min and 250–450 MB per run at DEBUG (Step 7 estimate; not run) |
 
 ## 6. Recommendations for using these logs
 
@@ -294,7 +307,10 @@ shared JVM state (logging configuration).
 ## 7. Reproducing
 
 All commands from the repository root (`log-extraction-projects/`). The image is
-built once (see [USAGE.md §1](USAGE.md#1-build-the-image)).
+built once (see [USAGE.md §1](USAGE.md#1-build-the-image)). The series of this study was run with
+the per-project run scripts that these `tools/` commands replaced, with a fresh container for each
+run (section 1); how [tools/run-repeated.sh](../../tools/run-repeated.sh) places runs in containers
+is described in its header.
 
 ```bash
 docker image inspect --format '{{.Id}}' metastore2-test-logs
@@ -312,7 +328,7 @@ Experiment B (about 4.5 minutes):
 tools/run-repeated.sh metastore2 -n 2 --prefix slow -- --cpus=1
 ```
 
-Experiment C (17 containers, about 4.5 minutes; the script reads the selection itself):
+Experiment C (17 containers, about 4.5 minutes):
 
 ```bash
 for c in $(grep -v '^\s*#' projects/metastore2/scripts/sample-classes.txt); do

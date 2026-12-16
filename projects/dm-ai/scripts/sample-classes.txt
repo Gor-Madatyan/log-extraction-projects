@@ -1,5 +1,6 @@
-# Representative selection of dmtools-core's tests (Phase 3 of ../../../PROCEDURE.md), one fully-qualified class per
-# line. Used for the reference run (output/sample/), the V-checks and, if chosen at the cost gate, the determinism study.
+# Representative selection of dmtools-core's tests (Step 6 of ../../../PROCEDURE.md, verification), one fully-qualified
+# class per line. Used for the reference run (data/dm-ai/output/sample/), the V-checks and, if chosen at the cost gate
+# (Step 7), the determinism study (Step 8).
 # Each group covers one kind of test that dmtools-core has.
 
 # Baseline: plain JUnit 4 model test (vintage engine), no set-up, no application logging

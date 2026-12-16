@@ -1,6 +1,8 @@
 # Determinism study: dm.ai (dmtools-core)
 
 Question: does running the same tests again produce the same logs, and where it does not, why?
+Method and section order: [determinism study](../../procedure/determinism-study.md)
+([Step 8](../../PROCEDURE.md#step-8-run-repeatedly-and-analyse) of the procedure).
 
 **Short answer**
 
@@ -19,18 +21,18 @@ Question: does running the same tests again produce the same logs, and where it 
   as written, in 83.4 % after masking ids (L2), in 95.1 % after masking numbers too (L4).
 - **What the variation depends on:** temporary directory names (`/tmp/junit-…`), measured durations
   ("in 945ms"), random Mockito class names, epoch-millisecond file names, and the interleaving of
-  worker threads (`pool-N-thread-N`, `jsr-worker`) with the test thread. Nothing in these logs depends on
-  the clock of the host, on the network or on the order of tests (that order is fixed).
-- **For anomaly detection:** use `ext.location_id` as the event key (99.35 % of the sessions identical
-  as is, 99.95 % when only the test thread is kept), align sessions on `session.key`, and mask
-  before comparing texts (section 6).
+  worker threads (`pool-N-thread-N`, `jsr-worker`) with the test thread. Nothing in these logs
+  depends on the clock of the host, on the network or on the order of tests (that order is fixed).
+- **For anomaly detection:** use `ext.location_id` as the event key (99.35 % of the sessions
+  identical as is, 99.95 % when only the test thread is kept), align sessions on `session.key`, and
+  mask before comparing texts (section 6).
+- **Whole suite:** run in full, so there is no estimate to extrapolate (section 5), and experiments
+  B and C (slowed-down and isolated runs), which apply to a selection, were not run.
 
-The whole suite was run (it is within the 5 min / 1 GB rule of PROCEDURE.md Phase 5), so there is no
-selection to extrapolate from, and experiments B and C (slowed-down and isolated runs) were not
-needed. Everything below was measured with `LOGEXTRACT_PRESERVE_LOG_LEVELS=true`: Log4j 2 stays on for
-the whole run. With the default, about 70 % of the suite logs nothing through Log4j 2 after the first
-`McpCliHandler` is created (SCHEMA.md §11), which would make the application stream look *more*
-deterministic only because it would be mostly empty.
+Everything below was measured with `LOGEXTRACT_PRESERVE_LOG_LEVELS=true`: Log4j 2 stays on for the
+whole run. With the default, about 70 % of the suite logs nothing through Log4j 2 after the first
+`McpCliHandler` is created ([SCHEMA.md, known gaps](SCHEMA.md#8-known-gaps)), which would make the
+application stream look *more* deterministic only because it would be mostly empty.
 
 ## 1. Setup
 
@@ -43,28 +45,34 @@ deterministic only because it would be mostly empty.
 | Settings | defaults except `LOGEXTRACT_PRESERVE_LOG_LEVELS=true` (`LOG_LEVEL=DEBUG`, console captured) |
 | Runs | one discarded warm-up (`runs/warmup`) and five runs back to back, a fresh container each (`runs/run-1` … `runs/run-5`), 2026-12-01 20:48–21:03 UTC |
 | Duration per run | 141, 148, 147, 129 and 159 s (warm-up 155 s) |
-| Validation | `validate.py` prints `OK` for the warm-up and all five runs; every `run.json` has `complete: true` and `exit_code: 1` (12 failing tests, SCHEMA.md §11). Each run has one `timestamp_order` warning (107–170 reversals, SCHEMA.md §11) |
-| Analysis | `analysis/determinism.py` on `run-1` … `run-5`; report in `runs/determinism-report.json` |
+| Validation | `validate.py` prints `OK` for the warm-up and all five runs; every `run.json` has `complete: true` and `exit_code: 1` (12 failing tests, [SCHEMA.md, known gaps](SCHEMA.md#8-known-gaps)). Each run has one `timestamp_order` warning (107–170 reversals, same section) |
+| Analysis | `python3 projects/dm-ai/analysis/determinism.py data/dm-ai/runs/run-{1,2,3,4,5} --json data/dm-ai/runs/determinism-report.json`, from the repository root (section 7); report in `runs/determinism-report.json` |
+
+`runs/` is `data/dm-ai/runs/` in the repository (git-ignored).
 
 A first series of the same size (six runs, started 20:32 UTC) was discarded: every run ended with
 exit 3 and `complete: false` because `VacationsCoverageTest`'s own class loader started a second
-recorder (SCHEMA.md §10, decision 11). The harness was fixed, the image rebuilt, and the series repeated;
-all numbers here come from the repeated series. The first series gave the same test counts and
-outcomes and the same 41,775 application records (4 are the Apache POI lines of the second recorder).
+recorder ([SCHEMA.md, decision 11](SCHEMA.md#7-decisions)). The harness was fixed, the image
+rebuilt, and the series repeated; all numbers here come from the repeated series. The first series
+gave the same test counts and outcomes and the same 41,775 application records (4 are the Apache
+POI lines of the second recorder).
 
 ## 2. Method
 
 `determinism.py` aligns sessions across runs on `session.key` (the JUnit unique id) and compares, per
 session and per stream, in increasing strictness: record count; multiset of event templates;
 template sequence (logger + `message_template`; console lines by record type and masked text);
-event-key sequence (`statement_id`, `ext.location_id`); rendered messages at the mask levels of
-the standard's masks ([comparing-runs.md](../../log-record-standard/docs/comparing-runs.md)): L0 raw, L1 timestamps, L2 ids (UUID, object id, hex, hash), L3 temp paths and ports,
-L4 every remaining number. A session is "equal" when it is equal in all five runs.
+event-key sequence (`statement_id`, `ext.location_id`); rendered messages at the mask levels of the
+[standard's masks](../../log-record-standard/docs/comparing-runs.md): L0 raw, L1 timestamps, L2 ids
+(UUID, object id, hex, hash), L3 temp paths and ports, L4 every remaining number. The L2 patterns
+this project uses are the `MASKS` list of [analysis/determinism.py](analysis/determinism.py). A
+session is "equal" when it is equal in all five runs.
 
 Filtered views: **test thread only** (records with `session.attribution != "concurrent"`) isolates
 the effect of worker threads; **by test class** groups the records of all tests of a class in one
 sequence, so a difference in the order of two tests' records would show up. There is no
-rate-limited logger and no SLF4J marker in dm.ai, so there is no "without ONCE" view.
+rate-limited logger and no SLF4J marker in dm.ai ([FINDINGS.md](FINDINGS.md#6-external-needs-and-timing-dependent-logging)),
+so there is no "without ONCE" view.
 
 ## 3. Results
 
@@ -100,7 +108,8 @@ warnings and Apache POI); 39,391 are attributed to the test thread and 2,380 to 
 | Same `statement_id` sequence | 97.51 % | 98.67 % |
 
 `statement_id` is less stable than `location_id` in the application stream because dm.ai builds many
-messages by concatenation; the template then contains the data (SCHEMA.md §8).
+messages by concatenation; the template then contains the data
+([SCHEMA.md, section 5](SCHEMA.md#5-ext-fields-of-records)).
 
 Filtered views (application stream):
 
@@ -123,6 +132,10 @@ values: ids and temp paths 1,300 records (removed at L2), numbers 447 (L4), temp
 (L3), timestamps 34 (L1), and 171 that need masks beyond L4 (section 4.3). In the harness stream
 34,586 records align: 99.86 % identical, 30 differ in numbers, 15 in paths and ports, 2 in timestamps.
 The thread name (modulo the number of a pool thread) is the same in 100 % of the aligned records.
+
+### 3.4 Experiments B and C
+
+Not run: they apply when the study uses a selection, and the whole suite was run.
 
 ## 4. Sources of non-determinism
 
@@ -160,8 +173,9 @@ records, `JsCrossRuntimeConformanceTest` 127), `Time-limited test` (JUnit 4 `tim
 the order-only sessions: `JobJavaScriptBridge` (52), `XrayRestClient` (38), `stderr` (20, GraalVM
 warnings printed on the `jsr-worker` thread), `TestCasesGenerator` (15). The *content* is the same in
 every run (templates equal in 100 % of the sessions); only the order changes. This is also why the
-validator warns about `timestamp_order` (SCHEMA.md §11). Removed by keeping the test thread only
-(99.95 % identical sequences) or by comparing the multiset of templates.
+validator warns about `timestamp_order` ([SCHEMA.md, known gaps](SCHEMA.md#8-known-gaps)). The code
+that starts these threads is listed in [FINDINGS.md](FINDINGS.md#2-concurrency). Removed by keeping
+the test thread only (99.95 % identical sequences) or by comparing the multiset of templates.
 
 ### 4.5 Test-printed timing comparisons (structural, harness stream)
 
@@ -184,38 +198,64 @@ Tests that print the current time (`created: "2026-12-01T20:51:14.266574339Z"`, 
   no re-runs, stable class order).
 - **Which events are logged**: the same templates with the same frequencies in every run (application
   stream), apart from section 4.5.
-- **The network**: none is used (V11 ran the selection with `--network none`; the whole-suite runs
-  needed none).
+- **The network**: none is used (check V11 ran the selection with `--network none`; the whole-suite
+  runs needed none).
 - **The wall clock inside messages**: only where a test prints it (4.6).
-- **Logging switched off part-way (SCHEMA.md §11)**: that is *order-dependent* but deterministic. With
-  `LOGEXTRACT_PRESERVE_LOG_LEVELS=true` it does not happen.
+- **Logging switched off part-way ([SCHEMA.md, known gaps](SCHEMA.md#8-known-gaps))**: that is
+  *order-dependent* but deterministic. With `LOGEXTRACT_PRESERVE_LOG_LEVELS=true` it does not happen.
 
 ## 5. Estimate for the whole suite
 
 Not needed: the whole suite was run (section 1). One run takes 129–159 s and writes 143 MB of
-JSONL (164–184 MB with `raw/`), a series of six about 15 minutes and about 1 GB, inside the estimate of
-USAGE.md §2.
+JSONL (164–184 MB with `raw/`); the series of six took 15 min 4 s and about 1 GB.
+
+Running it followed from the [cost gate](../../procedure/cost-gate.md)
+([Step 7](../../PROCEDURE.md#step-7-decide-what-to-run-repeatedly)): before the runs, one whole-suite
+run was estimated at about **2–4 minutes** and **60–150 MB** at the defaults (100–250 MB with
+`LOGEXTRACT_PRESERVE_LOG_LEVELS=true`), within the 5 minutes / 1 GB rule, and the suite needs no
+network. The estimate counted 593 test classes with 7,918 `@Test` / `@ParameterizedTest` methods
+(3,399 in 233 Jupiter classes, 4,520 in 360 JUnit 4 classes; 6 parameterised methods, 6 disabled),
+about 8,000 tests once parameterised rows are counted. These counts were made before
+[SURVEY.md](SURVEY.md) existed, by another count than `tools/count-size.py`'s. The basis:
+
+| Basis of the estimate | Measured |
+|---|---|
+| Representative selection (biased towards heavy classes: GraalVM JS bridge, HTTP stub servers, retries) | 714 tests, test plan 18.2 s (25 ms per test), 28 s per container run; 14.3 MB (20 KB per test) at the defaults, 20.5 MB (29 KB per test) with preserved levels |
+| `common` and `atlassian` packages (exploratory run, logging never switched off) | 2,654 tests, test plan 37.2 s (14 ms per test), 47 s per container run; 33.8 MB (13 KB per test) |
+| One ordinary class alone (`ReportUtilsTest`) | 8 s per container run: Gradle and JVM start-up |
+| Whole suite | ~8,000 tests × 14–25 ms + ~10 s start-up ≈ **2–4 min**; at the defaults about 70 % of the tests run after Log4j 2 has been switched off and add mainly lifecycle records (~7 KB per test), giving ≈ **60–150 MB**; with preserved levels 13–29 KB per test ≈ **100–250 MB** |
+| Step 8 series (warm-up + 5 runs, whole suite) | Estimated ≈ 15–25 minutes, 0.4–1.5 GB; **measured** 15 min 4 s (6 runs) and about 1 GB |
 
 ## 6. Recommendations for using these logs
 
 - **Align** application and test records on `session.key`; join outcomes on `session.id` /
-  `session.class_session_id` (USAGE.md §6).
+  `session.class_session_id` ([USAGE.md, reading the logs](USAGE.md#6-reading-the-logs)).
 - **Event key:** `ext.location_id` (99.35 % of the sessions identical as is, 99.95 % for the test
   thread). `statement_id` only for statements that use `{}` placeholders.
 - **Filter:** compare `attribution = test_thread` records when the order matters; keep
   `concurrent` records for volume or content checks (multiset of templates), not for sequences.
-- **Masks** before comparing texts: standard masks L0–L4 ([comparing-runs.md](../../log-record-standard/docs/comparing-runs.md)), plus `\$MockitoMock\$\w+` and
-  `\d{13}-[0-9a-f]{8}`. With them the application stream is identical in about 95–99 % of the sessions.
+- **Masks** before comparing texts: standard masks L0–L4
+  ([comparing-runs.md](../../log-record-standard/docs/comparing-runs.md)), with this project's L2
+  patterns from [analysis/determinism.py](analysis/determinism.py), plus `\$MockitoMock\$\w+` and
+  `\d{13}-[0-9a-f]{8}`. With them the application stream is identical in about 95–99 % of the
+  sessions.
 - **Do not use `stdout` records of `LLMOptimizedJsonTest`** as a training signal; they are the only
   records that exist in some runs and not in others.
 - **Choose the log-level setting on purpose.** `LOGEXTRACT_PRESERVE_LOG_LEVELS=true` gives
   41,771 application records instead of a mostly empty stream for the last 70 % of the suite, at the
-  price of three more failing tests (`McpCliHandlerTest`, SCHEMA.md §10 decision 4). Use the same
-  value in every run you compare.
+  price of three more failing tests (`McpCliHandlerTest`,
+  [SCHEMA.md, decision 4](SCHEMA.md#7-decisions)). Use the same value in every run you compare.
 
 ## 7. Reproducing
 
-From `log-extraction-projects/dm.ai/` (about 25 s for the build when the layers are cached, 15 minutes for the series):
+The series was run before this repository's shared `tools/` scripts existed, with the harness's own
+run script of that time: `WARMUP=true log-extraction/scripts/run-repeated.sh 5 log-extraction/runs -- -e LOGEXTRACT_PRESERVE_LOG_LEVELS=true`,
+from the old project folder, which made one warm-up run and then five runs, each in a fresh
+container. That script and folder no longer exist. The commands below are the same steps in the
+current layout, run from the repository root; they have not been run in this form. Unlike the
+original script, `tools/run-repeated.sh` makes no warm-up run and uses one container for all runs
+unless `--container-per-run` is given. About 25 s for the build when the layers are cached,
+15 minutes for the series:
 
 ```bash
 tools/build.sh dm-ai
@@ -225,21 +265,22 @@ tools/build.sh dm-ai
 tools/run-repeated.sh dm-ai -- -e LOGEXTRACT_PRESERVE_LOG_LEVELS=true
 ```
 
-Validate each run (from `log-extraction-projects/`, `pip install jsonschema referencing` first):
+Validate each run (the study used `pip install jsonschema referencing` and `python3`; the
+[uv command of USAGE.md](USAGE.md#5-validate-the-output) is the current way):
 
 ```bash
 for r in warmup run-1 run-2 run-3 run-4 run-5; do python3 log-record-standard/tools/validate.py data/dm-ai/runs/$r; done
 ```
 
-Analyse (from `log-extraction-projects/dm.ai/`; the runs are large):
+Analyse (the runs are large):
 
 ```bash
 python3 projects/dm-ai/analysis/determinism.py data/dm-ai/runs/run-{1,2,3,4,5} --json data/dm-ai/runs/determinism-report.json
 ```
 
 The runs are in `data/dm-ai/runs/` and the report in `data/dm-ai/runs/determinism-report.json`
-(both git-ignored). The failing tests are listed in the report under `tests.always_failing`. The check
-that the log-level setting changes outcomes:
+(both git-ignored). The failing tests are listed in the report under `tests.always_failing`. The
+check that the log-level setting changes outcomes:
 
 ```bash
 docker run --rm -v "$PWD/data/dm-ai/output/preserve-vs-default:/output" -e TEST_CLASSES=McpCliHandlerTest,CliCommandExecutorTest -e LOGEXTRACT_PRESERVE_LOG_LEVELS=true dm-ai-test-logs

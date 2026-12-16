@@ -1,40 +1,44 @@
-# Determinism of the extracted logs
+# microcks: determinism of the extracted logs
 
 Question: if the same test suite runs several times in the same image, do the extracted logs come
-out the same?
+out the same? ([procedure: determinism study](../../procedure/determinism-study.md))
 
 > The study was run with the pre-standard harness (record schema `1.0`), whose field names appear in
-> the figures below (`fork` scope, `test_class` category...). The harness now writes the
-> standard 1.0.0; [SCHEMA.md](SCHEMA.md) lists the renamed fields. `analysis/determinism.py` reads
-> only the standard format, and the pre-standard runs (including `runs-shared-jvm/`) were deleted, so
-> the figures below can be reproduced only by repeating the study with the current harness.
+> the figures below (`fork` scope, `test_class` category...; see [field names](#field-names-of-the-pre-standard-format)).
+> The harness now writes the standard 1.0.0. `analysis/determinism.py` reads only the standard
+> format, and the pre-standard runs were deleted, so the figures below can be reproduced only by
+> repeating the study with the current harness ([Reproducing](#7-reproducing)).
 
 **Short answer:**
 
-- Test outcomes and execution order are stable. Three tests vary, all for reasons outside the log
-  pipeline.
-- Harness logs are almost fully deterministic once variable tokens are masked.
-- Application logs split into two populations:
-  - **Unit tests: about 99% stable.** Logs are emitted on the test thread.
-  - **Integration tests: about 21% of sessions stable.** Logs are emitted by HTTP server and async
-    threads, and their number, order and session attribution depend on timing.
-- In every population, raw messages carry run-specific values (ids, ports, PIDs, durations, clock
-  values) that must be masked before comparing.
+- **Outcomes:** test execution order was identical in every run. Three tests changed outcome, all
+  for reasons outside the log pipeline: two GitLab download tests (external network) and one
+  randomised-delay timing test.
+- **Harness stream:** 99.4 % of sessions have the same event sequence in all 5 runs; almost fully
+  deterministic once variable tokens are masked.
+- **Application stream:** 83.4 % of sessions have the same event sequence. Unit-test sessions:
+  99.1 %; integration-test sessions: 21.2 %. Keeping only test-thread records gives 98.8 %.
+- **What the variation depends on:** in integration tests, the HTTP server, async and driver
+  threads that emit most application records, whose number, order and session attribution depend
+  on timing. In every population, raw messages carry run-specific values (ids, ports, PIDs,
+  durations, clock values) that must be masked before comparing.
+- **Whole suite:** the study ran the whole suite, so no estimate is needed.
 
 ## 1. Setup
 
 | | |
 |---|---|
-| Image | `microcks-test-logs`, built once from commit `dada0b44`. The same image (verified by a fully cached rebuild) was used for all runs. |
-| Suite | Entire suite: 744 tests in `commons/util`, `commons/model`, `commons/util-el`, `webapp`. Unit tests in one JVM per module, then each `*IT` class in a fresh JVM (`REUSE_FORKS=auto`). |
-| Docker mode | Docker-in-Docker (`--privileged`), image cache volume pre-filled |
+| System under test | Microcks, upstream commit `dada0b44` ([upstream.env](upstream.env)) |
+| Image and digest | `microcks-test-logs`, built once. The same image (verified by a fully cached rebuild) was used for all runs. The digest and the harness commit were not recorded. |
 | Host | Docker Desktop 29.9.3, Linux VM 7.0.14-linuxkit aarch64, 6 vCPU, 4 GB RAM |
-| Runs | 5 measured runs (`data/microcks/runs/run-1..5`), executed with `run-repeated.sh` (now `tools/run-repeated.sh`). Runs 1–2: 2026-11-26 20:28–20:36 UTC. Runs 3–5: 2026-11-27 05:10–05:20 UTC. The series was interrupted, so it was resumed after a Docker Desktop restart. Each half was preceded by one discarded warm-up run. |
+| Selection | Whole suite: 744 tests in `commons/util`, `commons/model`, `commons/util-el`, `webapp`. Unit tests in one JVM per module, then each `*IT` class in a fresh JVM (`REUSE_FORKS=auto`). Docker-in-Docker (`--privileged`), image cache volume pre-filled. |
+| Runs and dates | 5 measured runs, `run-1` … `run-5`. Runs 1–2: 2026-11-26 20:28–20:36 UTC. Runs 3–5: 2026-11-27 05:10–05:20 UTC. The series was interrupted and resumed after a Docker Desktop restart. Each half was preceded by one discarded warm-up run. |
 | Duration | 3 min 07 s – 3 min 48 s per run |
+| Validation | Schema `1.0` of the pre-standard harness: 0 invalid records out of 46,766 |
 | Analysis | `python3 analysis/determinism.py runs/run-{1..5} --json runs/determinism-report.json` |
 
 An earlier batch of 5 runs with every test in a single shared JVM per module (`runs-shared-jvm/`)
-is used for comparison in §5.
+is used for comparison in [3.4](#34-comparison-batch-one-shared-jvm-per-module).
 
 ## 2. Method
 
@@ -48,6 +52,9 @@ strict levels:
 | multiset | same bag of *event templates* (order ignored) |
 | template sequence | same ordered sequence of event templates |
 | L4 … L0 | same ordered sequence of messages after masking: L4 every number, L3 temp paths, host:port and IPs, L2 UUIDs, Mongo ObjectIds, hex ids and object hashes, L1 timestamps, L0 raw text |
+
+The mask levels are those of [standard: comparing runs](../../log-record-standard/docs/comparing-runs.md);
+the L2 identifiers are microcks's own (`MASKS` in [analysis/determinism.py](analysis/determinism.py)).
 
 The *event template* is `logger | message_template`, with numbers and ids masked inside the
 template too. Masking is needed because some libraries log pre-formatted strings without
@@ -63,6 +70,17 @@ Three extra **views** separate real behavioural variation from attribution effec
 A **record-level** pass aligns records position by position inside sessions whose template
 sequence is identical, and classifies each differing message by the first mask that makes it equal.
 
+### Field names of the pre-standard format
+
+The figures use the field names of schema `1.0`. Its main differences from the standard:
+`jvm.fork_id` → `process.id`; `source` → `caller`; `throwable` (structured frames) →
+`exception.stack_trace` (text); `arguments` → `message_arguments`; `mdc` → `context`;
+`trace` / `key_values` / `markers` / `elapsed_ms` → `ext.*`; `session.type` → `session.scope`
+(`fork` → `process`); phases `class_setup` / `test` / `class_teardown` / `fork` → `before_all` /
+`test_body` / `after_all` / `null`; origin categories `application` / `library` / `jdk` /
+`test_class` → `app` / `app_library` / `platform` / `test`; console lines had `INFO` / `WARN` and
+`STDOUT` / `STDERR`; `jdk` records went to `app-logs.jsonl`; `run-info.json` → `run.json`.
+
 ## 3. Results
 
 ### 3.1 Test outcomes and volume
@@ -77,8 +95,7 @@ sequence is identical, and classifies each differing message by the first mask t
 | app records at fork scope | 64 | 64 | 68 | 67 | 67 |
 | distinct app templates | 381 | 380 | 383 | 385 | 382 |
 
-- **Execution order of the 744 tests was identical in all runs.** Surefire's default filesystem
-  order is fixed inside the image.
+- **Execution order of the 744 tests was identical in all runs.**
 - **3 tests changed outcome:**
   - `ServiceServiceTest#testImportServiceDefinitionFromGitLabURL` and `…GitLabURL2` download from
     `gitlab.com`. They failed in runs 1, 2, 4 and 5 and passed in run 3 (and in the second warm-up).
@@ -88,8 +105,9 @@ sequence is identical, and classifies each differing message by the first mask t
     mock delay plus wall-clock timing, so it is inherently flaky.
 - **Volume is stable to within ±1%.** Test-thread app volume (2,996) is *exactly* equal whenever the
   external downloads behave the same. The extra records in runs 3 and 4 are the GitLab import
-  succeeding (run 3) and a remote `$ref` resolution failing once (run 4, see §4.5). The number of
-  background-thread records varies by only ±6.
+  succeeding (run 3) and a remote `$ref` resolution failing once (run 4, see
+  [4.5](#45-external-network-dependencies)). The number of background-thread records varies by
+  only ±6.
 
 ### 3.2 Session-level determinism
 
@@ -126,8 +144,22 @@ run and 353 (91.2 %) with identical frequency. Harness: 123 templates, 116 in ev
 | … equalised by number masking (PIDs, durations, counters, clock values) | 81 | 73 |
 | … equalised by path / port masking | 54 | 84 |
 | … equalised by timestamp masking | 0 | 4 |
-| … not equalised by any mask (map iteration order, §4.3) | 2 | 0 |
+| … not equalised by any mask (map iteration order, [4.3](#43-genuine-application-level-variation)) | 2 | 0 |
 | same thread pool (thread name with index masked) | 98.6 % | 99.8 % |
+
+### 3.4 Comparison batch: one shared JVM per module
+
+In the comparison batch (`runs-shared-jvm/`), all tests ran in one reused JVM per module. That is
+the plain `mvn test` default, but not what the project uses for ITs. Differences from the
+reference batch:
+
+- `TestControllerIT#testGRPCTesting` and `#testSoapUITesting` **failed in every run**, for
+  example `expected: <2> but was: <4>` ([4.6](#46-fork-strategy)).
+- Log determinism was the same: app template sequences 82.5 % (test-thread only 99.4 %), harness
+  99.7 %.
+
+Experiments B (slowed down) and C (isolated classes) of the procedure apply to a selection and were
+not run.
 
 ## 4. Sources of non-determinism
 
@@ -135,9 +167,9 @@ run and 353 (91.2 %) with identical frequency. Harness: 123 templates, 116 in ev
 
 In `*IT` classes, Microcks runs as a real Spring Boot server: the test calls it over HTTP. 94 % of
 application records are then emitted on `tomcat-handler-N` request threads, `task-N` async event
-listeners, `grpc-default-executor-N`, Mongo driver monitor threads, and so on. Their logs are
-attached to the test active *at emission time* (`attribution = concurrent`). That produces three
-effects:
+listeners, `grpc-default-executor-N`, Mongo driver monitor threads, and so on
+([FINDINGS.md](FINDINGS.md#2-concurrency)). Their logs are attached to the test active *at emission
+time* (`attribution = concurrent`). That produces three effects:
 
 - **Order changes (49 sessions):** the same records arrive in a different interleaving. The
   loggers involved are mostly `MessageService`, `RestController`, `DailyStatisticsFeeder`,
@@ -163,20 +195,22 @@ effects:
   fast the async work completed. `McpController` *SSE connection timed out for session {}*
   appears in runs 3–5 only.
 
-Removing concurrent records raises app session stability from 83.4 % to 98.8 %. **Logs emitted on
-the test thread are close to deterministic.**
+Kind: order, attribution and structural. Removing concurrent records (`test_thread_only` view)
+raises app session stability from 83.4 % to 98.8 %. **Logs emitted on the test thread are close to
+deterministic.**
 
 ### 4.2 Run-specific values in messages
 
-Present even when the event sequence is identical. Typical examples:
+Present even when the event sequence is identical (kind: value). Typical examples, and the mask
+level that equalises them:
 
 | Kind | Examples |
 |---|---|
-| Random ids | Mongo ObjectIds (`order:6b089257a0c633515ec34252`), service and test-result UUIDs, OpenTelemetry trace and span ids (`XTraceIdTextMapPropagator`), Testcontainers container ids, Netty channel ids, object identity hashes in library `toString()` (`MongoClient with metadata … @1a2b3c`) |
-| Ports and hosts | `mongo-java-server` random port, Spring `RANDOM_PORT`, Testcontainers mapped ports, client ephemeral ports (`L:/127.0.0.1:38777 - R:/127.0.0.1:59748`) |
-| Process and timing | PIDs (`Starting SoapControllerIT … with PID 576`), start-up durations (`Started SoapControllerIT in 2.823 seconds`), container start times (`started in PT0.105S`) |
+| Random ids (L2) | Mongo ObjectIds (`order:6b089257a0c633515ec34252`), service and test-result UUIDs, OpenTelemetry trace and span ids (`XTraceIdTextMapPropagator`), Testcontainers container ids, Netty channel ids, object identity hashes in library `toString()` (`MongoClient with metadata … @1a2b3c`) |
+| Ports and hosts (L3) | `mongo-java-server` random port, Spring `RANDOM_PORT`, Testcontainers mapped ports, client ephemeral ports (`L:/127.0.0.1:38777 - R:/127.0.0.1:59748`) |
+| Process and timing (L4) | PIDs (`Starting SoapControllerIT … with PID 576`), start-up durations (`Started SoapControllerIT in 2.823 seconds`), container start times (`started in PT0.105S`) |
 | Wall clock | `DailyStatisticsFeeder` *minuteKey / hourKey for statistic is 1211*. These values come from the time of day, so the same test logs different keys, and different templates fire, depending on when it runs. |
-| Temp paths | `protoc-jar` extraction directory (`/tmp/protocjar11218085016730254571/...`) |
+| Temp paths (L3) | `protoc-jar` extraction directory (`/tmp/protocjar11218085016730254571/...`) |
 
 ### 4.3 Genuine application-level variation
 
@@ -201,36 +235,39 @@ Present even when the event sequence is identical. Typical examples:
 
 64–68 app records per run are emitted outside any test: JVM start-up, and Spring contexts and
 schedulers shut down by JVM shutdown hooks (*Shutting down DailyStatisticsFeeder scheduler...*).
-Their number depends on what was still running at exit, so the fork-scope session is never stable.
+Their number depends on what was still running at exit, so the fork-scope session is never stable
+(kind: structural).
 
 ### 4.5 External network dependencies
 
 Some tests fetch live resources: GitLab API files and `raw.githubusercontent.com` `$ref` targets
-in the OpenAPI/AsyncAPI importer tests. Their outcome and logs depend on the remote service:
+in the OpenAPI/AsyncAPI importer tests. Their outcome and logs depend on the remote service
+(kinds: outcome, structural):
 
 - the GitLab tests failed in 4 of 5 runs;
 - in run 4, a remote reference could not be resolved once (*IOException while trying to resolve
   reference {}*, *Found no resource for reference {}*, *Ignoring the reference {} …*).
 
-The image itself runs Maven fully offline and has the protoc binary cached, so no *build*
-dependency is fetched at test time.
+### 4.6 Fork strategy
 
-## 5. Effect of the execution configuration
+The ITs share a static MongoDB Testcontainer (`AbstractBaseIT`). In one reused JVM per module (the
+comparison batch of [3.4](#34-comparison-batch-one-shared-jvm-per-module)), results imported by
+earlier IT classes leak into later ones, so `TestControllerIT#testGRPCTesting` and
+`#testSoapUITesting` fail. This is deterministic but wrong, and it disappears with one JVM per IT
+class. Spring context start-up logs move to whichever class first needs the cached context, which is
+stable as long as the test order is. So the fork strategy changes *which* logs and outcomes you get,
+but not how reproducible they are. Always compare runs made with the same `REUSE_FORKS` setting.
 
-In the comparison batch (`runs-shared-jvm/`), all tests ran in one reused JVM per module. That is
-the plain `mvn test` default, but not what the project uses for ITs. Differences from the
-reference batch:
+### What is not a source
 
-- `TestControllerIT#testGRPCTesting` and `#testSoapUITesting` **failed in every run**, for
-  example `expected: <2> but was: <4>`. The ITs share a static MongoDB Testcontainer
-  (`AbstractBaseIT`), so results imported by earlier IT classes leak into later ones. This is
-  deterministic but wrong, and it disappears with one JVM per IT class.
-- Log determinism was the same: app template sequences 82.5 % (test-thread only 99.4 %), harness
-  99.7 %. Spring context start-up logs move to whichever class first needs the cached context.
-  This is stable as long as the test order is.
+- **Test order.** Surefire's default filesystem order is fixed inside the image, and the execution
+  order was identical in every run.
+- **Build dependencies.** The image runs Maven fully offline and has the protoc binary cached, so
+  no build dependency is fetched at test time.
 
-So the fork strategy changes *which* logs and outcomes you get, but not how reproducible they are.
-Always compare runs made with the same `REUSE_FORKS` setting.
+## 5. Estimate for the whole suite
+
+Not applicable: the study ran the whole suite ([Setup](#1-setup)).
 
 ## 6. Recommendations for using these logs
 
@@ -251,9 +288,29 @@ Always compare runs made with the same `REUSE_FORKS` setting.
 5. **Use `session.key` to align runs and `session.id` to join the two files.** Use the lifecycle
    `status` to label sessions: failing runs of a normally passing test are natural anomaly examples
    (for example, run 1 of `testDelayStrategyRangedRandom`).
-6. **Ignore the process-scope session** (`session.scope = process`) or analyse it separately. Its contents
-   depend on shutdown timing.
+6. **Ignore the process-scope session** (`session.scope = process`) or analyse it separately. Its
+   contents depend on shutdown timing.
 
-The full machine-readable comparison, with examples for each category, is in
-`runs/determinism-report.json`. Regenerate it with
-`python3 analysis/determinism.py runs/run-{1..5} --json runs/determinism-report.json`.
+## 7. Reproducing
+
+Commands used for the study, with the pre-standard harness:
+
+- The runs: the harness's `run-repeated.sh` at the time, since replaced by
+  [tools/run-repeated.sh](../../tools/run-repeated.sh).
+- The analysis, from the harness folder at the time:
+  `python3 analysis/determinism.py runs/run-{1..5} --json runs/determinism-report.json`.
+
+Run times are in [Setup](#1-setup). The runs (`run-1` … `run-5`), the comparison batch
+`runs-shared-jvm/` and the report `runs/determinism-report.json` were deleted after the harness
+adopted the standard, so the figures above cannot be regenerated from them. Repeating the study with
+the current harness and tools uses the series of the
+[procedure](../../procedure/determinism-study.md#81-runs), with the selection, image and Docker
+arguments of [run.env](run.env):
+
+```bash
+tools/run-repeated.sh microcks
+```
+
+```bash
+python3 projects/microcks/analysis/determinism.py data/microcks/runs/run-{1..5} --json report.json
+```
