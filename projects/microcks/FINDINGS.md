@@ -9,7 +9,7 @@ Paths are relative to the upstream checkout `work/microcks/src`; Java paths unde
 
 - Upstream commit `dada0b444657328a0a78161c58bb425bf579af9f` ([upstream.env](upstream.env)).
 - Modules read: `commons/util`, `commons/model`, `commons/util-el`, `webapp`
-  ([SURVEY.md](SURVEY.md#decision)).
+  ([SURVEY.md](SURVEY.md#decision)); `minions/async` was read afterwards for the concurrency check only.
 - This record was written after the harness was built. It confirms in the sources what the harness
   documents state, and adds the concurrency check.
 
@@ -21,13 +21,40 @@ production code, its tests, the libraries on the tested paths and the build.
 | Module | Class | Evidence | Recommendation |
 |---|---|---|---|
 | `commons/util` | `none` | No construct that starts a thread or task in `src/main` or `src/test`. The libraries it calls (json-schema-validator, Avro, graphql-java for schema parsing in `util/graphql/GraphQLSchemaValidator.java`, Jackson) run on the caller's thread | Keep |
-| `commons/model` | `none` | Domain and event classes only (`domain/`, `event/`), no log statements; its one test class, `util/SanitizerTest.java`, is a plain unit test | Keep |
+| `commons/model` | `none` | Domain and event classes only (`domain/`, `event/`), no log statements; its one test class, `util/SanitizerTest.java`, is a plain unit test | Keep (excluded for having no log statements, [Decision](#9-decision)) |
 | `commons/util-el` | `none` | No construct that starts a thread or task. `util/el/EvaluationContext.java` keeps variables in a `ConcurrentHashMap`, a thread-safety construct that starts nothing | Keep |
 | `webapp` | `direct` | The production code starts threads, executors, scheduled and asynchronous tasks and servers (below) | Exclude |
+| `minions/async` | `direct` | The production code starts its own threads, a Quartz scheduler, message listeners and WebSocket server endpoints (below) | Exclude |
 
 **Parallel test execution set by the build:** none. No POM sets `parallel`, `threadCount` or
 `forkCount`, and no module has a `junit-platform.properties`; Surefire runs the test classes of a
 fork one after another.
+
+### `minions/async`: evidence
+
+Production code (`minions/async/src/main/java/io/github/microcks/minion/async/`):
+
+- `AsyncAPITestManager.java`: the inner class `AsyncAPITestThread extends Thread` owns an
+  `Executors.newSingleThreadExecutor()` on which the consumption tasks of a test run.
+- `handler/KafkaRequestReplyHandler.java`: `new Thread(this::consumeLoop, "kafka-request-reply-…")`,
+  a consumer loop on a thread of its own.
+- `ProducerScheduler.java`: `@Scheduled(every = "24h")` and a Quartz scheduler that triggers the
+  mock producers on timers.
+- `AsyncMockProducerTrigger.java`, `AsyncMockDefinitionUpdater.java`: `@Incoming` channels, which
+  SmallRye Reactive Messaging delivers on its own threads.
+- `producer/WebSocketProducerManager*.java`: `@ServerEndpoint` classes, served on server threads.
+- `producer/GooglePubSubProducerManager.java`: an `InstantiatingExecutorProvider` with its own executor
+  thread.
+- `consumer/*MessageConsumptionTask.java`: broker callbacks (MQTT, AMQP `basicConsume`, NATS,
+  Kafka, WebSocket) and `Thread.sleep(specification.getTimeoutMS())`, timeout-driven waits for
+  messages from a broker.
+
+Tests (`minions/async/src/test/java`): the `*IT` classes start Testcontainers brokers, and some tests
+start threads or executors themselves (`consumer/AMQPMessageConsumptionTaskIT.java`,
+`consumer/GooglePubSubMessageConsumptionTaskIT.java`, `consumer/AmazonSNSMessageConsumptionTaskIT.java`).
+
+Parallel test execution set by the build: none (no `parallel`, `threadCount` or `forkCount` in
+`pom.xml`, root or module).
 
 ### `webapp`: evidence
 
@@ -208,9 +235,10 @@ These follow from the modules in scope ([Decision](#9-decision)).
 
 ## 9. Decision
 
-- **In scope:** `commons/util`, `commons/model` and `commons/util-el`, all of concurrency class
-  `none`.
-- **Excluded:** `webapp`, concurrency class `direct` ([Concurrency](#2-concurrency)). Its
+- **In scope:** `commons/util` and `commons/util-el`, both of concurrency class `none`.
+- **Excluded:** `commons/model`, which has no log statements ([SURVEY.md](SURVEY.md#size-per-module)),
+  so its tests cannot produce application log records.
+- **Excluded:** `webapp` and `minions/async`, concurrency class `direct` ([Concurrency](#2-concurrency)). For `webapp`, its
   asynchronous listeners, schedulers, executors and servers log on background threads, so their
   records cannot be attributed to the test that caused them, and their order and count depend on
   timing. An earlier version of this decision kept `webapp` in scope against the recommendation; the

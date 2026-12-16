@@ -12,7 +12,7 @@
     "process": {
       "type": "object",
       "properties": {
-        "module": { "description": "Maven artifactIds of commons/util, commons/model and commons/util-el.", "enum": ["microcks-util", "microcks-model", "microcks-el"] }
+        "module": { "description": "Maven artifactIds of commons/util and commons/util-el.", "enum": ["microcks-util", "microcks-el"] }
       }
     },
     "ext": {

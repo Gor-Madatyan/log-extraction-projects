@@ -52,8 +52,8 @@ harness covers.
 
 - **Chosen for the source reading:** `commons/util`, `commons/model`, `commons/util-el` and
   `webapp`.
-- **Left out:** `minions/async`, `distro/uber` and `distro/uber-async-minion`. The existing documents
-  give no reason for leaving them out. The image holds only their POMs, because Maven reads every
+- **Left out:** `minions/async`, `distro/uber` and `distro/uber-async-minion`. `minions/async` is
+  concurrent ([FINDINGS.md](FINDINGS.md#2-concurrency)); the distro modules have no tests. The image holds only their POMs, because Maven reads every
   module POM of the reactor ([Dockerfile](Dockerfile)).
 
 The final modules in scope are decided in [FINDINGS.md](FINDINGS.md#9-decision).

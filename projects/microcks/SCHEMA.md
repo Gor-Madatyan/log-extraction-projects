@@ -61,8 +61,8 @@ test classes share the `io.github.microcks` packages with production code.
 - One JVM per Maven module (`reuseForks=true`, the Maven default) runs all its `*Test` classes. The
   modules in scope have no `*IT` class.
 - `process.module` is the Maven artifactId of the module whose tests the JVM runs:
-  `microcks-util` (`commons/util`), `microcks-model` (`commons/model`), `microcks-el`
-  (`commons/util-el`). The extension schema restricts it to these.
+  `microcks-util` (`commons/util`), `microcks-el` (`commons/util-el`). The extension schema
+  restricts it to these.
 - `process.started_at` is when the extractor initialised in the JVM: the first log event or the
   start of the test plan, whichever comes first.
 

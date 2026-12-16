@@ -30,8 +30,8 @@ COPY --from=upstream webapp/pom.xml webapp/
 # Modules in scope (projects/microcks/FINDINGS.md, section 9): compiled (main and test classes) and installed,
 # so that a module's tests see the jars of the modules it depends on; runtime classpath of each module.
 COPY --from=upstream commons commons
-RUN mvn -pl commons/util,commons/model,commons/util-el -am install -DskipTests \
- && mvn -pl commons/util,commons/model,commons/util-el dependency:build-classpath \
+RUN mvn -pl commons/util,commons/util-el -am install -DskipTests \
+ && mvn -pl commons/util,commons/util-el dependency:build-classpath \
       -DincludeScope=runtime -Dmdep.outputFile=target/runtime-classpath.txt
 
 # Extraction tooling.
