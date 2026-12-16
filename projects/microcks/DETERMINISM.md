@@ -8,6 +8,11 @@ out the same? ([procedure: determinism study](../../procedure/determinism-study.
 > The harness now writes the standard 1.0.0. `analysis/determinism.py` reads only the standard
 > format, and the pre-standard runs were deleted, so the figures below can be reproduced only by
 > repeating the study with the current harness ([Reproducing](#7-reproducing)).
+>
+> The study's selection included `webapp`, which is no longer in scope
+> ([FINDINGS.md](FINDINGS.md#9-decision)): its integration-test sessions, background threads,
+> Testcontainers and `REUSE_FORKS` setting below concern that module only. Repeating the study with
+> the current harness covers only the modules in scope.
 
 **Short answer:**
 
@@ -304,7 +309,7 @@ Run times are in [Setup](#1-setup). The runs (`run-1` … `run-5`), the comparis
 `runs-shared-jvm/` and the report `runs/determinism-report.json` were deleted after the harness
 adopted the standard, so the figures above cannot be regenerated from them. Repeating the study with
 the current harness and tools uses the series of the
-[procedure](../../procedure/determinism-study.md#81-runs), with the selection, image and Docker
+[procedure](../../procedure/determinism-study.md#81-runs), with the selection, image and run
 arguments of [run.env](run.env):
 
 ```bash

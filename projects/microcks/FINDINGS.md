@@ -25,8 +25,6 @@ production code, its tests, the libraries on the tested paths and the build.
 | `commons/util-el` | `none` | No construct that starts a thread or task. `util/el/EvaluationContext.java` keeps variables in a `ConcurrentHashMap`, a thread-safety construct that starts nothing | Keep |
 | `webapp` | `direct` | The production code starts threads, executors, scheduled and asynchronous tasks and servers (below) | Exclude |
 
-`webapp` is in the harness's scope despite this class; see [Decision](#9-decision).
-
 **Parallel test execution set by the build:** none. No POM sets `parallel`, `threadCount` or
 `forkCount`, and no module has a `junit-platform.properties`; Surefire runs the test classes of a
 fork one after another.
@@ -178,40 +176,43 @@ Libraries on the tested paths that run their own threads: the MongoDB driver and
 | Pitfall | Where in the sources | Handling in the harness |
 |---|---|---|
 | [P1](../../procedure/pitfalls.md) retries, result caches | None: no `rerunFailingTestsCount`, no `.mvn/extensions.xml` | None needed |
-| P2 build overrides a setting | JaCoCo's agent only in the `coverage` profile; `reuseForks` set only in profiles | `-DargLine`, `-DreuseForks` and `-Dtest` on the command line ([run-tests.sh](docker/run-tests.sh)) |
+| P2 build overrides a setting | JaCoCo's agent only in the `coverage` profile; `reuseForks` set only in profiles | `-DargLine` and `-Dtest` on the command line ([run-tests.sh](docker/run-tests.sh)) |
 | P3 several bindings | Logback is the only SLF4J binding declared | Logback captured; logging configuration replaced through `-Dlogback.configurationFile` and `-Dlogging.config` |
-| P4 several backends | One backend (Logback); `java.util.logging` used by the JDK `HttpClient` and gRPC | One appender; JUL bridged to SLF4J by the extractor; no `ext.logging_backend` |
-| P5 data in `statement_id` | Bridged JUL messages arrive pre-formatted; `util/SafeLogger.java` sits between the call site and SLF4J | Not handled: the extension has no `ext.location_id` ([SCHEMA.md](SCHEMA.md#known-gaps)) |
-| P6 clock resolution | Logback and lifecycle timestamps; background threads | `timestamp_order` warning, explained in [SCHEMA.md](SCHEMA.md#known-gaps) |
+| P4 several backends | One backend (Logback); `java.util.logging` used by the JDK `HttpClient` and gRPC, both in `webapp` | One appender; JUL bridged to SLF4J by the extractor; no `ext.logging_backend` |
+| P5 data in `statement_id` | Bridged JUL messages arrive pre-formatted; `util/SafeLogger.java` sits between the call site and SLF4J; both in `webapp` | Not applicable to the modules in scope; the extension has no `ext.location_id` |
+| P6 clock resolution | Logback and lifecycle timestamps | `timestamp_order` warning, explained in [SCHEMA.md](SCHEMA.md#known-gaps) |
 | P7 exit status | Maven exits 0 with `-Dmaven.test.failure.ignore=true`, which the harness needs so that every module runs | Exit code computed from the records |
-| P8 platform output | JVM warning when Mockito attaches its agent | `platform` category, `harness-logs.jsonl` |
-| P9 fork strategy | `it` and `coverage` profiles use `reuseForks=false` for `*IT`; ITs share a static MongoDB container (`web/AbstractBaseIT.java`) | Unit tests one JVM per module, each `*IT` class its own JVM (`REUSE_FORKS=auto`) |
-| P10 logging outside the test | `webapp` background threads ([Concurrency](#2-concurrency)); Spring contexts closed by shutdown hooks | `attribution = concurrent`; process scope for start-up and shutdown |
-| P11 tests that cannot run in isolation | Network and moving container tags ([section 6](#6-external-needs-and-timing-dependent-logging)) | Not excluded: they run and their outcome depends on the remote services |
-| P12 infrastructure of their own | Testcontainers in `*IT` classes and `OAuth2AuthorizeClientProviderTest` | Docker daemon inside the container (`--privileged`) or the host's socket |
+| P8 platform output | JVM warning when Mockito attaches its agent (`commons/util` uses Mockito) | `platform` category, `harness-logs.jsonl` |
+| P9 fork strategy | `it` and `coverage` profiles use `reuseForks=false` for `*IT`; every `*IT` class is in `webapp` | Not applicable: one JVM per module, the Maven default |
+| P10 logging outside the test | `webapp` background threads ([Concurrency](#2-concurrency)) | `webapp` excluded ([Decision](#9-decision)); the modules in scope start no thread |
+| P11 tests that cannot run in isolation | Network and moving container tags ([section 6](#6-external-needs-and-timing-dependent-logging)) | In scope: the `commons/util` validator tests with `raw.githubusercontent.com` base URIs. Not excluded: they run and their outcome depends on the remote service |
+| P12 infrastructure of their own | Testcontainers in `*IT` classes and `OAuth2AuthorizeClientProviderTest`, all in `webapp` | Not applicable: no Docker daemon needed |
 | P13 volume | Not measured per class | – |
 | P14 throttled logging | None found | – |
 
 ## 8. Consequences
 
-- Build adjustments the image needs ([Dockerfile](Dockerfile)): install the commons modules into the
-  local repository (the `webapp` tests use their jars); compile main and test classes; record each
-  module's runtime classpath for the origin rules; resolve every dependency and plugin, Surefire's
-  JUnit Platform provider and the protoc binary in advance so that tests run with `mvn -o`; skip
-  Spotless and the git hooks; provide a Docker daemon for Testcontainers; keep `samples/` next to
-  `webapp`.
-- Tests that cannot run reproducibly: the network-dependent tests and the Testcontainers images with
-  moving tags ([section 6](#6-external-needs-and-timing-dependent-logging)),
-  `RestControllerIT#testDelayStrategyRangedRandom`, and every `webapp` test whose logs come from
-  background threads.
-- Expected gaps: records of `webapp` background threads attributed to whichever test is active;
-  `caller` and `statement_id` of records logged through `SafeLogger`; no event key that leaves the
-  template out.
-- The fuzz test runs only in upstream's `fuzz` profile and is not part of the harness's suite.
+These follow from the modules in scope ([Decision](#9-decision)).
+
+- Build adjustments the image needs ([Dockerfile](Dockerfile)): compile main and test classes of the
+  modules in scope; record each module's runtime classpath for the origin rules; resolve every
+  dependency and plugin and Surefire's JUnit Platform provider in advance so that tests run with
+  `mvn -o`; skip Spotless and the git hooks. Maven reads every module POM of the reactor, so the
+  image needs the POMs of the modules left out, but not their sources.
+- Tests that cannot run reproducibly: the `commons/util` validator tests that pass
+  `raw.githubusercontent.com` base URIs
+  ([section 6](#6-external-needs-and-timing-dependent-logging)).
+- Expected gaps: no event key that leaves the template out.
+- The output of the `Random*ELFunction`, `NowELFunction` and `UUIDELFunction` classes of
+  `commons/util-el` changes per call, so log messages that contain it differ between runs.
 
 ## 9. Decision
 
-The modules in scope are `commons/util`, `commons/model`, `commons/util-el` and `webapp`, the
-modules the harness covers. `webapp` is in scope although its concurrency class is `direct`, for
-which the procedure recommends exclusion. The modules left out are those of
-[SURVEY.md](SURVEY.md#decision).
+- **In scope:** `commons/util`, `commons/model` and `commons/util-el`, all of concurrency class
+  `none`.
+- **Excluded:** `webapp`, concurrency class `direct` ([Concurrency](#2-concurrency)). Its
+  asynchronous listeners, schedulers, executors and servers log on background threads, so their
+  records cannot be attributed to the test that caused them, and their order and count depend on
+  timing. An earlier version of this decision kept `webapp` in scope against the recommendation; the
+  human reversed it.
+- The modules not read are left out as decided in [SURVEY.md](SURVEY.md#decision).

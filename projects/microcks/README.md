@@ -1,7 +1,7 @@
 # microcks test-log extraction
 
-Runs the tests of the Microcks modules `commons/util`, `commons/model`, `commons/util-el` and
-`webapp` in a self-contained Docker image and writes every log line produced during test execution
+Runs the tests of the Microcks modules in scope ([FINDINGS.md](FINDINGS.md#9-decision)) in a
+self-contained Docker image and writes every log line produced during test execution
 in the [log-record standard](../../log-record-standard/README.md) 1.0.0 with the microcks extension
 1.0.0 ([SCHEMA.md](SCHEMA.md)). Every record carries its test session, a stable cross-run
 `session.key`, the raw `message_template`, the `caller` of the log statement and a `statement_id`,
@@ -13,7 +13,7 @@ Microcks source file or POM is modified; the extractor is injected at test time.
 | File | Content |
 |---|---|
 | `app-logs.jsonl` | Log statements from the **application**: Microcks production code and the third-party libraries it runs with |
-| `harness-logs.jsonl` | Log statements from **test classes**, the **test tooling** (JUnit, Spring Test, Mockito, Testcontainers, in-memory MongoDB...) and the JDK alone, plus test lifecycle events (start, phase, finish, outcome, duration, failure) |
+| `harness-logs.jsonl` | Log statements from **test classes**, the **test tooling** (JUnit, Surefire, Mockito...) and the JDK alone, plus test lifecycle events (start, phase, finish, outcome, duration, failure) |
 | `run.json` | Run manifest: selection, environment, settings, processes, counts, completeness, exit code |
 | `raw/` | Container console output and Surefire reports |
 
@@ -29,22 +29,19 @@ Run a selection:
 
 ```bash
 docker run --rm -v "$PWD/data/microcks/out:/output" \
-  -e TEST_CLASSES=OpenAPIImporterTest,ServiceServiceTest microcks-test-logs
+  -e TEST_CLASSES=TemplateEngineTest,OpenAPISchemaValidatorTest microcks-test-logs
 ```
 
 There is no representative selection file (`scripts/sample-classes.txt`).
 
-Run the whole suite, unit and integration tests (744 tests in the determinism runs). `--privileged`
-and the cache volume are needed only for the Testcontainers-based tests, which run against a Docker
-daemon inside the container ([USAGE.md](USAGE.md#docker-modes)):
+Run the whole suite (no Docker daemon or privileges needed):
 
 ```bash
-docker run --rm --privileged -v microcks-test-logs-docker:/var/lib/docker \
-  -v "$PWD/data/microcks/out:/output" microcks-test-logs
+docker run --rm -v "$PWD/data/microcks/out:/output" microcks-test-logs
 ```
 
-The whole suite was run five times with the pre-standard harness; with the current harness, only
-its unit scope was run ([results](#results-of-the-reference-runs)).
+The whole suite of the modules in scope has not been run as such; the
+[reference runs](#results-of-the-reference-runs) also included `webapp`.
 
 Validate an output directory:
 
@@ -76,7 +73,7 @@ projects/microcks/
 ├── SCHEMA.md                       # the microcks extension of the standard
 ├── USAGE.md                        # build, run, variables, validation, reading the logs
 ├── DETERMINISM.md                  # repeat-run study
-├── Dockerfile                      # image: JDK 25 + Maven + compiled Microcks + offline deps + dockerd
+├── Dockerfile                      # image: JDK 25 + Maven + compiled Microcks + offline deps
 ├── Dockerfile.dockerignore
 ├── .gitignore
 ├── run.env                         # how tools/run.sh runs the harness
@@ -94,6 +91,9 @@ projects/microcks/
 Run output goes to `data/microcks/` (git-ignored).
 
 ## Results of the reference runs
+
+These runs were made while `webapp` was still in scope, so they include its tests; the exclusion of
+`webapp` ([FINDINGS.md](FINDINGS.md#9-decision)) came later.
 
 | Run | Tests | Duration | `app-logs.jsonl` | `harness-logs.jsonl` | Validation |
 |---|---|---|---|---|---|
@@ -153,19 +153,15 @@ Details in [DETERMINISM.md](DETERMINISM.md); the whole suite was run, five times
 
 ## Requirements and limitations
 
-- **Docker.** The Testcontainers-based tests (every `*IT` class and
-  `OAuth2AuthorizeClientProviderTest`) need a Docker daemon: one inside the container
-  (`--privileged`), or the host's socket, in which some `TestControllerIT` tests fail
-  ([USAGE.md](USAGE.md#docker-modes)). Without Docker, those tests fail.
-- **Network.** The build downloads dependencies. The tests themselves also need network: some
-  import files from `gitlab.com` or resolve `$ref`s on `raw.githubusercontent.com`, and the first
-  Docker-in-Docker run pulls the Testcontainers images.
-- **Process model.** Unit tests run in one JVM per module, each `*IT` class in its own JVM, one
-  after another ([SCHEMA.md](SCHEMA.md#process-model)).
+- **Docker.** Only to build and run the image; the tests need no Docker daemon.
+- **Network.** The build downloads dependencies. Some `commons/util` validator tests also need
+  network at test time: they pass `raw.githubusercontent.com` base URIs.
+- **Process model.** One JVM per module, one after another
+  ([SCHEMA.md](SCHEMA.md#process-model)).
 - **Volume.** See the record counts of the [reference runs](#results-of-the-reference-runs).
-- **Concurrency.** The production code of `webapp` is concurrent (class `direct` in
-  [FINDINGS.md](FINDINGS.md#2-concurrency)). In its integration tests most application records come
-  from background threads and are attributed to whichever test is active.
+- **Excluded module.** `webapp` is not tested: its production code is concurrent (class `direct`
+  in [FINDINGS.md](FINDINGS.md#2-concurrency)), so its records could not be attributed to the test
+  that caused them.
 - **Known gaps:** [SCHEMA.md](SCHEMA.md#known-gaps).
-- **Not run:** the verification checks V1–V13, the whole suite with the current harness, and the
-  fuzz test (`MicrocksApplicationFuzz`, upstream's `fuzz` profile).
+- **Not run:** the verification checks V1–V13, and the whole suite of the modules in scope with the
+  current harness.

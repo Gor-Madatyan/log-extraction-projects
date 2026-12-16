@@ -51,8 +51,7 @@ This survey was written after the harness was built, so the decision records the
 harness covers.
 
 - **Chosen for the source reading:** `commons/util`, `commons/model`, `commons/util-el` and
-  `webapp`, the modules whose tests the harness runs (default of `TEST_MODULES` in
-  [docker/run-tests.sh](docker/run-tests.sh); [SCHEMA.md](SCHEMA.md#process-model)).
+  `webapp`.
 - **Left out:** `minions/async`, `distro/uber` and `distro/uber-async-minion`. The existing documents
   give no reason for leaving them out. The image holds only their POMs, because Maven reads every
   module POM of the reactor ([Dockerfile](Dockerfile)).
