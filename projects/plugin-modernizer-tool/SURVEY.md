@@ -37,3 +37,11 @@ Column definitions: header of [tools/count-size.py](../../tools/count-size.py).
     `plugin-modernizer-core/src/main/java/io/jenkins/tools/pluginmodernizer/core/visitors/UpdateScmUrlVisitor.java`
     (one call, missing from `main_log`).
   - `test_methods` counts annotations, not parameterised rows.
+
+## Decision
+
+- **Chosen for the source reading:** `plugin-modernizer-cli` and `plugin-modernizer-core`, the
+  modules that have tests and a log density of at least 2.5.
+- **Left out:** no module.
+
+The final modules in scope are decided in [FINDINGS.md](FINDINGS.md#9-decision).

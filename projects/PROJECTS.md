@@ -48,7 +48,7 @@ listed.
 | microcks | 2 | 20.2 | 21.6 | 23.0 | 24.5 | 25.9 |
 | openapi-generator | 1 | 6.7 | 6.7 | 6.7 | 6.7 | 6.7 |
 | pf4j | 1 | 30.3 | 30.3 | 30.3 | 30.3 | 30.3 |
-| plugin-modernizer-tool | 2 | 31.9 | 35.6 | 39.3 | 43.1 | 46.8 |
+| plugin-modernizer-tool | 1 | 46.8 | 46.8 | 46.8 | 46.8 | 46.8 |
 | sonar-delphi | 1 | 24.8 | 24.8 | 24.8 | 24.8 | 24.8 |
 | super-fields | 1 | 2.5 | 2.5 | 2.5 | 2.5 | 2.5 |
 | swagger-core | 2 | 2.5 | 2.9 | 3.4 | 3.8 | 4.2 |
@@ -61,7 +61,7 @@ Every module in scope is one sample, whatever its project.
 
 | modules | Q0 | Q1 | Q2 | Q3 | Q4 |
 |---:|---:|---:|---:|---:|---:|
-| 14 | 2.5 | 4.8 | 24.6 | 29.2 | 63.3 |
+| 13 | 2.5 | 4.2 | 24.3 | 25.9 | 63.3 |
 
 A project with more modules in scope weighs more in the pooled quartiles.
 
@@ -85,7 +85,6 @@ The classes move with the median when the sample changes; recompute them togethe
 | microcks | `commons/util-el` | 25.9 | 24 | 12 | DENSE |
 | openapi-generator | `modules/openapi-generator` | 6.7 | 924 | 396 | SPARSE |
 | pf4j | `pf4j` | 30.3 | 144 | 68 | DENSE |
-| plugin-modernizer-tool | `plugin-modernizer-cli` | 31.9 | 24 | 17 | DENSE |
 | plugin-modernizer-tool | `plugin-modernizer-core` | 46.8 | 264 | 38 | DENSE |
 | sonar-delphi | `sonar-delphi-plugin` | 24.8 | 11 | 5 | DENSE |
 | super-fields | `superfields` | 2.5 | 12 | 25 | SPARSE |
