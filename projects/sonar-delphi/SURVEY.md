@@ -46,3 +46,14 @@ Column definitions: header of [tools/count-size.py](../../tools/count-size.py).
     have `@ParameterizedTest` methods.
   - `docs/delphi-custom-rules-example` is a Maven module (listed in `docs/pom.xml`) that serves as
     a documentation example of a custom rule.
+
+## Decision
+
+- **Chosen for the source reading:** `sonar-delphi-plugin`, the only module that has tests and a log
+  density of at least 2.5.
+- **Left out, though it holds most of the log statements:** `delphi-frontend`, whose log density is
+  below 2.5. Its code still runs, as a dependency, in the tests of `sonar-delphi-plugin`.
+- **Left out as a module:** `its`, which has no production code and no log statements of its own.
+- **Left out:** every other module, because it has no tests or a log density below 2.5 (table above).
+
+The final modules in scope are decided in [FINDINGS.md](FINDINGS.md#9-decision).
