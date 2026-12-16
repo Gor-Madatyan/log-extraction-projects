@@ -250,7 +250,12 @@ Gaps expected:
 
 ## 9. Decision
 
-- Modules in scope: `metastore2`, the only module, as the harness was built.
-- The concurrency check classes it `direct` (section 2), whose recommendation is to exclude it;
-  with no module left, the project would be dropped. This conflict was reported to the human; the
-  decision is recorded here once it is made.
+Approved by the human: `metastore2` stays in scope despite its `direct` class (section 2).
+
+- Modules in scope: `metastore2`, the only module.
+- Reason: the production schedulers are not reached by the tests, except in the classes that switch
+  monitoring on (`repo.monitoring.enabled=true`, or a `MonitoringScheduler` built by the test) and
+  that are therefore left out (below). The other scheduled path is disabled in the test
+  configuration, and requests run on the test thread (MockMvc).
+- Test classes to leave out, because they run the production scheduler thread:
+  `ActuatorPrometheusTest`, `MonitoringSchedulerTest`, `IIpMonitoringDaoTest`.
