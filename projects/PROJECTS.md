@@ -19,7 +19,8 @@ projects.
     distribution down;
   - its code is deterministic: a module whose production code is concurrent or parallel (concurrency
     class `direct` in the [concurrency check](../procedure/survey-and-schema.md#concurrency-check)) is
-    left out, because the order and count of its log records depend on timing;
+    left out, because the order and count of its log records depend on timing, unless the project's
+    `FINDINGS.md` records an explicit human decision to include it despite the class;
   - it is real project code: generated or demonstration modules (for example the `samples/` modules
     of a code generator) are left out, because their code is produced, not written, and says nothing
     about how the project logs.

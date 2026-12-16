@@ -26,7 +26,7 @@ in the build files.
 
 | Module | Class | Evidence | Recommendation |
 |---|---|---|---|
-| `dmtools-core` | `direct` | Production code starts threads of its own: see the list below | **Exclude** (the procedure's rule for `direct`). This conflicts with the current scope (section 9); the human decides |
+| `dmtools-core` | `direct` | Production code starts threads of its own: see the list below | The procedure's rule for `direct` is to exclude. **Included by the human's decision** (section 9) |
 | `dmtools-mcp-annotations` | `none` | Annotation types and plain definition classes only (`dmtools-mcp-annotations/src/main/java/com/github/istin/dmtools/mcp/`) | Keep (not in scope: no tests) |
 | `dmtools-annotation-processor` | `none` | `MCPToolProcessor` runs inside `javac` at compile time and generates source code; it starts no thread | Keep (not in scope: no tests) |
 
@@ -225,5 +225,11 @@ How the harness handles each of these: [SCHEMA.md, decisions](SCHEMA.md#7-decisi
 - **Excluded:** `dmtools-mcp-annotations` and `dmtools-annotation-processor` (no tests); the
   `integrationTest` source set (live services and credentials); `*CliJarSmokeTest` (upstream's own
   exclusion).
-- **Open:** section 2 classes `dmtools-core` as `direct`, for which the procedure recommends
-  exclusion. The human has not decided on the scope in the light of that class.
+- **Decision on the `direct` class:** section 2 classes `dmtools-core` as `direct`, for which the
+  procedure recommends exclusion. The human decided to include the module explicitly, despite the
+  class. Reason: the concurrency affects only the order of records written by worker threads
+  relative to the test thread; the set of records is the same from run to run. The harness records
+  this with `attribution = concurrent` and `timestamp_order` ([SCHEMA.md, known gaps](SCHEMA.md#8-known-gaps)),
+  and the determinism study measures the effect ([DETERMINISM.md](DETERMINISM.md#44-worker-threads-order-attribution)).
+  Users of the logs compare sequences on the test thread only and the other records as a multiset
+  ([DETERMINISM.md, recommendations](DETERMINISM.md#6-recommendations-for-using-these-logs)).
