@@ -59,3 +59,13 @@ Column definitions: header of [tools/count-size.py](../../tools/count-size.py).
   - `test_methods` counts annotations, not parameterised rows or TestNG data providers; the tests
     use TestNG, and `swagger-core` has `@DataProvider` methods whose rows the count does not
     expand.
+
+## Decision
+
+- **Chosen for the source reading:** `modules/swagger-core`, `modules/swagger-integration` and
+  `modules/swagger-jaxrs2`, the modules that have tests and a log density of at least 2.5.
+- **Left out as a module:** `modules/swagger-java17-support`, which has no production code and no
+  log statements of its own. It is built only on JDK 17 and later (profile `java-17-modules`).
+- **Left out:** every other module, because it has no tests or a log density below 2.5 (table above).
+
+The final modules in scope are decided in [FINDINGS.md](FINDINGS.md#9-decision).

@@ -51,7 +51,7 @@ listed.
 | plugin-modernizer-tool | 2 | 31.9 | 35.6 | 39.3 | 43.1 | 46.8 |
 | sonar-delphi | 1 | 24.8 | 24.8 | 24.8 | 24.8 | 24.8 |
 | super-fields | 1 | 2.5 | 2.5 | 2.5 | 2.5 | 2.5 |
-| swagger-core | 3 | 2.5 | 3.4 | 4.2 | 4.5 | 4.8 |
+| swagger-core | 2 | 2.5 | 2.9 | 3.4 | 3.8 | 4.2 |
 
 Quartiles of a project with one to a few modules describe those modules, not a distribution.
 
@@ -61,7 +61,7 @@ Every module in scope is one sample, whatever its project.
 
 | modules | Q0 | Q1 | Q2 | Q3 | Q4 |
 |---:|---:|---:|---:|---:|---:|
-| 15 | 2.5 | 4.5 | 24.3 | 28.1 | 63.3 |
+| 14 | 2.5 | 4.8 | 24.6 | 29.2 | 63.3 |
 
 A project with more modules in scope weighs more in the pooled quartiles.
 
@@ -90,5 +90,4 @@ The classes move with the median when the sample changes; recompute them togethe
 | sonar-delphi | `sonar-delphi-plugin` | 24.8 | 11 | 5 | DENSE |
 | super-fields | `superfields` | 2.5 | 12 | 25 | SPARSE |
 | swagger-core | `modules/swagger-core` | 2.5 | 28 | 531 | SPARSE |
-| swagger-core | `modules/swagger-integration` | 4.8 | 7 | 1 | SPARSE |
 | swagger-core | `modules/swagger-jaxrs2` | 4.2 | 16 | 489 | SPARSE |
