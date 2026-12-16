@@ -35,3 +35,12 @@ Column definitions: header of [tools/count-size.py](../../tools/count-size.py).
   - The log density is low (2.7 per kLOC overall) and the project has few log statements in total.
   - `test_log` is 0: tests do not call a logger directly.
   - `test_methods` counts annotations, not parameterised rows.
+
+## Decision
+
+- **Chosen for the source reading:** `superfields`, the only module that has tests and a log density
+  of at least 2.5.
+- **Left out:** `demo-v14`, a demonstration application of the components, which has no tests. Its
+  code is not real project code for this research, and no test of `superfields` runs it.
+
+The final modules in scope are decided in [FINDINGS.md](FINDINGS.md#9-decision).
