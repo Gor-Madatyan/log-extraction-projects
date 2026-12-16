@@ -43,7 +43,7 @@ listed.
 | project | modules | Q0 | Q1 | Q2 | Q3 | Q4 |
 |---|---:|---:|---:|---:|---:|---:|
 | dm-ai | 1 | 24.3 | 24.3 | 24.3 | 24.3 | 24.3 |
-| hakunapi | 5 | 2.9 | 3.8 | 4.7 | 6.8 | 25.4 |
+| hakunapi | 2 | 4.7 | 9.9 | 15.1 | 20.2 | 25.4 |
 | metastore2 | 1 | 63.3 | 63.3 | 63.3 | 63.3 | 63.3 |
 | microcks | 2 | 20.2 | 21.6 | 23.0 | 24.5 | 25.9 |
 | openapi-generator | 1 | 6.7 | 6.7 | 6.7 | 6.7 | 6.7 |
@@ -61,7 +61,7 @@ Every module in scope is one sample, whatever its project.
 
 | modules | Q0 | Q1 | Q2 | Q3 | Q4 |
 |---:|---:|---:|---:|---:|---:|
-| 18 | 2.5 | 4.3 | 13.5 | 25.8 | 63.3 |
+| 15 | 2.5 | 4.8 | 24.3 | 28.1 | 63.3 |
 
 A project with more modules in scope weighs more in the pooled quartiles.
 
@@ -77,14 +77,11 @@ The classes move with the median when the sample changes; recompute them togethe
 
 | project | module | log_density | main_log | test_classes | class |
 |---|---|---:|---:|---:|---|
-| dm-ai | `dmtools-core` | 24.3 | 2270 | 662 | DENSE |
-| hakunapi | `src-community/hakunapi-bytes` | 3.8 | 5 | 8 | SPARSE |
-| hakunapi | `src/hakunapi-source-gpkg` | 2.9 | 5 | 3 | SPARSE |
+| dm-ai | `dmtools-core` | 24.3 | 2270 | 662 | SPARSE |
 | hakunapi | `src/hakunapi-source-postgis` | 4.7 | 9 | 3 | SPARSE |
-| hakunapi | `src/hakunapi-telemetry` | 6.8 | 1 | 1 | SPARSE |
 | hakunapi | `webapp-jakarta/hakunapi-simple-webapp-jakarta` | 25.4 | 14 | 1 | DENSE |
 | metastore2 | `.` | 63.3 | 649 | 85 | DENSE |
-| microcks | `commons/util` | 20.2 | 30 | 14 | DENSE |
+| microcks | `commons/util` | 20.2 | 30 | 14 | SPARSE |
 | microcks | `commons/util-el` | 25.9 | 24 | 12 | DENSE |
 | openapi-generator | `modules/openapi-generator` | 6.7 | 924 | 396 | SPARSE |
 | pf4j | `pf4j` | 30.3 | 144 | 68 | DENSE |
