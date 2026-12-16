@@ -60,3 +60,19 @@ Column definitions: header of [tools/count-size.py](../../tools/count-size.py).
   - The modules sit under three aggregator POMs (`src`, `src-community`, `webapp-jakarta`) listed in
     the root `pom.xml`.
   - `test_methods` counts annotations, not parameterised rows.
+
+## Decision
+
+- **Chosen for the source reading:** `src/hakunapi-source-postgis` and
+  `webapp-jakarta/hakunapi-simple-webapp-jakarta`; then `src/hakunapi-source-gpkg`, to replace
+  `hakunapi-source-postgis` once reading the sources showed that its tests reach none of its log
+  statements ([FINDINGS.md](FINDINGS.md#9-decision)).
+- **Left out, though they have tests and a log density of at least 2.5:**
+  `src-community/hakunapi-bytes` and `src/hakunapi-telemetry`. The research already has enough
+  modules of low log density; these can be taken in later if a need arises.
+- **Left out as a module:** `webapp-jakarta/hakunapi-simple-webapp-test-jakarta`, which has no
+  production code and no log statements of its own. Whether its tests count as tests of
+  `hakunapi-simple-webapp-jakarta` is decided in [FINDINGS.md](FINDINGS.md#9-decision).
+- **Left out:** every other module, because it has no tests or a log density below 2.5 (table above).
+
+The final modules in scope are decided in [FINDINGS.md](FINDINGS.md#9-decision).
