@@ -260,13 +260,7 @@ P6 and P7 depend on the capture design, not on the sources.
   only by `CommandLineITCase`, which runs the CLI in a child process against Docker, WireMock and the
   network; its unit tests reach none of them ([Logging](#5-logging)), so without that test the module
   produces no application records of its own.
-- **Open question, not decided yet:** how the harness handles the core's recipe tests that resolve
-  POMs and version metadata from the live repositories ([External needs](#6-external-needs-and-timing-dependent-logging),
-  [P11](#7-pitfalls)). The options are:
-  1. Fill the local repository at image build, run the tests offline, and leave out the tests that
-     still fail, among them those whose expectations come from `versions.properties` while the
-     recipe asks for the newest live version.
-  2. Give the tests network access at test time, so that these tests depend on live data and their
-     outcome can change between runs.
-
-  To be decided by the human before Step 3.
+- **Recipe resolution:** preload Maven artifacts during the image build and run the tests without
+  external network access. Exclude methods that rely on the latest repository releases and any
+  other methods that cannot run with the preloaded inputs. Record the exclusions and reasons
+  alongside the harness configuration.

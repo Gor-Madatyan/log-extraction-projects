@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://logextract.local/schemas/log-record/ext/plugin-modernizer-tool/1.0.0",
+  "title": "plugin-modernizer-tool log record (base 1.0.0 + plugin-modernizer-tool extension 1.0.0)",
+  "description": "Plugin Modernizer Core tests run on JDK 21 using the JUnit Jupiter engine. Each selected Surefire execution gets its own sequential test JVM. Logback and JUL records share the session model of the base schema.",
+  "allOf": [
+    { "$ref": "https://logextract.local/schemas/log-record/1.0.0/base.schema.json" }
+  ],
+  "properties": {
+    "schema_extension": { "const": "plugin-modernizer-tool/1.0.0" },
+    "project": { "const": "plugin-modernizer-tool" },
+    "process": {
+      "properties": { "module": { "const": "plugin-modernizer-core" } }
+    },
+    "test": {
+      "oneOf": [
+        { "type": "null" },
+        { "type": "object", "properties": { "engine": { "const": "junit-jupiter" } } }
+      ]
+    },
+    "ext": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["elapsed_ms", "logging_backend", "location_id", "markers", "surefire_execution"],
+      "properties": {
+        "elapsed_ms": {
+          "description": "Milliseconds between process.started_at and the record timestamp.",
+          "type": "number"
+        },
+        "logging_backend": {
+          "description": "Capture hook for log records. Null for other record types.",
+          "enum": ["logback", "jul", null]
+        },
+        "location_id": {
+          "description": "First 16 hex characters of SHA-1 over <caller.class>#<caller.method>:<caller.line>. Null when the caller is unavailable.",
+          "type": ["string", "null"],
+          "pattern": "^[0-9a-f]{16}$"
+        },
+        "markers": {
+          "description": "SLF4J marker names attached to a Logback event, including referenced markers. Empty when no markers apply.",
+          "type": "array",
+          "items": { "type": "string" },
+          "uniqueItems": true
+        },
+        "surefire_execution": {
+          "description": "Upstream Surefire execution that owns the test JVM.",
+          "enum": ["default-test", "settings-env", "settings-home-cache-dir", "settings-user-cache-dir"]
+        }
+      }
+    }
+  }
+}

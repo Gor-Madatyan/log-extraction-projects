@@ -1,0 +1,42 @@
+# These recipes resolve the newest available parent POM or plugin BOM from repository metadata.
+io.jenkins.tools.pluginmodernizer.core.recipes.DeclarativeRecipesTest#upgradeParentpom
+io.jenkins.tools.pluginmodernizer.core.recipes.DeclarativeRecipesTest#testUpgradeBomVersion
+io.jenkins.tools.pluginmodernizer.core.recipes.DeclarativeRecipesTest#upgradeToRecommendCoreVersionTest
+io.jenkins.tools.pluginmodernizer.core.recipes.DeclarativeRecipesTest#upgradeToRecommendCoreVersionTestWithBaseline
+io.jenkins.tools.pluginmodernizer.core.recipes.DeclarativeRecipesTest#upgradeToRecommendCoreVersionTestWithMultipleBom
+io.jenkins.tools.pluginmodernizer.core.recipes.DeclarativeRecipesTest#upgradeToUpgradeToLatestJava11CoreVersion
+io.jenkins.tools.pluginmodernizer.core.recipes.DeclarativeRecipesTest#upgradeToUpgradeToLatestJava8CoreVersion
+io.jenkins.tools.pluginmodernizer.core.recipes.DeclarativeRecipesTest#upgradeNextMajorParentVersionTest
+io.jenkins.tools.pluginmodernizer.core.recipes.DeclarativeRecipesTest#upgradeNextMajorParentVersionTestWithBom
+io.jenkins.tools.pluginmodernizer.core.recipes.DeclarativeRecipesTest#upgradeNextMajorParentVersionTestWithBaseline
+io.jenkins.tools.pluginmodernizer.core.recipes.DeclarativeRecipesTest#addPluginBomTest
+io.jenkins.tools.pluginmodernizer.core.recipes.DeclarativeRecipesTest#addPluginBomTestAndRemoveProperties
+io.jenkins.tools.pluginmodernizer.core.recipes.UpgradeJenkinsVersionTest#testPerformUpgradeWithoutBaselineWithBomAndUpgradeBomIfDoesntExistsForNewJenkinsVersion
+io.jenkins.tools.pluginmodernizer.core.recipes.UpgradeJenkinsVersionTest#testPerformUpgradeWithBaselineWithBomAndUpgradeBomIfDoesntExistsForNewJenkinsVersion
+# These tests also query repository metadata, for the older BOM lines.
+io.jenkins.tools.pluginmodernizer.core.recipes.UpdateBomTest#shouldUpdateToLatestReleasedWithoutMavenConfig
+io.jenkins.tools.pluginmodernizer.core.recipes.UpdateBomTest#shouldUpdateToLatestReleasedWithIncrementalsEnabled
+io.jenkins.tools.pluginmodernizer.core.recipes.UpdateBomTest#shouldUpdateToLatestIncrementalsWithoutMavenConfig
+io.jenkins.tools.pluginmodernizer.core.recipes.UpdateBomTest#shouldUpgradePropertyForVersion
+# PomResolutionVisitor opens a fresh downloader for the analysis-pom parent outside the parser's cached model.
+io.jenkins.tools.pluginmodernizer.core.extractor.FetchMetadataTest#testWithDifferentParent
+io.jenkins.tools.pluginmodernizer.core.recipes.IsMissingBomTest#testWithBomOnParent
+io.jenkins.tools.pluginmodernizer.core.recipes.IsUsingBomTest#testWithBomOnParent
+io.jenkins.tools.pluginmodernizer.core.recipes.UpdateBomTest#shouldSkipIfOnParentBom
+# OpenRewrite adds repository metadata errors to the migrated POM when the BOM metadata is unavailable.
+io.jenkins.tools.pluginmodernizer.core.recipes.DeclarativeRecipesTest#migrateToJenkinsBaseLinePropertyTest
+io.jenkins.tools.pluginmodernizer.core.recipes.MigrateToJenkinsBaseLinePropertyTest#testAddBaseline
+io.jenkins.tools.pluginmodernizer.core.recipes.MigrateToJenkinsBaseLinePropertyTest#testAddBaselineWithOtherProperties
+io.jenkins.tools.pluginmodernizer.core.recipes.MigrateToJenkinsBaseLinePropertyTest#testAddComment
+io.jenkins.tools.pluginmodernizer.core.recipes.MigrateToJenkinsBaseLinePropertyTest#testFixBom
+# The offline recipe removes the old dependency without adding the expected commons-compress-api dependency.
+io.jenkins.tools.pluginmodernizer.core.recipes.DeclarativeRecipesTest#replaceLibrariesByApiPluginsCompress
+# MavenParser cannot resolve the inherited asm-bom:9.6 offline even with its POM present in the image.
+io.jenkins.tools.pluginmodernizer.core.extractor.FetchMetadataTest#testJenkinsfileWithConditional
+io.jenkins.tools.pluginmodernizer.core.extractor.FetchMetadataTest#testJenkinsfileWithConfigurationsAsParameter
+io.jenkins.tools.pluginmodernizer.core.extractor.FetchMetadataTest#testJenkinsfileWithInlineConfigurations
+io.jenkins.tools.pluginmodernizer.core.extractor.FetchMetadataTest#testPluginWithJenkinsfileWithJdkInfoConfiguration
+io.jenkins.tools.pluginmodernizer.core.extractor.FetchMetadataTest#testJenkinsfileWithPlatfomsAndJdkVersionsAsParameter
+io.jenkins.tools.pluginmodernizer.core.extractor.FetchMetadataTest#testWithManyCommonFiles
+io.jenkins.tools.pluginmodernizer.core.extractor.FetchMetadataTest#testWithPomAndJavaFile
+io.jenkins.tools.pluginmodernizer.core.extractor.FetchMetadataTest#testWithPomOnly

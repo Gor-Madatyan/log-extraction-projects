@@ -1,0 +1,13 @@
+# Plain model test and cache expiry using a fixed clock.
+io.jenkins.tools.pluginmodernizer.core.model.PluginTest
+io.jenkins.tools.pluginmodernizer.core.impl.CacheManagerTest
+# HTTP with a local WireMock server, and the heavily logging GitHub service with mocked GitHub and JGit.
+io.jenkins.tools.pluginmodernizer.core.utils.PluginServiceTest
+io.jenkins.tools.pluginmodernizer.core.github.GHServiceTest
+# OpenRewrite recipes and Java / POM metadata extraction, including Linux-conditional recipe tests.
+io.jenkins.tools.pluginmodernizer.core.recipes.DeclarativeRecipesTest
+io.jenkins.tools.pluginmodernizer.core.extractor.FetchMetadataTest
+# The three isolated Settings executions.
+io.jenkins.tools.pluginmodernizer.core.config.SettingsEnvTest
+io.jenkins.tools.pluginmodernizer.core.config.SettingsHomeDirTest
+io.jenkins.tools.pluginmodernizer.core.config.SettingsUserDirTest
