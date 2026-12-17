@@ -53,6 +53,7 @@ not, why? ([Step 8](../../procedure/determinism-study.md) of the [procedure](../
 | Exit code / completeness | 0 and `complete: true` in all 8 runs, including the warm-up, and in the 17 isolated runs |
 | Validation | `validate.py` prints `OK` for `run-1` … `run-5`, `slow-1`, `slow-2`. One `timestamp_order` warning per run (1–2 backwards steps in the single process; expected, see [SCHEMA.md §8](SCHEMA.md#8-known-gaps)). The isolated runs were not validated one by one (only checked for `complete: true` and exit code 0 by the script) |
 | Analysis | `projects/metastore2/analysis/determinism.py` and `isolation.py`; commands in section 7 (reports: `runs/determinism-report.json`, `runs/determinism-report-slow.json`, `runs/isolation-report.json`) |
+| Per-test metrics | a separate, later series: 3 runs of the same selection back to back in one container (`tools/run-repeated.sh`), `run-1` … `run-3`, 2026-12-17 15:53–15:59 UTC, image `sha256:6888e022b420…`; exit 0 and `complete: true` in each, 129 tests passed, 1 skipped; `validate.py` prints `OK` for each, with one `timestamp_order` warning |
 
 `isolation.py` had a bug when this study was run (`KeyError: 'markers'`: it read
 `r["ext"]["markers"]`, which the metastore2 records do not carry); it now reads
@@ -92,7 +93,34 @@ every run (203 with the same frequency; the exception is the record in 4.2). Har
 23,338 `stdout` (of which 1,012 are MockMvc `print()` `Headers = [` lines and 355 Prometheus metric lines), 554 lifecycle, 474
 `stderr`, 127 `log`. 1,081 distinct templates.
 
-### 3.2 Session level (runs 1–5)
+### 3.2 Per-test metrics
+
+The metrics of the [determinism study, 8.3](../../procedure/determinism-study.md#83-per-test-metrics),
+from the `per_test` section of `determinism.py`'s report, on the separate three-run series of
+section 1, not on runs 1–5. The unit is one test method (its `session.key`); a test produces logs
+when at least one `app-logs.jsonl` record is attributed to its session in every run; it is
+deterministic raw when its application messages, unmasked, form the same sequence in every run, and
+deterministic by template when its template sequence does.
+
+On the representative selection only (17 classes), three runs:
+
+| Metric | Tests | Share of executed | Share of tests with logs |
+|---|---|---|---|
+| Tests executed | 129 | 100 % | |
+| Tests that produce logs | 68 | 52.71 % | 100 % |
+| Deterministic, raw | 49 | 37.98 % | 72.06 % |
+| Deterministic, template | 67 | 51.94 % | 98.53 % |
+
+The `@Ignore` test did not execute. No test produces logs in some runs only. Of the 19 tests that
+are not deterministic raw, 18 have the same template sequence and record count in every run and
+differ in values only: their messages are equal at L4 (4.1). They are the documentation, OAI-PMH, Elasticsearch-indexer, migration, filter
+and authentication tests of `SchemaRegistryControllerDocumentationTest`, `OaiPmhControllerTest`,
+`ElasticIndexerRunnerTest`, `Migrate2DataciteTest`, `MetadataControllerFilterTest` and
+`SchemaRegistryControllerTestAccessWithAuthenticationEnabled`. The one test that is not
+deterministic by template is `ActuatorPrometheusTest#testActuator` (7, 9 and 7 records), the
+every-second monitoring job (4.2).
+
+### 3.3 Session level (runs 1–5)
 
 Share of sessions identical in all 5 runs:
 
@@ -122,7 +150,7 @@ in template-stable harness sessions are only 29.2 % of all harness records, beca
 (`OaiPmhControllerTest.testProcessRequestListAllIdentifiersWithSchemaEntries`, 14,335 records)
 contains a varying line.
 
-### 3.3 Record level
+### 3.4 Record level
 
 Records aligned position by position inside the sessions whose template sequence is identical
 (4,972 application records; 7,151 harness records of the sessions the check can align):
@@ -136,12 +164,12 @@ Records aligned position by position inside the sessions whose template sequence
 | Equalised by L4 (numbers) | 647 records | 0 |
 | Same thread name (digits masked) | 100 % | 100 % |
 
-### 3.4 Experiment B: slowed down (`--cpus=1`)
+### 3.5 Experiment B: slowed down (`--cpus=1`)
 
 `run-1`, `run-2`, `slow-1`, `slow-2` compared (report `runs/determinism-report-slow.json`).
 Outcomes (129 / 1 / 0), execution order and record totals (5,038 and 24,493) are the same as in the
 normal runs, and the template sequence is as stable as before (98.72 % app, 94.59 % harness; L0 to
-L4 values are equal to section 3.2). Two differences:
+L4 values are equal to section 3.3). Two differences:
 
 - Order: one application session changes the order of its records, `ActuatorPrometheusTest`
   (4.2). In the normal runs the same session varies by count.
@@ -150,7 +178,7 @@ L4 values are equal to section 3.2). Two differences:
 So timing changes neither outcomes nor record counts here; it only changes when the scheduled
 monitoring job fires inside `ActuatorPrometheusTest`.
 
-### 3.5 Experiment C: every class alone
+### 3.6 Experiment C: every class alone
 
 Each of the 17 classes ran alone in its own container; its tests were compared with the same tests
 in `run-1` (report `runs/isolation-report.json`):
@@ -189,7 +217,7 @@ Cause: 4.3.
   to its class) differs by run; kind **value**; removed by L1 (timestamps).
   `DataResourceRecordUtil` logs a number that differs by run (`getRecordByIdAndVersion 173560, 4, 4`
   vs `252092, 4, 4`; the first number looks time-derived, not traced); removed by L4. These kinds
-  make up the 647 + 67 records equalised by L4 / L1 in section 3.3.
+  make up the 647 + 67 records equalised by L4 / L1 in section 3.4.
 - **Object hashes.** `------edu.kit.datamanager.metastore2.configuration.MetastoreConfiguration@2c75e84a`
   (`OaiPmhControllerTest`, `ElasticIndexerRunnerTest`: the configuration object's default
   `toString()`) differs by run; 271 records equalised by L2. Unlike some other projects, the hash is
@@ -221,7 +249,7 @@ service logs `Monitoring is disabled. Skipping metric update.` at `INFO`
 (`MetaStoreMonitoringService.java` line 119) when monitoring is off. How often it fires during the
 test depends on how long the test takes: 66 records in four runs and 65 in `run-3` (the template
 `Monitoring is disabled…` 1, 1, 0, 1, 1 times). With `--cpus=1` the record count was the same but
-the job's records moved relative to the test's own records (the order change in 3.4). This is the
+the job's records moved relative to the test's own records (the order change in 3.5). This is the
 only application session that differs in the template sequence; kind **structural** (count) and
 **order** (slowed down), tied to timing; the scheduler's records are attributed `concurrent` (13 records in `run-1`: 6 in
 `MonitoringSchedulerTest`, 7 in `ActuatorPrometheusTest`, from `MonitoringScheduler`,
@@ -246,7 +274,7 @@ logged; afterwards only the `edu.kit.datamanager` loggers (at `LOG_LEVEL`) are. 
 application records; in the combined run 72 and 3 (the `RestTemplate` DEBUG lines of the downloads
 are missing). The same classes always produce the same records *in a given run order*, so this does
 not show up between repeated runs; it shows up when the selection or the order changes
-(experiment C, section 3.5). Kind **structural** (records disappear), caused by order and by
+(experiment C, section 3.6). Kind **structural** (records disappear), caused by order and by
 shared JVM state (logging configuration).
 
 ### 4.4 Not sources of variation
@@ -265,7 +293,7 @@ shared JVM state (logging configuration).
   cron) also outlives its class ([FINDINGS.md §2](FINDINGS.md#2-concurrency)); no run of this study
   spanned minute 3 of an hour (section 1), so it never fired.
 - **No rate-limited loggers** (no markers).
-- **CPU count:** with `--cpus=1` the logs are as stable as with all CPUs (3.4).
+- **CPU count:** with `--cpus=1` the logs are as stable as with all CPUs (3.5).
 
 ## 5. Estimate for the whole suite
 
@@ -336,6 +364,17 @@ for c in $(grep -v '^\s*#' projects/metastore2/scripts/sample-classes.txt); do
 done
 ```
 
+The series of the per-test metrics (section 3.2), three runs in one container, each validated, then
+its analysis (this overwrites `run-1` … `run-3` and `runs/determinism-report.json`):
+
+```bash
+tools/run-repeated.sh metastore2 --classes-file projects/metastore2/scripts/sample-classes.txt --validate
+```
+
+```bash
+python3 projects/metastore2/analysis/determinism.py data/metastore2/runs/run-{1,2,3} --json data/metastore2/runs/determinism-report.json
+```
+
 Validation of every run (needs `pip install jsonschema referencing`; run from `log-extraction-projects`,
 one run at a time):
 
@@ -359,4 +398,6 @@ python3 projects/metastore2/analysis/isolation.py data/metastore2/runs/run-1 dat
 
 The runs (`runs/warmup`, `run-1` … `run-5`, `slow-1`, `slow-2`, about 60 MB each, and
 `runs/isolated/`, 63 MB for the 17 classes) and the three reports are in `data/metastore2/runs/`;
-they are git-ignored and excluded from the Docker build context.
+they are git-ignored and excluded from the Docker build context. The series of the per-test metrics
+writes to the same `run-1` … `run-3` and `runs/determinism-report.json`, so it replaces those runs
+and that report of the five-run series.

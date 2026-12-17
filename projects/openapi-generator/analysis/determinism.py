@@ -384,6 +384,47 @@ def key_sequences(runs, stream):
     return out
 
 
+def per_test_metrics(runs, outcomes):
+    """Per-test metrics (PROCEDURE step 8.3). Unit: one test method, aligned across runs on session.key.
+    executed: tests with a test_finished result in run 1 (skipped tests did not execute).
+    with_logs: executed tests with >= 1 app record attributed to their session in every run.
+    deterministic_raw: with_logs tests whose app messages, unmasked (L0), form the same sequence in every run.
+    deterministic_template: the same with the template sequence (template_of) instead of the messages."""
+    first = runs[0]
+    executed = [r["session"]["key"] for r in first["streams"]["harness"]["records"]
+                if r["record_type"] == "lifecycle" and r["lifecycle"]["event"] == "test_finished"
+                and r["session"]["scope"] == "test"]
+    with_logs, raw, tmpl, logs_some_runs, varying = [], [], [], [], []
+    for k in executed:
+        seqs = [run["streams"]["app"]["sessions"].get(k) or [] for run in runs]
+        if not all(seqs):
+            if any(seqs):
+                logs_some_runs.append({"test": k, "records_per_run": [len(s) for s in seqs]})
+            continue
+        with_logs.append(k)
+        same_raw = all([r["_levels"][0] for r in s] == [r["_levels"][0] for r in seqs[0]] for s in seqs[1:])
+        same_tmpl = all([template_of(r) for r in s] == [template_of(r) for r in seqs[0]] for s in seqs[1:])
+        if same_raw:
+            raw.append(k)
+        if same_tmpl:
+            tmpl.append(k)
+        if not (same_raw and same_tmpl):
+            varying.append({"test": k, "raw_equal": same_raw, "template_equal": same_tmpl,
+                            "records_per_run": [len(s) for s in seqs]})
+    n_exec, n_logs = len(executed), len(with_logs)
+    return {
+        "runs_compared": len(runs),
+        "tests_executed": n_exec,
+        "tests_with_logs": {"count": n_logs, "pct_of_executed": pct(n_logs, n_exec)},
+        "deterministic_raw": {"count": len(raw), "pct_of_executed": pct(len(raw), n_exec),
+                              "pct_of_with_logs": pct(len(raw), n_logs)},
+        "deterministic_template": {"count": len(tmpl), "pct_of_executed": pct(len(tmpl), n_exec),
+                                   "pct_of_with_logs": pct(len(tmpl), n_logs)},
+        "tests_with_logs_in_some_runs_only": logs_some_runs,
+        "tests_not_deterministic": varying,
+    }
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("runs", nargs="+")
@@ -405,6 +446,7 @@ def main():
         "always_failing": sorted(k for k in keys if all(o.get(k) == "FAILED" for o in outcomes)),
         "execution_order_identical": all(o == orders[0] for o in orders[1:]),
     }
+    report["per_test"] = per_test_metrics(runs, outcomes)
     for stream in ("app", "harness"):
         report[stream] = compare_stream(runs, stream, a.examples)
         report[stream]["global_templates"] = compare_global_templates(runs, stream)

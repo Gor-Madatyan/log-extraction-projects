@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compare the logs of several runs of the same test selection, to see how deterministic they are.
 
-Usage: compare_runs.py <run dir> <run dir> [<run dir> ...]
+Usage: compare_runs.py [--json FILE] <run dir> <run dir> [<run dir> ...]
 
 Each run dir holds app-logs.jsonl and harness-logs.jsonl in standard 1.0.0 format (one process per pf4j
 run, so seq is a total order). Records are aligned by seq; tests are matched by session.key. The report covers:
@@ -10,7 +10,9 @@ run, so seq is a total order). Records are aligned by seq; tests are matched by 
    every position;
 2. which fields differ between runs, before and after replacing known random values (temp directories,
    UUIDs) with placeholders;
-3. the remaining differences, grouped by test and statement, with the variant each run produced.
+3. the remaining differences, grouped by test and statement, with the variant each run produced;
+4. the per-test metrics of the determinism study (procedure/determinism-study.md, 8.3), also written as the
+   "per_test" section of FILE with --json.
 """
 import collections
 import json
@@ -74,13 +76,77 @@ def dumps(value):
     return json.dumps(value, sort_keys=True)
 
 
-def main(dirs):
+def pct(a, b):
+    return round(100.0 * a / b, 2) if b else None
+
+
+def template(r):
+    """Event key of a record: its statement_id; the logger (or channel) and template when there is none."""
+    return r["statement_id"] or "%s|%s" % (r["logger"] or r["record_type"], r["message_template"])
+
+
+def per_test_metrics(runs):
+    """Per-test metrics (determinism study 8.3). Unit: one test method, aligned across runs on session.key.
+    executed: tests with a test_finished result in run 1 (skipped tests did not execute).
+    with_logs: executed tests with >= 1 app record attributed to their session in every run.
+    deterministic_raw: with_logs tests whose app messages, unmasked, form the same sequence in every run.
+    deterministic_template: the same with the statement_id sequence (template()) instead of the messages."""
+    executed = [r["session"]["key"] for r in runs[0]
+                if r["stream"] == "harness" and r["record_type"] == "lifecycle"
+                and r["lifecycle"]["event"] == "test_finished" and r["session"]["scope"] == "test"]
+    by_run = []
+    for recs in runs:
+        d = collections.defaultdict(list)
+        for r in recs:
+            if r["stream"] == "app":
+                d[r["session"]["key"]].append(r)
+        by_run.append(d)
+    with_logs, raw, tmpl, logs_some_runs, varying = [], [], [], [], []
+    for k in executed:
+        seqs = [d.get(k) or [] for d in by_run]
+        if not all(seqs):
+            if any(seqs):
+                logs_some_runs.append({"test": k, "records_per_run": [len(x) for x in seqs]})
+            continue
+        with_logs.append(k)
+        same_raw = all([r["message"] for r in x] == [r["message"] for r in seqs[0]] for x in seqs[1:])
+        same_tmpl = all([template(r) for r in x] == [template(r) for r in seqs[0]] for x in seqs[1:])
+        raw += [k] if same_raw else []
+        tmpl += [k] if same_tmpl else []
+        if not (same_raw and same_tmpl):
+            varying.append({"test": k, "raw_equal": same_raw, "template_equal": same_tmpl,
+                            "records_per_run": [len(x) for x in seqs]})
+    n_exec, n_logs = len(executed), len(with_logs)
+    return {
+        "runs_compared": len(runs),
+        "tests_executed": n_exec,
+        "tests_with_logs": {"count": n_logs, "pct_of_executed": pct(n_logs, n_exec)},
+        "deterministic_raw": {"count": len(raw), "pct_of_executed": pct(len(raw), n_exec),
+                              "pct_of_with_logs": pct(len(raw), n_logs)},
+        "deterministic_template": {"count": len(tmpl), "pct_of_executed": pct(len(tmpl), n_exec),
+                                   "pct_of_with_logs": pct(len(tmpl), n_logs)},
+        "tests_with_logs_in_some_runs_only": logs_some_runs,
+        "tests_not_deterministic": varying,
+    }
+
+
+def main(dirs, json_out=None):
     runs = [load(d) for d in dirs]
     n = len(runs)
     print(f"runs: {n}")
     for d, recs in zip(dirs, runs):
         app = sum(1 for r in recs if r["stream"] == "app")
         print(f"  {d}: {app} app + {len(recs) - app} harness records")
+
+    per_test = per_test_metrics(runs)
+    print("\n== per test (determinism study 8.3)")
+    lists = ("tests_with_logs_in_some_runs_only", "tests_not_deterministic")
+    print(json.dumps({k: v for k, v in per_test.items() if k not in lists}, indent=2))
+    for k in lists:
+        print(f"{k}: {len(per_test[k])} (listed in the --json report)")
+    if json_out:
+        with open(json_out, "w") as f:
+            json.dump({"runs": dirs, "per_test": per_test}, f, indent=2)
 
     if len({len(r) for r in runs}) > 1:
         print("\nrecord counts differ: runs cannot be aligned by seq")
@@ -153,7 +219,11 @@ def main(dirs):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 3:
+    args = sys.argv[1:]
+    json_out = None
+    if args[:1] == ["--json"] and len(args) > 1:
+        json_out, args = args[1], args[2:]
+    if len(args) < 2:
         print(__doc__)
         sys.exit(2)
-    sys.exit(main(sys.argv[1:]))
+    sys.exit(main(args, json_out))

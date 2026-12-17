@@ -98,7 +98,7 @@ one row per project that has a determinism report.
 
 - **Source:** the `per_test` section of `data/<project-id>/runs/determinism-report.json`, written by
   the project's `analysis/determinism.py`. The same figures are in the project's `DETERMINISM.md`,
-  section 3.2.
+  section 3, per-test metrics.
 - **Unit:** one test method, identified by its `session.key`. The definitions are those of 8.3.
 - **Cells:** a number of tests, then its share of the tests executed. In the two deterministic
   columns the second share is of the tests that produce logs.
@@ -108,6 +108,8 @@ one row per project that has a determinism report.
 | project | scope | tests executed | produce logs | deterministic, raw | deterministic, template |
 |---|---|---:|---:|---:|---:|
 | hakunapi | whole suite | 31 | 26 (83.87 %) | 23 (74.19 % / 88.46 %) | 26 (83.87 % / 100 %) |
+| metastore2 | representative selection, 17 classes | 129 | 68 (52.71 %) | 49 (37.98 % / 72.06 %) | 67 (51.94 % / 98.53 %) |
+| pf4j | whole suite | 339 | 195 (57.52 %) | 78 (23.01 % / 40.00 %) | 195 (57.52 % / 100 %) |
 | plugin-modernizer-tool | core offline suite, 36 methods excluded | 187 | 80 (42.78 %) | 60 (32.09 % / 75.00 %) | 78 (41.71 % / 97.50 %) |
 | super-fields | whole suite | 144 | 103 (71.53 %) | 103 (71.53 % / 100 %) | 103 (71.53 % / 100 %) |
 

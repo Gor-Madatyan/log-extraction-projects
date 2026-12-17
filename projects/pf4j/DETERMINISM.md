@@ -36,6 +36,7 @@ messages.
 | Duration | about 4.2–4.5 s per run |
 | Validation | not recorded; the runs are in the pre-standard format, to which the standard validator does not apply |
 | Analysis | [compare_runs.py](compare_runs.py) on the five runs ([section 7](#7-reproducing)) |
+| Per-test metrics | a separate series with the standard harness: 3 runs of the whole suite back to back in one container (`tools/run-repeated.sh`), `data/pf4j/runs/run-1` … `run-3`, 2026-12-17, image `sha256:d3bd7814bad9…`, default variables (`LOG_LEVEL=DEBUG`); each run validated `OK`, `complete: true`, exit 0 |
 
 ### Field names of these runs
 
@@ -92,6 +93,31 @@ Identity hash codes (`@[0-9a-f]{4,8}`) are counted, not masked. No filtered view
 | `harness-logs.jsonl` records | 1,456 |
 | Duration | 4.2–4.5 s |
 | Test classes and tests, in execution order | identical |
+
+### Per-test metrics
+
+The metrics of the [determinism study, 8.3](../../procedure/determinism-study.md#83-per-test-metrics),
+from the `per_test` section that `compare_runs.py --json` writes, on the separate three-run series of
+the standard harness ([section 1](#1-setup)). The unit is one test method (its `session.key`); a
+test produces logs when at least one `app-logs.jsonl` record is attributed to its session in every
+run; it is deterministic raw when its application messages, unmasked, form the same sequence in
+every run, and deterministic by template when its `statement_id` sequence does.
+
+On the whole suite, three runs:
+
+| Metric | Tests | Share of executed | Share of tests with logs |
+|---|---|---|---|
+| Tests executed | 339 | 100 % | |
+| Tests that produce logs | 195 | 57.52 % | 100 % |
+| Deterministic, raw | 78 | 23.01 % | 40.00 % |
+| Deterministic, template | 195 | 57.52 % | 100 % |
+
+The 2 skipped tests (Windows-only) did not execute. No test produces logs in some runs only. The
+117 tests that are not deterministic raw have the same `statement_id` sequence and record count in
+every run; their messages differ in values only: temporary directory names (4.1), UUIDs (4.2) and,
+in a few tests, the order of the plugins in one message (4.3). The new series gives the same session
+figures as the five runs of the pre-standard harness: 78 of the 195 test sessions with application
+logs raw-identical, all 195 identical by `statement_id`.
 
 ### Session level
 
@@ -280,10 +306,23 @@ for i in 1 2 3 4 5; do mkdir -p data/pf4j/det/run-$i && docker run --rm -v "$PWD
 python3 projects/pf4j/compare_runs.py data/pf4j/det/run-1 data/pf4j/det/run-2 data/pf4j/det/run-3 data/pf4j/det/run-4 data/pf4j/det/run-5
 ```
 
+The per-test metrics ([section 3](#per-test-metrics)), with the standard harness: three runs of the
+whole suite in one container, each validated, then the comparison with its JSON report:
+
+```bash
+tools/run-repeated.sh pf4j --suite --validate
+```
+
+```bash
+python3 projects/pf4j/compare_runs.py --json data/pf4j/runs/determinism-report.json data/pf4j/runs/run-{1,2,3}
+```
+
 - **Run times:** about 4.2–4.5 s per run.
 - **Where:** the runs are in `data/pf4j/det/run-1` … `run-5`. `compare_runs.py` prints its report
   to the console (the counts above, and every difference left after masking, by test, with each
-  run's variant); no report file was kept.
+  run's variant); no report file was kept. The three-run series of the per-test metrics is in
+  `data/pf4j/runs/run-1` … `run-3`, with the report `data/pf4j/runs/determinism-report.json`
+  (git-ignored).
 - The runs it compares must contain the same tests, because it aligns records by `seq`.
 - `compare_runs.py` reads the standard format ([its header](compare_runs.py)); the numbers above
   come from the pre-standard runs.
