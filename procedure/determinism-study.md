@@ -114,6 +114,9 @@ Rules:
 - Take the unmasked and the template comparison from the report of `determinism.py`; do not
   recompute them by another method. Extend the script (and its JSON report) if it does not give the
   per-test result.
+- Record the same figures, with the same scope, in the project's `DETERMINISM.md` (section 3) and as
+  the project's row of the cross-project table in
+  [projects/PROJECTS.md](../projects/PROJECTS.md#5-per-test-determinism-metrics).
 
 ## `DETERMINISM.md`
 

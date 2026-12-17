@@ -27,8 +27,8 @@ production code, its tests, the libraries on the tested paths and the build.
 |---|---|---|---|
 | `src/hakunapi-source-postgis` | `none` | No construct that starts a thread in `src/main` or `src/test`. HikariCP starts pool threads, but only when `PostGISSimpleSource.readDataSource` creates a `HikariDataSource`, which no test of the module reaches (findings below) | Keep as far as concurrency goes; see [Consequences](#8-consequences) for what its tests log |
 | `webapp-jakarta/hakunapi-simple-webapp-jakarta` | `none` | No construct that starts a thread in `src/main` or `src/test`; its own tests call `HakunaContextListener` methods directly on the test thread | Keep |
-| `webapp-jakarta/hakunapi-simple-webapp-test-jakarta` (tests of `hakunapi-simple-webapp-jakarta`) | `unclear` | No thread-starting construct in its tests; its `JerseyTest` classes serve requests through Jersey's in-memory connector, whose threading is not visible in the checkout (findings below) | Keep; confirm at the first run that the records of each request carry the test thread |
-| `src/hakunapi-source-gpkg` | `indirect` | No construct that starts a thread in `src/main` or `src/test`; the tested paths open a HikariCP pool and decode coordinate reference systems with GeoTools, both libraries that run threads of their own (findings below) | Keep: the module's own statements are logged on the test thread; mark records of library threads as `concurrent` ([P10](../../procedure/pitfalls.md)) and confirm at the first run which library threads log at the captured levels |
+| `webapp-jakarta/hakunapi-simple-webapp-test-jakarta` (tests of `hakunapi-simple-webapp-jakarta`) | `none` (was `unclear` before the first runs) | No thread-starting construct in its tests; its `JerseyTest` classes serve requests through Jersey's in-memory connector, which handles each request on the calling thread (findings below) | Keep |
+| `src/hakunapi-source-gpkg` | `indirect` | No construct that starts a thread in `src/main` or `src/test`; the tested paths open a HikariCP pool and decode coordinate reference systems with GeoTools, both libraries that run threads of their own (findings below) | Keep: the module's own statements are logged on the test thread; mark records of library threads as `concurrent` ([P10](../../procedure/pitfalls.md)). At the levels the harness captures by default, neither HikariCP's nor GeoTools' threads wrote a record in the runs of [DETERMINISM.md](DETERMINISM.md) |
 
 Findings:
 
@@ -40,10 +40,10 @@ Findings:
 | Production (dependency) | `webapp-jakarta/hakunapi-simple-servlet-jakarta/.../operation/GetCollectionItemsOperation.java` | A Caffeine `LoadingCache` with `refreshAfterWrite`, built only when a collection has cache settings; `CacheManager` holds the caches in a `ConcurrentHashMap` | Caffeine refreshes on its own executor. No test configuration (`hakuna/hakuna.properties`, `hakuna_schema/hakuna.properties`, the inline configuration of `UnknownSridStartupTest`) sets cache settings, so the path is not tested |
 | Tests | `webapp-jakarta/hakunapi-simple-webapp-jakarta/src/test/java/.../simple/webapp/jakarta/HakunaContextListenerTest.java` | `Mockito.spy`, `System.setProperty`; no latches, servers or clients | Runs on the test thread |
 | Tests | `src/hakunapi-source-postgis/src/test/java` | Plain calls of static and instance helpers | Runs on the test thread |
-| Tests (integration module) | `webapp-jakarta/hakunapi-simple-webapp-test-jakarta/.../features/OgcApiFeaturesPart1CoreTest.java`, `SchemaMetadataTest.java` | `extends JerseyTest`, with only the in-memory container provider on the test classpath (`jersey-test-framework-provider-inmemory`, module `pom.xml`) | Whether the in-memory connector serves each request on the calling thread is a property of the Jersey library, which is not in the checkout; to confirm at the first run ([Decision](#9-decision)) |
+| Tests (integration module) | `webapp-jakarta/hakunapi-simple-webapp-test-jakarta/.../features/OgcApiFeaturesPart1CoreTest.java`, `SchemaMetadataTest.java` | `extends JerseyTest`, with only the in-memory container provider on the test classpath (`jersey-test-framework-provider-inmemory`, module `pom.xml`) | Whether the in-memory connector serves each request on the calling thread is a property of the Jersey library, which is not in the checkout. Settled after the first runs, from the library itself: in `jersey-test-framework-provider-inmemory`, `InMemoryConnector.apply(ClientRequest)` calls `ApplicationHandler.handle` directly, and its asynchronous variant calls the synchronous one, so every request runs on the test thread ([Decision](#9-decision)) |
 | Production | `src/hakunapi-source-gpkg/src/main/java` | No `new Thread`, `ExecutorService` / `Executors`, `ForkJoinPool`, `CompletableFuture`, `parallelStream()` / `.parallel()`, `Timer` or scheduled executor | Nothing starts threads |
 | Library | `src/hakunapi-source-gpkg/.../source/gpkg/GpkgSimpleSource.java` | `getDataSource` builds one `HikariDataSource` per GeoPackage file (`readDataSource`: `maximumPoolSize` 50, `idleTimeout` 45 s, `maxLifetime` 60 s, no `minimumIdle`) and keeps it in the source instance; `GpkgSimpleSourceTest` never closes the source | HikariCP starts the pool on the calling thread, then fills it towards `minimumIdle`, which defaults to `maximumPoolSize`, on its own connection-adder thread, and runs a housekeeping thread until the JVM exits. Both log through SLF4J |
-| Library | `src/hakunapi-proj-gt/.../proj/gt/GeoToolsProjectionTransformerFactory.java`, `src/hakunapi-gpkg/.../gpkg/GPKGSpatialRefSystems.java` | `CRS.decode(...)`; `HakunaConfigParser.getProjection` (`src/hakunapi-core/.../core/config/HakunaConfigParser.java`) instantiates `GeoToolsProjectionTransformerFactory` by default, and `hakunapi-proj-gt` is a test dependency of the module | Decoding reads GeoTools' EPSG database (`gt-epsg-hsql`, an embedded HSQLDB). Which threads GeoTools and HSQLDB start for it is not visible in the checkout; to confirm at the first run |
+| Library | `src/hakunapi-proj-gt/.../proj/gt/GeoToolsProjectionTransformerFactory.java`, `src/hakunapi-gpkg/.../gpkg/GPKGSpatialRefSystems.java` | `CRS.decode(...)`; `HakunaConfigParser.getProjection` (`src/hakunapi-core/.../core/config/HakunaConfigParser.java`) instantiates `GeoToolsProjectionTransformerFactory` by default, and `hakunapi-proj-gt` is a test dependency of the module | Decoding reads GeoTools' EPSG database (`gt-epsg-hsql`, an embedded HSQLDB). Which threads GeoTools and HSQLDB start for it is not visible in the checkout. In the runs of [DETERMINISM.md](DETERMINISM.md), at the harness's default levels, no thread but the test thread wrote a record |
 | Tests | `src/hakunapi-source-gpkg/src/test/java/.../source/gpkg/GpkgSimpleSourceTest.java`, `ResultSetValueProviderDateTest.java` | A shared `GpkgSimpleSource` built in `@BeforeClass`; an in-memory SQLite connection (`jdbc:sqlite::memory:`) opened with `DriverManager` | Runs on the test thread |
 | Build | `pom.xml`, `src/pom.xml`, `webapp-jakarta/pom.xml`, the three module `pom.xml` files | No Surefire or Failsafe configuration at all; no `junit-platform.properties` | Tests run sequentially |
 
@@ -187,6 +187,9 @@ Findings:
 - **Timing-dependent logging:** no rate-limited or de-duplicated loggers, retries or timeouts in the
   modules read. HikariCP's connection-adder and housekeeping threads log on their own schedule,
   so their records, at whatever level they are captured, vary in number and position between runs.
+  At the harness's default levels (`com.zaxxer.hikari` under the root level `INFO`) they wrote
+  nothing in the runs of [DETERMINISM.md](DETERMINISM.md), and slowing the container down did not
+  change that.
 
 ## 7. Pitfalls
 
@@ -236,9 +239,9 @@ sources. P13 is a question of measured volume, not of the sources.
 
 - **In scope:** `webapp-jakarta/hakunapi-simple-webapp-jakarta`, concurrency class `none`. Its
   tests are its own and those of `webapp-jakarta/hakunapi-simple-webapp-test-jakarta`, because only
-  the latter reach its start-up logging. The concurrency class of those integration tests is
-  `unclear` until the first run confirms that Jersey's in-memory connector serves each request on
-  the test thread ([Concurrency](#2-concurrency)).
+  the latter reach its start-up logging. The concurrency class of those integration tests was
+  `unclear` when the sources were read; it is `none`, because Jersey's in-memory connector serves
+  each request on the test thread (settled after the first runs, [Concurrency](#2-concurrency)).
 - **In scope:** `src/hakunapi-source-gpkg`, concurrency class `indirect`, kept because its own
   statements are logged on the test thread; the records of HikariCP's and GeoTools' threads are
   marked as concurrent ([Pitfalls](#7-pitfalls)). It replaces `hakunapi-source-postgis`.

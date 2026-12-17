@@ -122,7 +122,10 @@ Detail: [determinism-study.md](procedure/determinism-study.md).
 
 `DETERMINISM.md` reports the comparison; `README.md` is written last and gives the overview.
 
-Detail: [documents.md](procedure/documents.md).
+The per-test metrics of step 8 also go in the project's row of the cross-project table in
+[projects/PROJECTS.md](projects/PROJECTS.md#5-per-test-determinism-metrics).
+
+Detail: [documents.md](procedure/documents.md), [determinism-study.md](procedure/determinism-study.md#83-per-test-metrics).
 
 ## Before you call it done
 
@@ -135,5 +138,6 @@ Detail: [documents.md](procedure/documents.md).
   (for `SURVEY.md`: `count-size.json`).
 - Every command in the documents was run as written, from the directory the document names, and
   every relative link resolves.
-- Nothing changed outside `projects/<project-id>/` and the extension copy; run output is only under
-  `data/<project-id>/` (git-ignored, outside the Docker context).
+- Nothing changed outside `projects/<project-id>/`, the extension copy and the project's row of
+  [projects/PROJECTS.md](projects/PROJECTS.md); run output is only under `data/<project-id>/`
+  (git-ignored, outside the Docker context).

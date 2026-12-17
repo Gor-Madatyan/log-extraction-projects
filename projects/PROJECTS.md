@@ -1,4 +1,4 @@
-# Projects: log density quartiles
+# Projects: log density and per-test determinism
 
 Distribution of the log density of the meaningful, testable modules, per project and pooled across
 projects.
@@ -90,3 +90,24 @@ The classes move with the median when the sample changes; recompute them togethe
 | super-fields | `superfields` | 2.5 | 12 | 25 | SPARSE |
 | swagger-core | `modules/swagger-core` | 2.5 | 28 | 531 | SPARSE |
 | swagger-core | `modules/swagger-jaxrs2` | 4.2 | 16 | 489 | SPARSE |
+
+## 5. Per-test determinism metrics
+
+The per-test metrics of the [determinism study, 8.3](../procedure/determinism-study.md#83-per-test-metrics),
+one row per project that has a determinism report.
+
+- **Source:** the `per_test` section of `data/<project-id>/runs/determinism-report.json`, written by
+  the project's `analysis/determinism.py`. The same figures are in the project's `DETERMINISM.md`,
+  section 3.2.
+- **Unit:** one test method, identified by its `session.key`. The definitions are those of 8.3.
+- **Cells:** a number of tests, then its share of the tests executed. In the two deterministic
+  columns the second share is of the tests that produce logs.
+- **Scope:** the selection the figures were measured on, so that a row for a selection is not read
+  as a whole-suite row.
+
+| project | scope | tests executed | produce logs | deterministic, raw | deterministic, template |
+|---|---|---:|---:|---:|---:|
+| hakunapi | whole suite | 31 | 26 (83.87 %) | 23 (74.19 % / 88.46 %) | 26 (83.87 % / 100 %) |
+
+Projects without a determinism report are not listed. The figures change when a determinism study is
+run again; recompute them from the report rather than editing them by hand.

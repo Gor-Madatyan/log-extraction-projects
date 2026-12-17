@@ -1,0 +1,13 @@
+# Representative selection of hakunapi's tests (PROCEDURE.md, Step 6: procedure/verification.md). One fully-qualified class per line.
+# The modules in scope have few test classes, so the selection is every test class of every module in scope.
+# hakunapi-source-gpkg (JUnit 4 on Vintage): GeoPackage read through HikariCP (@BeforeClass, pool threads)
+fi.nls.hakunapi.source.gpkg.GpkgSimpleSourceTest
+# hakunapi-source-gpkg: plain unit tests against in-memory SQLite (baseline, no set-up)
+fi.nls.hakunapi.source.gpkg.ResultSetValueProviderDateTest
+# hakunapi-simple-webapp-jakarta (JUnit 4 on Vintage): Mockito spy, system properties, configuration-path logging
+fi.nls.hakunapi.simple.webapp.jakarta.HakunaContextListenerTest
+# hakunapi-simple-webapp-test-jakarta (JUnit 4 on Vintage): JerseyTest, whole service in memory, the most logging
+fi.nls.hakunapi.simple.webapp.jakarta.features.OgcApiFeaturesPart1CoreTest
+fi.nls.hakunapi.simple.webapp.jakarta.features.SchemaMetadataTest
+# hakunapi-simple-webapp-test-jakarta: start-up failure with a TemporaryFolder rule
+fi.nls.hakunapi.simple.webapp.jakarta.features.UnknownSridStartupTest

@@ -110,11 +110,12 @@ Consequences worth knowing:
   start of the test plan, whichever comes first.
 - **Background threads** log into whatever node is active in their JVM, with
   `attribution = "concurrent"` ([standard](../../log-record-standard/docs/sessions-and-lifecycle.md)).
-  From the sources, candidates are HikariCP's connection-adder and housekeeping threads in
-  `hakunapi-source-gpkg`, which outlive the test that opened the pool, any threads of GeoTools' EPSG
-  database there, and Jersey's in-memory connector in the integration tests, if it serves requests
-  off the test thread ([FINDINGS.md §2](FINDINGS.md#2-concurrency)). Filter on
-  `attribution = "test_thread"` for strict causality.
+  The candidates are HikariCP's connection-adder and housekeeping threads in
+  `hakunapi-source-gpkg`, which outlive the test that opened the pool, and any threads of GeoTools'
+  EPSG database there. At the default levels they write nothing (section 8). Jersey's in-memory
+  connector is not one of them: it serves each request on the test thread
+  ([FINDINGS.md §2](FINDINGS.md#2-concurrency)). Filter on `attribution = "test_thread"` for strict
+  causality.
 
 ## 4. Session mapping
 
@@ -278,9 +279,11 @@ changed; the two POM edits of decisions 1 and 3 are made inside the image by the
   them.
 - **Background threads.** Records of library threads (section 3) are attributed to whatever node is
   active when they log, with `attribution = "concurrent"`. HikariCP's threads in
-  `hakunapi-source-gpkg` run until the JVM exits and log on their own schedule, so their records,
-  at whatever level they are captured, vary in number and position between runs. Pool start-up
-  statements on the test thread belong to whichever `GpkgSimpleSourceTest` method runs first.
+  `hakunapi-source-gpkg` run until the JVM exits and log on their own schedule. With
+  `com.zaxxer.hikari` at the root level `INFO` (the default, `LOGEXTRACT_ROOT_LEVEL`) they write
+  nothing; at a lower root level their records vary in number and position between runs. Pool
+  start-up statements on the test thread belong to whichever `GpkgSimpleSourceTest` method runs
+  first.
 - **State shared between tests.** `HakunaContextListenerTest` and the integration tests set system
   properties they never clear (`HAKUNA_APPLICATION_JSON`, `hakuna.config.path`), so the outcome and
   the logs of a test can depend on which tests ran before it in the same JVM
@@ -300,8 +303,11 @@ changed; the two POM edits of decisions 1 and 3 are made inside the image by the
   `ps.toString()`, `message_template` equals the rendered message and `message_arguments` is
   empty; see section 5 for the stable key.
 - **Run-specific values in messages.** Absolute paths of test resources and `TemporaryFolder`
-  directories, default `toString()` object identities (`" instance " + source`) and timestamps
-  appear in message texts. Mask them
+  directories, default `toString()` object identities (`" instance " + source`, the SQLite
+  connection in HikariCP's "Added connection"), and timestamps appear in message texts. HikariCP's
+  statement proxies print their identity hash in decimal (`HikariProxyPreparedStatement@<decimal>
+  wrapping …`), unlike `Object.toString()`'s hexadecimal, and the GeoJSON responses the integration
+  tests log carry the time of the response (`"timeStamp"`). Mask them
   ([standard masks](../../log-record-standard/docs/comparing-runs.md)) when comparing texts.
 - **Failing `@BeforeClass`.** The Vintage engine reports the class as a FAILED container but does
   not report its tests at all: they count in `tests_found` but get no session and no outcome.
@@ -311,8 +317,11 @@ changed; the two POM edits of decisions 1 and 3 are made inside the image by the
   exceptions are not affected.
 - **`timestamp_order`.** An event a logging backend stamped before the recorder existed gets a
   later `seq` but an earlier timestamp ([P6](../../procedure/pitfalls.md)), and with concurrent
-  threads `timestamp` can go backwards in `seq` order. Order records by `seq`, never by
-  `timestamp`.
+  threads `timestamp` can go backwards in `seq` order. It can also go backwards between two
+  consecutive events of one thread: `timestamp` is the wall clock, and the wall clock of the
+  container's virtual machine can step back by a fraction of a millisecond. The validator then
+  warns about `timestamp_order` in a run with no concurrency at all. Order records by `seq`, never
+  by `timestamp`.
 - **Timeouts.** A test with `@Test(timeout=…)` or a `Timeout` rule would run its body on another
   thread (`concurrent` attribution, no phase boundaries).
 - **Outside the test JVMs.** Maven, Surefire's reporting and native JVM output (crash reports, GC
