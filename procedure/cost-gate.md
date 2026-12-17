@@ -11,7 +11,7 @@ Estimate one whole-suite run **without running it**, then stop and report.
    towards heavy classes, so also time one ordinary class alone, and give a range rather than one
    number.
 3. Extrapolate: duration and output size of one whole-suite run at `LOG_LEVEL=DEBUG` (and at `INFO`
-   if much smaller), and of the Step 8 series (five times one run, plus experiments B and C of
+   if much smaller), and of the Step 8 series (three times one run, plus experiments B and C of
    [the determinism study](determinism-study.md#81-runs) if Step 8 uses a selection).
 4. List the tests the whole suite would include that cannot run reproducibly (live network data, API
    keys, missing browsers or tools) and the `TEST_SCOPE` or exclusion that leaves them out

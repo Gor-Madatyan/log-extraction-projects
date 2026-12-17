@@ -6,7 +6,7 @@
 #
 # Usage: tools/run-repeated.sh <id> [options] [run.sh arguments]
 #
-#   -n, --runs N     number of measured runs (default 5)
+#   -n, --runs N     number of measured runs (default 3)
 #   --out-dir DIR    parent directory of the run directories (default data/<id>/runs)
 #   --prefix NAME    run directories are NAME-1 .. NAME-N (default run); also the RUN_LABEL of each run
 #   --start N        first run index (default 1), to resume an interrupted series
@@ -28,7 +28,7 @@ die() { echo "run-repeated.sh: $*" >&2; exit 64; }
 case $1 in -h|--help) usage ;; esac
 id=$1; shift
 
-runs=5 start=1 prefix=run out_dir=data/$id/runs dry_run=false per_run=false
+runs=3 start=1 prefix=run out_dir=data/$id/runs dry_run=false per_run=false
 pass=()
 while [ $# -gt 0 ]; do
   case $1 in

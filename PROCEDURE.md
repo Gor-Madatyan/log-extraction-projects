@@ -2,7 +2,7 @@
 
 How to add a project to this repository: build a Docker harness that runs the project's tests and
 writes the logs they produce as JSON lines, following the
-[log-record standard](log-record-standard/README.md). Then run it several times to see whether the
+[log-record standard](log-record-standard/README.md). Then run it 3 times to see whether the
 logs are the same each time.
 
 The steps below are in order. Each one links to the page with its detail in [procedure/](procedure/).
@@ -110,9 +110,11 @@ Whichever you choose, every document must state whether the whole suite was run.
 
 ## Step 8: Run repeatedly and analyse
 
-Run the chosen tests several times back to back in one container, validate every run, and compare
+Run the chosen tests 3 times back to back in one container, validate every run, and compare
 them. Each run gets its own test JVM and output directory, but files a run leaves in the container
-are seen by the next runs. Explain every difference down to its cause in the code.
+are seen by the next runs. Explain every difference down to its cause in the code. From the same
+runs, record how many tests executed, how many produce logs, and how many of those have the same
+logs in all 3 runs, raw and by template.
 
 Detail: [determinism-study.md](procedure/determinism-study.md).
 
