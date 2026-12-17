@@ -31,13 +31,15 @@ Findings:
 |---|---|---|---|
 | Production | `sonar-delphi-plugin/src/main/java` | No `new Thread`, `ExecutorService` / `Executors`, `ForkJoinPool`, `CompletableFuture`, `parallelStream()` / `.parallel()`, `Timer` or scheduled executor. The sensors analyse files one after the other in a `for` loop (`DelphiSensor.executeOnFiles`) | The module's own work runs on the calling thread |
 | Library | `sonar-delphi-plugin/.../DelphiSensor.java`, `delphi-frontend/.../symbol/SymbolTableBuilder.java` | `new ProgressReport(...)` with a period of 10 s, then `progressReport.start(...)` before the loop over the source files and `DelphiUtils.stopProgressReport` (`stop()` or `cancel()`) after it | `ProgressReport` creates a daemon `Thread` named after its title (`Report about progress of DelphiSensor analysis`, `Report about progress of Symbol Table construction`). `start()` returns at once without waiting. The thread logs `N source file(s) to be <adjective>` as soon as it runs, a progress line after each 10 s period, and, on `stop()` only, `N/N source file(s) has/have been <adjective>`; `stop()` and `cancel()` interrupt and join it. Everything it logs goes through SLF4J at `info`, on its own thread |
-| Tests | `sonar-delphi-plugin/.../DelphiSensorTest.java` | `testWhenShouldExecuteOnProjectReturnsTrueThenExecutorIsCalled` runs `DelphiSensor.execute` on one source file in a temporary directory, with the executor and `DelphiProjectHelper` mocked; the symbol table is built for real from a minimal `System.pas` and `SysInit.pas` | Both progress threads start and stop within the test method, because `stop()` joins them. Two `to be` lines are logged on the progress threads while the test thread goes on; their position relative to the test thread's records is timing-dependent. The completion lines are logged before `stop()` returns, so they keep their place. The 10 s progress line is not reached with this input |
+| Tests | `sonar-delphi-plugin/.../DelphiSensorTest.java` | `testWhenShouldExecuteOnProjectReturnsTrueThenExecutorIsCalled` runs `DelphiSensor.execute` on one source file in a temporary directory, with the executor and `DelphiProjectHelper` mocked; the symbol table is built for real from a minimal `System.pas` and `SysInit.pas` | Both progress threads start and stop within the test method, because `stop()` joins them. Two `to be` lines are logged on the progress threads while the test thread goes on. Only the symbol table's line has test-thread records to race with: the two `debug` lines `SymbolTableBuilder.indexUnit` logs for the source file between `start()` and `stop()`. Between the sensor's `start()` and `stop()` the test thread logs nothing, because the executor is a mock. The completion lines are logged before `stop()` returns, so they keep their place. The 10 s progress line is not reached with this input |
 | Tests | the other four test classes | No thread-starting construct; no `ProgressReport` on their paths | Run on the test thread |
 | Build | root and module `pom.xml` | No `parallel`, `threadCount` or `forkCount` setting for Surefire; no `junit-platform.properties`, so JUnit Jupiter's parallel execution is off | Tests run sequentially; Surefire's `runOrder` is set to `random` ([Tests](#4-tests)) |
 
 The class is `indirect` rather than `direct`: the analysis itself is sequential, and the only thread
 reports progress. The count and content of its records do not depend on timing as long as a test
-finishes within the 10 s period; only their position does.
+finishes within the 10 s period; only the position of the symbol table's `to be` line relative to
+two `debug` lines can. The repeated runs never showed that line elsewhere
+([DETERMINISM.md §4.2](DETERMINISM.md#42-not-sources-of-variation)).
 
 ## 3. Build and runtime
 
@@ -128,8 +130,9 @@ finishes within the 10 s period; only their position does.
     built but not on the run.
 - **State shared between tests:** none found; every test class builds its sensor, settings and
   context in `@BeforeEach` or field initialisers.
-- **Timing-dependent logging:** the `ProgressReport` threads (section 2): the position of their
-  `to be` lines, and a progress line if one analysis ever takes longer than 10 s. No rate-limited or
+- **Timing-dependent logging:** the `ProgressReport` threads (section 2): the position of the
+  symbol table's `to be` line relative to two `debug` lines of `SymbolTableBuilder`, and a progress
+  line if one analysis ever takes longer than 10 s. No rate-limited or
   de-duplicated loggers, retries or timeouts in the module.
 
 ## 7. Pitfalls
@@ -159,11 +162,12 @@ loggers). P4 has one backend to hook; P6 and P7 depend on the capture design, no
   `error` only in the tests that pass invalid report paths. Whether the records of `delphi-frontend`
   and `delphi-checks`, project modules outside the scope, count as `app` or as `app_library` is for
   the origin rules of Step 3.
-- **Tests that cannot run reproducibly:** none. The progress threads of `DelphiSensorTest` change
-  only the position of two records within their test.
-- **Gaps expected:** the position of the `ProgressReport` `to be` lines relative to the test
-  thread's records; message text that holds random paths (section 6), whose `statement_id` stays
-  stable only through `ext.location_id`; a small suite, so few records per run.
+- **Tests that cannot run reproducibly:** none. The progress threads of `DelphiSensorTest` can change
+  only the position of one record within their test.
+- **Gaps expected:** the position of the symbol table's `ProgressReport` `to be` line relative to
+  two `debug` lines of the test thread; message text that holds random paths (section 6), whose
+  templates use `{}` placeholders and so stay stable; `ProgressReport`'s concatenated messages,
+  whose stable key is `ext.location_id`; a small suite, so few records per run.
 
 ## 9. Decision
 
@@ -172,6 +176,6 @@ them.
 
 - **In scope:** `sonar-delphi-plugin`, concurrency class `indirect`. The only threads on its tested
   paths are the `ProgressReport` threads of `sonar-analyzer-commons`; they log a fixed set of lines
-  within the test that starts them, and only the position of the first line of each depends on
-  timing ([Concurrency](#2-concurrency)). No test is left out.
+  within the test that starts them, and only the position of the symbol table's first line relative
+  to two `debug` lines can depend on timing ([Concurrency](#2-concurrency)). No test is left out.
 - The modules not read are left out as decided in [SURVEY.md](SURVEY.md#decision).

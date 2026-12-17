@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://logextract.local/schemas/log-record/ext/sonar-delphi/1.0.0",
+  "title": "sonar-delphi log record (base 1.0.0 + sonar-delphi extension 1.0.0)",
+  "description": "sonar-delphi (SonarQube plugin for Delphi, multi-module Maven build, Java 11 bytecode, run on JDK 17). The harness runs the tests of the sonar-delphi-plugin module in one Surefire JVM, in a fixed class order, all JUnit Jupiter tests, never in parallel. The plugin, the delphi-frontend module it runs and sonar-analyzer-commons log through SLF4J 1.7, captured at Log4j 2 core, which replaces slf4j-simple on the test classpath. The progress-report threads of sonar-analyzer-commons log while a test runs; their records carry attribution = concurrent. The base record carries the session / test correlation; the extension adds the time since the JVM started, the logging backend of a log record and a template-independent statement location id. Human-readable description: projects/sonar-delphi/SCHEMA.md.",
+  "allOf": [
+    {
+      "$ref": "https://logextract.local/schemas/log-record/1.0.0/base.schema.json"
+    }
+  ],
+  "properties": {
+    "schema_extension": {
+      "const": "sonar-delphi/1.0.0"
+    },
+    "project": {
+      "const": "sonar-delphi"
+    },
+    "process": {
+      "type": "object",
+      "properties": {
+        "module": {
+          "description": "Maven artifactId of the module whose tests the JVM runs.",
+          "enum": [
+            "sonar-delphi-plugin"
+          ]
+        }
+      }
+    },
+    "test": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "engine": {
+              "description": "All tests are JUnit Jupiter tests, run by the Jupiter engine.",
+              "const": "junit-jupiter"
+            }
+          }
+        }
+      ]
+    },
+    "ext": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "elapsed_ms",
+        "logging_backend",
+        "location_id"
+      ],
+      "properties": {
+        "elapsed_ms": {
+          "description": "Milliseconds between process.started_at and timestamp (microsecond precision). Slightly negative values are possible for the few events stamped by a logging backend before the recorder started.",
+          "type": "number"
+        },
+        "logging_backend": {
+          "description": "Backend whose capture hook produced a record_type=log record: log4j2 = Log4j 2 core (SLF4J 1.7 through log4j-slf4j-impl). null for every other record type.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "enum": [
+                "log4j2"
+              ]
+            }
+          ]
+        },
+        "location_id": {
+          "description": "First 16 hex chars of SHA-1(\"<caller.class>#<caller.method>:<caller.line>\"): statement_id without the template. A stable event key also for statements that concatenate values into their message (the progress lines of sonar-analyzer-commons' ProgressReport) and for messages that carry run-specific paths, whose message_template, and so statement_id, carries those values. null iff caller is null.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{16}$"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

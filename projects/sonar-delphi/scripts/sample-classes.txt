@@ -1,0 +1,12 @@
+# Representative selection of sonar-delphi's tests (PROCEDURE.md, Step 6: procedure/verification.md). One fully-qualified class per line.
+# The module in scope has few test classes, so the selection is every test class of the module.
+# Plugin registration (@BeforeEach, no logging expected)
+au.com.integradev.delphi.DelphiPluginTest
+# Exclusion patterns (no @BeforeEach, no logging expected)
+au.com.integradev.delphi.DelphiExclusionsFileFilterTest
+# Main sensor (@BeforeEach / @AfterEach, temporary directory): symbol table of delphi-frontend and the two ProgressReport threads
+au.com.integradev.delphi.DelphiSensorTest
+# Coverage sensor: info lines and error with stack trace for invalid report paths
+au.com.integradev.delphi.DelphiCoverageSensorTest
+# NUnit sensor: info lines of DelphiNUnitParser and warn for a missing report path
+au.com.integradev.delphi.DelphiNUnitSensorTest

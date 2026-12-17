@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Stand-alone helper project (not part of the sonar-delphi build).
+  Produces logextract.jar, which is added to the Surefire test classpath of sonar-delphi-plugin. It contains:
+    - a JUnit Platform TestExecutionListener (auto-registered through ServiceLoader),
+    - PhaseExtension: a Jupiter extension marking the test_body / after_each boundaries (auto-detected through
+      ServiceLoader),
+    - a Log4j 2 appender (plugin LogExtractJsonl) writing app-logs.jsonl / harness-logs.jsonl, plus System.out /
+      System.err capture,
+    - RunManifest, run once after the tests to write run.json and decide the exit code.
+  All runtime dependencies are "provided" by the test classpath, in the versions sonar-delphi manages (junit.version,
+  so JUnit Platform 1.11.0) and the Dockerfile adds to sonar-delphi-plugin's test dependencies (log4j-core 2.26.1).
+  log4j-core's annotation processor writes the plugin index (Log4j2Plugins.dat) for the appender.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>logextract</groupId>
+  <artifactId>logextract</artifactId>
+  <version>1.0.0</version>
+  <packaging>jar</packaging>
+
+  <properties>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <!-- sonar-delphi's tests run on JDK 17 (FINDINGS.md, section 3). -->
+    <maven.compiler.release>17</maven.compiler.release>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.junit.platform</groupId>
+      <artifactId>junit-platform-launcher</artifactId>
+      <version>1.11.0</version>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter-api</artifactId>
+      <version>5.11.0</version>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.logging.log4j</groupId>
+      <artifactId>log4j-core</artifactId>
+      <version>2.26.1</version>
+      <scope>provided</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <finalName>logextract</finalName>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.13.0</version>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <version>3.4.2</version>
+      </plugin>
+    </plugins>
+  </build>
+</project>

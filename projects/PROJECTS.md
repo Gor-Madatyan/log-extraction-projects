@@ -114,6 +114,7 @@ one row per project that has a determinism report.
 | openapi-generator | representative selection, 26 classes | 494 | 378 (76.52 %) | 299 (60.53 % / 79.10 %) | 368 (74.49 % / 97.35 %) |
 | pf4j | whole suite | 339 | 195 (57.52 %) | 78 (23.01 % / 40.00 %) | 195 (57.52 % / 100 %) |
 | plugin-modernizer-tool | core offline suite, 36 methods excluded | 187 | 80 (42.78 %) | 60 (32.09 % / 75.00 %) | 78 (41.71 % / 97.50 %) |
+| sonar-delphi | whole suite of `sonar-delphi-plugin` | 22 | 6 (27.27 %) | 4 (18.18 % / 66.67 %) | 6 (27.27 % / 100 %) |
 | super-fields | whole suite | 144 | 103 (71.53 %) | 103 (71.53 % / 100 %) | 103 (71.53 % / 100 %) |
 | swagger-core | whole suite of `modules/swagger-core`, `modules/swagger-jaxrs2`; 1 method and 1 integration-test class excluded | 778 | 393 (50.51 %) | 218 (28.02 % / 55.47 %) | 393 (50.51 % / 100 %) |
 

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Log4j 2 configuration of the sonar-delphi-plugin test JVM during log extraction. Upstream, the test classpath binds
+  SLF4J to slf4j-simple, which has no configuration file in the project and so writes INFO and above of every logger
+  to System.err. The harness replaces slf4j-simple with log4j-slf4j-impl and log4j-core (Dockerfile) and passes this
+  file as -Dlog4j2.configurationFile.
+
+  Only the LogExtractJsonl appender, so nothing is printed to the console (upstream's slf4j-simple lines are not
+  reproduced; the records carry the same events). Levels: LOG_LEVEL for sonar-delphi's own loggers
+  (au.com.integradev.delphi, default DEBUG), LOGEXTRACT_ROOT_LEVEL for the root (default INFO, slf4j-simple's default
+  level), which covers sonar-analyzer-commons, the SonarQube plugin API and the test libraries.
+  The appender must stay synchronous: the emitting statement is found by walking the caller's stack.
+-->
+<Configuration status="WARN">
+  <Appenders>
+    <LogExtractJsonl name="JSONL"/>
+  </Appenders>
+  <Loggers>
+    <Logger name="au.com.integradev.delphi" level="${env:LOG_LEVEL:-DEBUG}"/>
+    <Root level="${env:LOGEXTRACT_ROOT_LEVEL:-INFO}">
+      <AppenderRef ref="JSONL"/>
+    </Root>
+  </Loggers>
+</Configuration>
