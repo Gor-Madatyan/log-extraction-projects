@@ -1,0 +1,26 @@
+# Representative selection of super-fields' tests (PROCEDURE.md, Step 6: procedure/verification.md). One fully-qualified class per line.
+# The module in scope has few test classes, so the selection is every test class of the module.
+# Plain unit test without the Vaadin mock (baseline); logs DatePattern warnings
+org.vaadin.miki.shared.dates.DatePatternTest
+# Number fields (Karibu mock, @Before / @After): tests inherited from abstract base classes; the debug lines of AbstractSuperNumberField
+org.vaadin.miki.superfields.numbers.SuperBigDecimalFieldTest
+org.vaadin.miki.superfields.numbers.SuperDoubleFieldTest
+org.vaadin.miki.superfields.numbers.SuperIntegerFieldTest
+org.vaadin.miki.superfields.numbers.SuperLongFieldTest
+# Date picker and I18n (Karibu mock): resource-bundle info / warn, static initialiser of DatePatterns in a @Before
+org.vaadin.miki.superfields.dates.DatePatternDelegateTest
+org.vaadin.miki.superfields.dates.SuperDatePickerI18nTest
+# Text fields with text selection (Karibu mock): tests inherited from an abstract base class
+org.vaadin.miki.superfields.text.SuperTextAreaTest
+org.vaadin.miki.superfields.text.SuperTextFieldTest
+# Collection fields (Karibu mock, @Before without @After: the mock is not torn down)
+org.vaadin.miki.superfields.collections.StringListCollectionFieldTest
+org.vaadin.miki.superfields.collections.StringSetCollectionFieldTest
+# Other components (Karibu mock, @Before / @After)
+org.vaadin.miki.superfields.buttons.MultiClickButtonTest
+org.vaadin.miki.superfields.gridselect.GridMultiSelectTest
+org.vaadin.miki.superfields.gridselect.GridSelectTest
+org.vaadin.miki.superfields.itemgrid.ItemGridTest
+org.vaadin.miki.superfields.tabs.SuperTabsTest
+org.vaadin.miki.superfields.unload.UnloadObserverTest
+org.vaadin.miki.util.ReflectToolsTest

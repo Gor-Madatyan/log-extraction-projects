@@ -122,6 +122,10 @@ Findings:
 - **Data in messages:** only test data and constants (numbers, patterns, locales, the bundle's key
   set); no temporary paths, random values or clock readings. The key set is a `HashSet` of strings,
   whose iteration order is fixed for a given JDK.
+- **Iteration order of test data** (added after the determinism study, which found it; the source
+  reading had missed it): `BaseTestsForFloatingPointNumbers` iterates two `HashMap`s keyed by
+  `Integer[]`, so the order of what `SuperDoubleFieldTest`'s limited-input tests log follows the
+  JVM's identity hashes ([DETERMINISM.md §4.1](DETERMINISM.md#41-test-data-in-a-hashmap-keyed-by-arrays-order-latent)).
 - **State shared between tests:** Vaadin's mock is kept in thread-locals; the two collection test
   classes do not tear it down, so it stays until the next `MockVaadin.setup()` replaces it. The
   static initialisation of `DatePatterns` (section 5) happens once per JVM.

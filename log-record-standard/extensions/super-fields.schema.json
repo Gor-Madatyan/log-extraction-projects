@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://logextract.local/schemas/log-record/ext/super-fields/1.0.0",
+  "title": "super-fields log record (base 1.0.0 + super-fields extension 1.0.0)",
+  "description": "super-fields (Vaadin 14 component library, Maven, Java 11). The harness runs the tests of the superfields module in one Surefire JVM, all JUnit 4 tests on the JUnit Platform through the Vintage engine, never in parallel, against Karibu-Testing's in-memory Vaadin mock. The library, Vaadin Flow and Atmosphere log through SLF4J 1.7, captured at Log4j 2 core; Commons Logging falls back to java.util.logging, captured by a JUL handler. The base record carries the session / test correlation; the extension adds the time since the JVM started, the logging backend of a log record and a template-independent statement location id. Human-readable description: projects/super-fields/SCHEMA.md.",
+  "allOf": [
+    {
+      "$ref": "https://logextract.local/schemas/log-record/1.0.0/base.schema.json"
+    }
+  ],
+  "properties": {
+    "schema_extension": {
+      "const": "super-fields/1.0.0"
+    },
+    "project": {
+      "const": "super-fields"
+    },
+    "process": {
+      "type": "object",
+      "properties": {
+        "module": {
+          "description": "Maven artifactId of the module whose tests the JVM runs.",
+          "enum": [
+            "superfields"
+          ]
+        }
+      }
+    },
+    "test": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "engine": {
+              "description": "All tests are JUnit 4 tests, run by the JUnit Vintage engine.",
+              "const": "junit-vintage"
+            }
+          }
+        }
+      ]
+    },
+    "ext": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "elapsed_ms",
+        "logging_backend",
+        "location_id"
+      ],
+      "properties": {
+        "elapsed_ms": {
+          "description": "Milliseconds between process.started_at and timestamp (microsecond precision). Slightly negative values are possible for the few events stamped by a logging backend before the recorder started.",
+          "type": "number"
+        },
+        "logging_backend": {
+          "description": "Backend whose capture hook produced a record_type=log record: log4j2 = Log4j 2 core (SLF4J 1.7 through log4j-slf4j-impl); jul = java.util.logging (Commons Logging 1.2 falls back to it, and code that uses JUL directly). null for every other record type.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "enum": [
+                "log4j2",
+                "jul"
+              ]
+            }
+          ]
+        },
+        "location_id": {
+          "description": "First 16 hex chars of SHA-1(\"<caller.class>#<caller.method>:<caller.line>\"): statement_id without the template. A stable event key also for statements of libraries that concatenate values into their message, whose message_template, and so statement_id, carries those values. null iff caller is null.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{16}$"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

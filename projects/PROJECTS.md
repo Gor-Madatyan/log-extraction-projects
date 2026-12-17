@@ -108,6 +108,7 @@ one row per project that has a determinism report.
 | project | scope | tests executed | produce logs | deterministic, raw | deterministic, template |
 |---|---|---:|---:|---:|---:|
 | hakunapi | whole suite | 31 | 26 (83.87 %) | 23 (74.19 % / 88.46 %) | 26 (83.87 % / 100 %) |
+| super-fields | whole suite | 144 | 103 (71.53 %) | 103 (71.53 % / 100 %) | 103 (71.53 % / 100 %) |
 
 Projects without a determinism report are not listed. The figures change when a determinism study is
 run again; recompute them from the report rather than editing them by hand.
