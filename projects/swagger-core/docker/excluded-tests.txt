@@ -1,0 +1,5 @@
+# Tests the harness never runs (FINDINGS.md, section 9). One Surefire pattern per line: Class or Class#method.
+# The test method's threads run production code after the method has returned and assert outside TestNG.
+io/swagger/v3/core/filter/SpecFilterTest.java#cloneEverythingConcurrent
+# Tests a Jetty server that the Maven build starts in its own process; not a Surefire test (Failsafe, *IT).
+io/swagger/v3/jaxrs2/it/OpenApiResourceIT.java

@@ -1,0 +1,32 @@
+# Representative selection of swagger-core's tests (PROCEDURE.md, Step 6: procedure/verification.md). One fully-qualified class per line.
+# swagger-core (TestNG): plain unit test, no set-up, no application logging (baseline)
+io.swagger.v3.core.util.PathUtilsTest
+# swagger-core: data providers (rows as separate test sessions)
+io.swagger.v3.core.util.AnnotationsUtilsTest
+io.swagger.v3.core.resolving.AnnotationsUtilsHeadersTest
+# swagger-core: @BeforeMethod / @AfterMethod, and @BeforeTest / @AfterTest that set and reset static ModelResolver flags
+io.swagger.v3.core.resolving.Ticket3197Test
+io.swagger.v3.core.resolving.InheritedBeanTest
+io.swagger.v3.core.converting.EnumPropertyTest
+# swagger-core: disabled method (@Ignore) and the most resolution logging (ModelConverterContextImpl, ModelResolver)
+io.swagger.v3.core.converting.ModelConverterTest
+# swagger-core: class with a method the harness excludes (cloneEverythingConcurrent)
+io.swagger.v3.core.filter.SpecFilterTest
+# swagger-core: test that sets a system property the production code reads
+io.swagger.v3.core.resolving.Ticket4771Test
+# swagger-core: serialisation with pretty-printed documents and test-code logging (PrettyPrintHelper, separators)
+io.swagger.v3.core.serialization.OpenAPI3_1SerializationTest
+io.swagger.v3.core.deserialization.JsonDeserializationTest
+io.swagger.v3.core.resolving.v31.ModelResolverOAS31Test
+# swagger-jaxrs2 (TestNG): Reader over annotated resources, the most logging of the module (Reader, OpenAPIExtensions)
+io.swagger.v3.jaxrs2.ReaderTest
+io.swagger.v3.jaxrs2.annotations.parameters.ParametersTest
+# swagger-jaxrs2: @BeforeMethod with a decorator extension; scanners of GenericOpenApiContext
+io.swagger.v3.jaxrs2.DecoratorExtensionTest
+io.swagger.v3.jaxrs2.integration.JaxrsApplicationAndAnnotationScannerTest
+# swagger-jaxrs2: @BeforeTest / @AfterTest with a system property the production code reads
+io.swagger.v3.jaxrs2.BinaryParameterResourceTest
+# swagger-jaxrs2: Mockito mocks
+io.swagger.v3.jaxrs2.util.ServletUtilsTest
+# swagger-jaxrs2: Arquillian with embedded Weld (CDI container, JBoss Logging)
+io.swagger.v3.jaxrs2.cdi2.CDIAutodiscoveryTest

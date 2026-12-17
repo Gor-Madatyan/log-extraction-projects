@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://logextract.local/schemas/log-record/ext/swagger-core/1.0.0",
+  "title": "swagger-core log record (base 1.0.0 + swagger-core extension 1.0.0)",
+  "description": "swagger-core (multi-module Maven build, Java 8 bytecode, run on JDK 17). The harness runs the tests of the modules in scope, one Surefire JVM per Maven module, one after another, all TestNG tests run by Surefire's TestNG provider, never in parallel. The application logs through SLF4J 2, captured at Logback; Jersey and other libraries that log through java.util.logging are captured by a JUL handler. The base record carries the session / test correlation; the extension adds the time since the JVM started, the logging backend of a log record and a template-independent statement location id. Human-readable description: projects/swagger-core/SCHEMA.md.",
+  "allOf": [
+    {
+      "$ref": "https://logextract.local/schemas/log-record/1.0.0/base.schema.json"
+    }
+  ],
+  "properties": {
+    "schema_extension": {
+      "const": "swagger-core/1.0.0"
+    },
+    "project": {
+      "const": "swagger-core"
+    },
+    "process": {
+      "type": "object",
+      "properties": {
+        "module": {
+          "description": "Maven artifactId of the module whose tests the JVM runs.",
+          "enum": [
+            "swagger-core",
+            "swagger-jaxrs2"
+          ]
+        }
+      }
+    },
+    "test": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "engine": {
+              "description": "All tests are TestNG tests, run by Surefire's TestNG provider.",
+              "const": "testng"
+            }
+          }
+        }
+      ]
+    },
+    "ext": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "elapsed_ms",
+        "logging_backend",
+        "location_id"
+      ],
+      "properties": {
+        "elapsed_ms": {
+          "description": "Milliseconds between process.started_at and timestamp (microsecond precision). Slightly negative values are possible for the few events stamped by a logging backend before the recorder started.",
+          "type": "number"
+        },
+        "logging_backend": {
+          "description": "Backend whose capture hook produced a record_type=log record: logback = Logback (SLF4J, and JBoss Logging when it delegates to SLF4J); jul = java.util.logging (Jersey and any other code that logs through it). null for every other record type.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "enum": [
+                "logback",
+                "jul"
+              ]
+            }
+          ]
+        },
+        "location_id": {
+          "description": "First 16 hex chars of SHA-1(\"<caller.class>#<caller.method>:<caller.line>\"): statement_id without the template. Stable across runs also for statements whose message is built from data (String.format(\"resolve %s\", ...), the whole pretty-printed document logged by PrettyPrintHelper.emit, \"...: \" + e.getMessage()), whose message_template, and so statement_id, carries those values. null iff caller is null.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{16}$"
+            }
+          ]
+        }
+      }
+    }
+  }
+}
