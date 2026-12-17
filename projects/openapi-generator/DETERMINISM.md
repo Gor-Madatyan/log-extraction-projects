@@ -50,6 +50,7 @@ Contents:
 | Duration | 22–32 s per run of the selection, 38–40 s on one CPU (§3.1) |
 | Validation | `validate.py`: `OK` for every run |
 | Analysis | [analysis/determinism.py](analysis/determinism.py) and [analysis/isolation.py](analysis/isolation.py); commands in §7 |
+| Per-test metrics | a separate, later series: 3 runs of the same selection back to back in one container (`tools/run-repeated.sh`), `run-1` … `run-3`, 2026-12-17 16:04–16:07 UTC, image `sha256:418e5098c9a8…`; exit 0, `complete: true` and 494 of 494 passed in each; `validate.py` prints `OK` for each |
 
 | Experiment | What it shows |
 |---|---|
@@ -110,7 +111,39 @@ The 26 isolated runs (experiment C) all passed and validated as well.
 - Harness logs: 534 sessions: 2,103 lifecycle records, 13 lines printed by test code and 1 log
   record of a test library.
 
-### 3.2 Experiment A: five repeats, same machine
+### 3.2 Per-test metrics
+
+The metrics of the [determinism study, 8.3](../../procedure/determinism-study.md#83-per-test-metrics),
+from the `per_test` section of `determinism.py`'s report, on the separate three-run series of §1, not
+on the five repeats of experiment A. The unit is one test method (its `session.key`); a test
+produces logs when at least one `app-logs.jsonl` record is attributed to its session in every run;
+it is deterministic raw when its application messages, unmasked, form the same sequence in every
+run, and deterministic by template when its template sequence does.
+
+On the representative selection only (26 classes), three runs:
+
+| Metric | Tests | Share of executed | Share of tests with logs |
+|---|---|---|---|
+| Tests executed | 494 | 100 % | |
+| Tests that produce logs | 378 | 76.52 % | 100 % |
+| Deterministic, raw | 299 | 60.53 % | 79.10 % |
+| Deterministic, template | 368 | 74.49 % | 97.35 % |
+
+No test produces logs in some runs only. Of the 79 tests that are not deterministic raw:
+
+- 66 have the same template sequence and differ in values only: 64 are equal once temp paths are
+  masked (L3), 2 once object hashes are (L2) (§4.3);
+- 6 (5 `OpenAPINormalizerTest` tests and `DefaultGeneratorTest#testHandlesRelativeUrlsWithSpecialChars`)
+  log the same records in a different order, from iterating a `Map.of` (§4.1); in 3 of them only
+  values change places, so the template sequence stays the same, in the other 3 it does not;
+- 7 differ by `OnceLogger` warnings (§4.2): one or two `ONCE` records appear or disappear
+  (`CSharpClientDeepObjectTest#deepObject`, 3 `GoClientCodegenTest` / `PhpClientCodegenTest` tests,
+  2 `ProtobufSchemaCodegenTest` tests, `DefaultGeneratorTest#testHandlesRelativeUrlsInServers`).
+  Without `ONCE` records their template sequences are equal. In the five repeats of experiment A,
+  each in a fresh container, every `ONCE` record was placed identically; in this series, three runs
+  in one container, they moved between runs.
+
+### 3.3 Experiment A: five repeats, same machine
 
 Share of application-log sessions that are the same in all 5 runs:
 
@@ -140,7 +173,7 @@ across the 5 runs. 96.2 % have identical text, 1,715 become equal after masking 
 `CodegenConfigLoader` naming a class loader instance), and 4 differ beyond every mask: the
 swapped operation names of §4.1.
 
-### 3.3 Experiment B: slower machine (`--cpus=1`)
+### 3.4 Experiment B: slower machine (`--cpus=1`)
 
 Run 1 and 2 against the two slowed runs:
 
@@ -157,7 +190,7 @@ name: null" (3), `DefaultCodegen` "OpenAPI 3.1 support is still in beta…" (2),
 `ExamplesUtils` and one `DefaultCodegen.escapeUnsafeCharacters` warning. The slowed runs also ran
 the classes in another order (§4.4), so these differences have two causes: speed and order.
 
-### 3.4 Experiment C: classes alone vs. together
+### 3.5 Experiment C: classes alone vs. together
 
 Each test session of run 1 (26 classes in one JVM) against the same test from its class's
 isolated run (one class per JVM):
@@ -320,6 +353,17 @@ python3 projects/openapi-generator/analysis/determinism.py data/openapi-generato
 
 ```bash
 python3 projects/openapi-generator/analysis/isolation.py data/openapi-generator/runs/run-1 data/openapi-generator/runs/isolated --json data/openapi-generator/runs/isolation-report.json
+```
+
+The series of the per-test metrics (§3.2), three runs in one container, each validated, then its
+analysis (about 2 minutes):
+
+```bash
+tools/run-repeated.sh openapi-generator --classes-file projects/openapi-generator/scripts/sample-classes.txt --validate
+```
+
+```bash
+python3 projects/openapi-generator/analysis/determinism.py data/openapi-generator/runs/run-{1,2,3} --json data/openapi-generator/runs/determinism-report.json
 ```
 
 The whole series took about 6 minutes of container time; each `determinism.py` call took about

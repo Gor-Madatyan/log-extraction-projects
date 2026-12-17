@@ -36,7 +36,7 @@ messages.
 | Duration | about 4.2–4.5 s per run |
 | Validation | not recorded; the runs are in the pre-standard format, to which the standard validator does not apply |
 | Analysis | [compare_runs.py](compare_runs.py) on the five runs ([section 7](#7-reproducing)) |
-| Per-test metrics | a separate series with the standard harness: 3 runs of the whole suite back to back in one container (`tools/run-repeated.sh`), `data/pf4j/runs/run-1` … `run-3`, 2026-12-17, image `sha256:d3bd7814bad9…`, default variables (`LOG_LEVEL=DEBUG`); each run validated `OK`, `complete: true`, exit 0 |
+| Per-test metrics | a separate series with the standard harness: 3 runs of the whole suite back to back in one container (`tools/run-repeated.sh`), `data/pf4j/runs/run-1` … `run-3`, 2026-12-17, image `sha256:ac076b704dd1…`, default variables (`LOG_LEVEL=DEBUG`); each run validated `OK`, `complete: true`, exit 0 |
 
 ### Field names of these runs
 

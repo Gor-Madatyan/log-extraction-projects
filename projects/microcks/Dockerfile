@@ -44,7 +44,7 @@ RUN chmod +x /opt/logextract/run-tests.sh
 # repository (containers then run Maven offline).
 # Exit code 0 or 1 (tests ran, logs complete) is accepted; 2 / 3 fail the build.
 RUN MAVEN_OFFLINE=false OUTPUT_DIR=/tmp/warmup TEST_SCOPE=unit \
-    TEST_CLASSES=SanitizerTest,TemplateEngineTest,RandomIntELFunctionTest,AvroUtilTest \
+    TEST_CLASSES=TemplateEngineTest,RandomIntELFunctionTest,AvroUtilTest \
     /opt/logextract/run-tests.sh; rc=$?; [ "$rc" -le 1 ] \
  && test -s /tmp/warmup/harness-logs.jsonl && test -s /tmp/warmup/run.json \
  && rm -rf /tmp/warmup

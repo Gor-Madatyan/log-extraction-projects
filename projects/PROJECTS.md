@@ -107,11 +107,15 @@ one row per project that has a determinism report.
 
 | project | scope | tests executed | produce logs | deterministic, raw | deterministic, template |
 |---|---|---:|---:|---:|---:|
+| dm-ai | whole suite | 8,028 | 3,855 (48.02 %) | 2,824 (35.18 % / 73.26 %) | 3,831 (47.72 % / 99.38 %) |
 | hakunapi | whole suite | 31 | 26 (83.87 %) | 23 (74.19 % / 88.46 %) | 26 (83.87 % / 100 %) |
 | metastore2 | representative selection, 17 classes | 129 | 68 (52.71 %) | 49 (37.98 % / 72.06 %) | 67 (51.94 % / 98.53 %) |
+| microcks | whole suite of `commons/util`, `commons/util-el` | 151 | 96 (63.58 %) | 95 (62.91 % / 98.96 %) | 96 (63.58 % / 100 %) |
+| openapi-generator | representative selection, 26 classes | 494 | 378 (76.52 %) | 299 (60.53 % / 79.10 %) | 368 (74.49 % / 97.35 %) |
 | pf4j | whole suite | 339 | 195 (57.52 %) | 78 (23.01 % / 40.00 %) | 195 (57.52 % / 100 %) |
 | plugin-modernizer-tool | core offline suite, 36 methods excluded | 187 | 80 (42.78 %) | 60 (32.09 % / 75.00 %) | 78 (41.71 % / 97.50 %) |
 | super-fields | whole suite | 144 | 103 (71.53 %) | 103 (71.53 % / 100 %) | 103 (71.53 % / 100 %) |
+| swagger-core | whole suite of `modules/swagger-core`, `modules/swagger-jaxrs2`; 1 method and 1 integration-test class excluded | 778 | 393 (50.51 %) | 218 (28.02 % / 55.47 %) | 393 (50.51 % / 100 %) |
 
 Projects without a determinism report are not listed. The figures change when a determinism study is
 run again; recompute them from the report rather than editing them by hand.

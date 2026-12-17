@@ -47,6 +47,7 @@ application stream look *more* deterministic only because it would be mostly emp
 | Duration per run | 141, 148, 147, 129 and 159 s (warm-up 155 s) |
 | Validation | `validate.py` prints `OK` for the warm-up and all five runs; every `run.json` has `complete: true` and `exit_code: 1` (12 failing tests, [SCHEMA.md, known gaps](SCHEMA.md#8-known-gaps)). Each run has one `timestamp_order` warning (107–170 reversals, same section) |
 | Analysis | `python3 projects/dm-ai/analysis/determinism.py data/dm-ai/runs/run-{1,2,3,4,5} --json data/dm-ai/runs/determinism-report.json`, from the repository root (section 7); report in `runs/determinism-report.json` |
+| Per-test metrics | a separate, later series with the current harness and tools: 3 runs of the whole suite back to back in one container (`tools/run-repeated.sh`), same settings, `run-1` … `run-3`, 2026-12-17 16:14–16:27 UTC, 4–4.5 min per run, image `sha256:1808f67700a7…`; each `complete: true`, exit 1 with the same 12 failing tests, 8,015 passed, 1 aborted, 6 skipped; `validate.py` prints `OK` for each, with one `timestamp_order` warning (115–278 reversals) |
 
 `runs/` is `data/dm-ai/runs/` in the repository (git-ignored).
 
@@ -91,7 +92,45 @@ warnings and Apache POI); 39,391 are attributed to the test thread and 2,380 to 
 (`concurrent`). Run 4's four extra harness records are four more `stdout` lines of
 `LLMOptimizedJsonTest#testAdvancedOptimizations` (section 4.5).
 
-### 3.2 Session level
+### 3.2 Per-test metrics
+
+The metrics of the [determinism study, 8.3](../../procedure/determinism-study.md#83-per-test-metrics),
+from the `per_test` section of `determinism.py`'s report, on the separate three-run series of
+section 1, not on runs 1–5. The unit is one test method (its `session.key`); a test produces logs
+when at least one `app-logs.jsonl` record is attributed to its session in every run; it is
+deterministic raw when its application messages, unmasked, form the same sequence in every run, and
+deterministic by template when its template sequence does.
+
+On the whole suite, three runs:
+
+| Metric | Tests | Share of executed | Share of tests with logs |
+|---|---|---|---|
+| Tests executed | 8,028 | 100 % | |
+| Tests that produce logs | 3,855 | 48.02 % | 100 % |
+| Deterministic, raw | 2,824 | 35.18 % | 73.26 % |
+| Deterministic, template | 3,831 | 47.72 % | 99.38 % |
+
+The 6 skipped tests did not execute; the 12 failing and the aborted test did and are counted. No
+test produces logs in some runs only. Of the 1,031 tests that are not deterministic raw:
+
+- 1,007 have the same template sequence and differ in values only. The first mask level at which
+  they are equal: L1 for 4, L2 for 390, L3 for 116, L4 for 333; 164 are not equal even at L4
+  (random Mockito class names and epoch-millisecond file names, 4.3).
+- 21 differ only in the interleaving of worker-thread records (`pool-N-thread-N`, `jsr-worker`,
+  `confluence-parallel`) with the test thread (4.4); keeping only the test thread makes them equal.
+- `JiraClientTest#testSearchAndPerformWithEmptyFields`: `JiraClient` logs the duration of a request
+  minus 200 ms by concatenation (`time + " " + url`, `JiraClient.java` line 2890 at the pinned
+  commit), so the value is negative in some runs (11, −151, −122) and its sign changes the masked
+  template (a measured duration, 4.2).
+- `CliExecutionHelperTest#testFilterEnvVariables_ExactAndRegex`: the order of the three "Excluding
+  env variable" records follows the iteration of the test's `Map.of`, which the JDK randomises for
+  each JVM. This source did not show up in the five-run series.
+- `MermaidIndexCoverageTest#testIndexWithPdfRegeneratesOutdatedPageDiagram`: PDFBox builds its
+  on-disk font cache, with three records, in run 1 only. The cache stays in the container, and the
+  three runs of this series share one container; in the five-run series each run had a fresh
+  container.
+
+### 3.3 Session level
 
 | Check | Application: 3,855 sessions | Harness: 8,638 sessions |
 |---|---|---|
@@ -124,7 +163,7 @@ The 25 sessions (0.65 %) whose template *sequence* differs have the same multise
 the records are the same, in another order. With worker-thread records removed, 2 of 3,847 sessions
 still differ.
 
-### 3.3 Record level
+### 3.4 Record level
 
 In the 3,830 application sessions whose template sequence is identical in all runs, the 39,420
 records align one to one. 94.31 % of them have identical messages; the other 5.69 % differ only in
@@ -133,7 +172,7 @@ values: ids and temp paths 1,300 records (removed at L2), numbers 447 (L4), temp
 34,586 records align: 99.86 % identical, 30 differ in numbers, 15 in paths and ports, 2 in timestamps.
 The thread name (modulo the number of a pool thread) is the same in 100 % of the aligned records.
 
-### 3.4 Experiments B and C
+### 3.5 Experiments B and C
 
 Not run: they apply when the study uses a selection, and the whole suite was run.
 
@@ -264,6 +303,19 @@ tools/build.sh dm-ai
 ```bash
 tools/run-repeated.sh dm-ai -- -e LOGEXTRACT_PRESERVE_LOG_LEVELS=true
 ```
+
+The series of the per-test metrics (section 3.2), three runs in one container, each validated, then
+its analysis (about 13 minutes for the series, 20 s and 0.7 GB for the analysis):
+
+```bash
+tools/run-repeated.sh dm-ai --suite --validate LOGEXTRACT_PRESERVE_LOG_LEVELS=true
+```
+
+```bash
+python3 projects/dm-ai/analysis/determinism.py data/dm-ai/runs/run-{1,2,3} --json data/dm-ai/runs/determinism-report.json
+```
+
+It writes to the same `run-1` … `run-3` and report as the commands below.
 
 Validate each run (the study used `pip install jsonschema referencing` and `python3`; the
 [uv command of USAGE.md](USAGE.md#5-validate-the-output) is the current way):

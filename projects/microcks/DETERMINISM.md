@@ -41,9 +41,10 @@ out the same? ([procedure: determinism study](../../procedure/determinism-study.
 | Duration | 3 min 07 s – 3 min 48 s per run |
 | Validation | Schema `1.0` of the pre-standard harness: 0 invalid records out of 46,766 |
 | Analysis | `python3 analysis/determinism.py runs/run-{1..5} --json runs/determinism-report.json` |
+| Per-test metrics | a separate, later series with the current harness (standard 1.0.0), which runs only the modules in scope, `commons/util` and `commons/util-el`: 3 runs of their whole suite back to back in one container (`tools/run-repeated.sh`), `run-1` … `run-3`, 2026-12-17, about 7 s per run, image `sha256:76a3ad890b4f…`; exit 0, `complete: true` and 151 of 151 passed in each; `validate.py` prints `OK` for each |
 
 An earlier batch of 5 runs with every test in a single shared JVM per module (`runs-shared-jvm/`)
-is used for comparison in [3.4](#34-comparison-batch-one-shared-jvm-per-module).
+is used for comparison in [3.4](#35-comparison-batch-one-shared-jvm-per-module).
 
 ## 2. Method
 
@@ -114,7 +115,31 @@ The figures use the field names of schema `1.0`. Its main differences from the s
   [4.5](#45-external-network-dependencies)). The number of background-thread records varies by
   only ±6.
 
-### 3.2 Session-level determinism
+### 3.2 Per-test metrics
+
+The metrics of the [determinism study, 8.3](../../procedure/determinism-study.md#83-per-test-metrics),
+from the `per_test` section of `determinism.py`'s report, on the separate three-run series of
+section 1. They cover only the modules in scope (`commons/util`, `commons/util-el`), not the four
+modules of runs 1–5. The unit is one test method (its `session.key`); a test produces logs when at
+least one `app-logs.jsonl` record is attributed to its session in every run; it is deterministic raw
+when its application messages, unmasked, form the same sequence in every run, and deterministic by
+template when its template sequence does.
+
+On the whole suite of the modules in scope, three runs:
+
+| Metric | Tests | Share of executed | Share of tests with logs |
+|---|---|---|---|
+| Tests executed | 151 | 100 % | |
+| Tests that produce logs | 96 | 63.58 % | 100 % |
+| Deterministic, raw | 95 | 62.91 % | 98.96 % |
+| Deterministic, template | 96 | 63.58 % | 100 % |
+
+No test produces logs in some runs only. The one test that is not deterministic raw is
+`TemplateEngineTest#testRequestParams`: `VariableReferenceExpression` logs a map built with `Map.of`
+in the test, whose iteration order the JDK randomises for each JVM (`{account-name=test, id=8}` in
+runs 1 and 3, `{id=8, account-name=test}` in run 2; the unstable map order of 4.3).
+
+### 3.3 Session-level determinism
 
 | Stream / view | Sessions | Same count | Same multiset | Same template seq. | Same msgs (L4) | Same msgs (raw, L0) |
 |---|---|---|---|---|---|---|
@@ -139,7 +164,7 @@ App sessions split by test type:
 **Template vocabulary:** 387 distinct app templates over the 5 runs. 379 (97.9 %) appear in every
 run and 353 (91.2 %) with identical frequency. Harness: 123 templates, 116 in every run.
 
-### 3.3 Record-level variation (inside template-stable sessions)
+### 3.4 Record-level variation (inside template-stable sessions)
 
 | | app | harness |
 |---|---|---|
@@ -152,7 +177,7 @@ run and 353 (91.2 %) with identical frequency. Harness: 123 templates, 116 in ev
 | … not equalised by any mask (map iteration order, [4.3](#43-genuine-application-level-variation)) | 2 | 0 |
 | same thread pool (thread name with index masked) | 98.6 % | 99.8 % |
 
-### 3.4 Comparison batch: one shared JVM per module
+### 3.5 Comparison batch: one shared JVM per module
 
 In the comparison batch (`runs-shared-jvm/`), all tests ran in one reused JVM per module. That is
 the plain `mvn test` default, but not what the project uses for ITs. Differences from the
@@ -256,7 +281,7 @@ in the OpenAPI/AsyncAPI importer tests. Their outcome and logs depend on the rem
 ### 4.6 Fork strategy
 
 The ITs share a static MongoDB Testcontainer (`AbstractBaseIT`). In one reused JVM per module (the
-comparison batch of [3.4](#34-comparison-batch-one-shared-jvm-per-module)), results imported by
+comparison batch of [3.4](#35-comparison-batch-one-shared-jvm-per-module)), results imported by
 earlier IT classes leak into later ones, so `TestControllerIT#testGRPCTesting` and
 `#testSoapUITesting` fail. This is deterministic but wrong, and it disappears with one JVM per IT
 class. Spring context start-up logs move to whichever class first needs the cached context, which is
@@ -319,3 +344,16 @@ tools/run-repeated.sh microcks
 ```bash
 python3 projects/microcks/analysis/determinism.py data/microcks/runs/run-{1..5} --json report.json
 ```
+
+The series of the per-test metrics (section 3.2), three runs in one container, each validated, then
+its analysis:
+
+```bash
+tools/run-repeated.sh microcks --suite --validate
+```
+
+```bash
+python3 projects/microcks/analysis/determinism.py data/microcks/runs/run-{1,2,3} --json data/microcks/runs/determinism-report.json
+```
+
+The runs and the report are in `data/microcks/runs/` (git-ignored).
