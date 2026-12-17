@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Log4j 2 configuration of the hakunapi-simple-webapp-test-jakarta test JVM during log extraction. Passed as
+  -Dlog4j2.configurationFile, so it replaces the file Log4j 2 finds on that classpath upstream:
+  hakunapi-simple-webapp-test-jakarta/src/test/resources/log4j2-test.xml, which Log4j 2 prefers over the log4j2.xml of
+  the webapp's classes jar.
+
+  It reproduces that file (default status, console on SYSTEM_OUT, root at INFO; logger fi.nls.hakunapi.telemetry at
+  info, not additive, to its own console appender) and adds the LogExtractJsonl appender to both. LOG_LEVEL sets the
+  level of hakunapi's own loggers (fi.nls.hakunapi, default DEBUG) except fi.nls.hakunapi.telemetry, whose level upstream
+  sets explicitly; LOGEXTRACT_ROOT_LEVEL the root level (default INFO = upstream).
+  The appender must stay synchronous: the emitting statement is found by walking the caller's stack.
+-->
+<Configuration>
+  <Appenders>
+    <Console name="Console" target="SYSTEM_OUT">
+      <PatternLayout pattern="%d{HH:mm:ss.SSS} [%t] %-5level %logger{36} - %msg%n"/>
+    </Console>
+    <Console name="telemetry" target="SYSTEM_OUT">
+      <PatternLayout pattern="%d{yyyy-MM-dd HH:mm:ss.SSS}|%-5.5p|%logger|%msg%n"/>
+    </Console>
+    <LogExtractJsonl name="JSONL"/>
+  </Appenders>
+  <Loggers>
+    <Logger name="fi.nls.hakunapi" level="${env:LOG_LEVEL:-DEBUG}"/>
+    <Logger name="fi.nls.hakunapi.telemetry" level="info" additivity="false">
+      <AppenderRef ref="telemetry" level="info"/>
+      <AppenderRef ref="JSONL"/>
+    </Logger>
+    <Root level="${env:LOGEXTRACT_ROOT_LEVEL:-INFO}">
+      <AppenderRef ref="Console"/>
+      <AppenderRef ref="JSONL"/>
+    </Root>
+  </Loggers>
+</Configuration>

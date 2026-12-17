@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Log4j 2 configuration of the hakunapi-source-gpkg test JVM during log extraction. Upstream, that test classpath has
+  no SLF4J provider, so SLF4J falls back to its no-operation provider and nothing is logged. The harness adds
+  log4j-slf4j2-impl and log4j-core to the module's test dependencies (Dockerfile) and passes this file as
+  -Dlog4j2.configurationFile.
+
+  Only the LogExtractJsonl appender, so the console output stays as upstream's (no console appender). Levels as in the
+  other modules: LOG_LEVEL for hakunapi's own loggers (fi.nls.hakunapi, default DEBUG), LOGEXTRACT_ROOT_LEVEL for the
+  root (default INFO, the root level of hakunapi's own configurations).
+  The appender must stay synchronous: the emitting statement is found by walking the caller's stack.
+-->
+<Configuration status="WARN">
+  <Appenders>
+    <LogExtractJsonl name="JSONL"/>
+  </Appenders>
+  <Loggers>
+    <Logger name="fi.nls.hakunapi" level="${env:LOG_LEVEL:-DEBUG}"/>
+    <Root level="${env:LOGEXTRACT_ROOT_LEVEL:-INFO}">
+      <AppenderRef ref="JSONL"/>
+    </Root>
+  </Loggers>
+</Configuration>

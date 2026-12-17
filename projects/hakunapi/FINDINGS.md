@@ -127,8 +127,12 @@ Findings:
     webapp's `classes` artifact.
   - JUL: Jersey and HK2 log through `java.util.logging`, and no JUL bridge (`log4j-jul`,
     `jul-to-slf4j`) is declared, so their output goes to the JDK's default console handler. In the
-    integration module `JerseyTest` enables `TestProperties.LOG_TRAFFIC` and `DUMP_ENTITY`, which log
-    every request and response through Jersey's `LoggingFeature` on JUL.
+    integration module `JerseyTest` enables `TestProperties.LOG_TRAFFIC` and `DUMP_ENTITY`, which
+    register Jersey's `LoggingFeature` on JUL. *Corrected after the implementation:* `JerseyTest`
+    registers the feature without a level, so it logs at `LoggingFeature.DEFAULT_LOGGER_LEVEL`,
+    `FINE` (seen in the bytecode of `jersey-test-framework-core` and `jersey-common` 3.1.11 in the
+    image), below the `INFO` of the JDK's default JUL configuration: requests and responses are not
+    logged upstream, and not by the harness, which keeps the JUL levels.
 - **Logging configuration:**
   - `hakunapi-simple-webapp-jakarta/src/main/resources/log4j2.xml` is the production configuration
     and also the one its own tests use (the module has no test configuration): root level `INFO`,

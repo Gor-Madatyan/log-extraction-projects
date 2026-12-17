@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Stand-alone helper project (not part of the hakunapi build).
+  Produces logextract.jar, which is added to the Surefire test classpath of each hakunapi module in scope and loaded as
+  a Java agent (-javaagent) of the test JVM. It contains:
+    - a JUnit Platform TestExecutionListener (auto-registered through ServiceLoader),
+    - Junit4PhaseAgent: a Java agent marking the test_body / after_each boundaries of JUnit 4 tests (ByteBuddy, shaded),
+    - a Log4j 2 appender (plugin LogExtractJsonl) and a java.util.logging handler (JulHandler) writing app-logs.jsonl /
+      harness-logs.jsonl, plus System.out / System.err capture,
+    - RunManifest, run once after the tests to write run.json and decide the exit code.
+  All other runtime dependencies are "provided" by the test classpath. Versions as in hakunapi's POMs: junit 4.13.2,
+  junit-vintage-engine 5.12.2 (so JUnit Platform 1.12.2), log4j-core 2.26.1. log4j-core's annotation processor writes
+  the plugin index (Log4j2Plugins.dat) for the appender.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>logextract</groupId>
+  <artifactId>logextract</artifactId>
+  <version>1.0.0</version>
+  <packaging>jar</packaging>
+
+  <properties>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <!-- hakunapi compiles for Java 21 (maven.compiler.release); the tests run on JDK 25. -->
+    <maven.compiler.release>21</maven.compiler.release>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.junit.platform</groupId>
+      <artifactId>junit-platform-launcher</artifactId>
+      <version>1.12.2</version>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>junit</groupId>
+      <artifactId>junit</artifactId>
+      <version>4.13.2</version>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.logging.log4j</groupId>
+      <artifactId>log4j-core</artifactId>
+      <version>2.26.1</version>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>net.bytebuddy</groupId>
+      <artifactId>byte-buddy</artifactId>
+      <version>1.17.7</version>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <finalName>logextract</finalName>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.13.0</version>
+        <configuration>
+          <!-- JDK 23+ no longer runs annotation processors found on the classpath unless asked: log4j-core's
+               PluginProcessor writes the plugin index of the appender. -->
+          <proc>full</proc>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <version>3.4.2</version>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-shade-plugin</artifactId>
+        <version>3.6.0</version>
+        <executions>
+          <execution>
+            <phase>package</phase>
+            <goals><goal>shade</goal></goals>
+            <configuration>
+              <createDependencyReducedPom>false</createDependencyReducedPom>
+              <relocations>
+                <relocation>
+                  <pattern>net.bytebuddy</pattern>
+                  <shadedPattern>logextract.shaded.bytebuddy</shadedPattern>
+                </relocation>
+              </relocations>
+              <filters>
+                <filter>
+                  <artifact>net.bytebuddy:byte-buddy</artifact>
+                  <excludes>
+                    <!-- Multi-release classes (Java 24+ class-file bridge, optional) cannot be read by the shade plugin. -->
+                    <exclude>META-INF/versions/**</exclude>
+                    <exclude>module-info.class</exclude>
+                    <exclude>META-INF/MANIFEST.MF</exclude>
+                    <exclude>META-INF/LICENSE</exclude>
+                    <exclude>META-INF/NOTICE</exclude>
+                  </excludes>
+                </filter>
+              </filters>
+              <transformers>
+                <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+                  <manifestEntries>
+                    <Premain-Class>logextract.Junit4PhaseAgent</Premain-Class>
+                    <Can-Retransform-Classes>true</Can-Retransform-Classes>
+                  </manifestEntries>
+                </transformer>
+              </transformers>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

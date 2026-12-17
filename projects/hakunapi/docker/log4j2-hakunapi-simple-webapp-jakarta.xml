@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Log4j 2 configuration of the hakunapi-simple-webapp-jakarta test JVM during log extraction. Passed as
+  -Dlog4j2.configurationFile, so it replaces the file Log4j 2 finds on that classpath upstream:
+  hakunapi-simple-webapp-jakarta/src/main/resources/log4j2.xml (the module has no test configuration).
+
+  It reproduces that file (status INFO, console on SYSTEM_OUT with the same pattern, root at INFO) and adds the
+  LogExtractJsonl appender that writes app-logs.jsonl / harness-logs.jsonl. LOG_LEVEL sets the level of hakunapi's own
+  loggers (fi.nls.hakunapi, default DEBUG), LOGEXTRACT_ROOT_LEVEL the root level (default INFO = upstream).
+  The appender must stay synchronous: the emitting statement is found by walking the caller's stack.
+-->
+<Configuration status="INFO">
+  <Appenders>
+    <Console name="Console" target="SYSTEM_OUT">
+      <PatternLayout pattern="%d{HH:mm:ss.SSS} [%t] %-5level %logger{36} - %msg%n"/>
+    </Console>
+    <LogExtractJsonl name="JSONL"/>
+  </Appenders>
+  <Loggers>
+    <Logger name="fi.nls.hakunapi" level="${env:LOG_LEVEL:-DEBUG}"/>
+    <Root level="${env:LOGEXTRACT_ROOT_LEVEL:-INFO}">
+      <AppenderRef ref="Console"/>
+      <AppenderRef ref="JSONL"/>
+    </Root>
+  </Loggers>
+</Configuration>
