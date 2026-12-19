@@ -70,3 +70,5 @@ which mutation targets can change them, so the origin of every record is part of
 - [test-evidence.md](test-evidence.md): for each candidate test, its source, the source of the code
   under test, and the records the test wrote in a recorded run with the origin of every record. The
   record references point into `data/<project-id>/runs/`, which is generated and git-ignored.
+- [mutant-evidence.md](mutant-evidence.md): how mutants are chosen (PIT), applied, run through a
+  harness and classified into the four outcomes, with the recorded evidence for one test.
