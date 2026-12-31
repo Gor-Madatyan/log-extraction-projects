@@ -26,6 +26,12 @@ The last row holds only for a mutant that really changes behaviour. A mutant tha
 behaviour nor logs is an equivalent mutant and says nothing about the test or the logging; it has to be
 excluded, not counted.
 
+The third row has a similar condition. Logs can also change because the mutated code reaches the same
+correct result by another route. The action "improve the test" applies only if the mutant makes something
+wrong that the test could assert on; otherwise the row shows only that the logs are sensitive to the path,
+and no action follows. Every mutant in this row has to be checked for this before it is counted against
+the test.
+
 ## What has to hold for the comparison to be valid
 
 - **The unmutated logs are reproducible.** A difference between the unmutated and the mutated run
@@ -70,5 +76,6 @@ which mutation targets can change them, so the origin of every record is part of
 - [test-evidence.md](test-evidence.md): for each candidate test, its source, the source of the code
   under test, and the records the test wrote in a recorded run with the origin of every record. The
   record references point into `data/<project-id>/runs/`, which is generated and git-ignored.
-- [mutant-evidence.md](mutant-evidence.md): how mutants are chosen (PIT), applied, run through a
-  harness and classified into the four outcomes, with the recorded evidence for one test.
+- [mutant-evidence/](mutant-evidence/): how mutants are chosen (PIT), applied, run through a harness and
+  classified into the four outcomes, in [procedure.md](mutant-evidence/procedure.md), and one file per case
+  with its project-specific steps and recorded evidence, numbered as in test-evidence.md.
