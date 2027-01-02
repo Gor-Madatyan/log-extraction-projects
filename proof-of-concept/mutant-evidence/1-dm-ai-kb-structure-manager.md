@@ -73,11 +73,12 @@ Run data: `data/poc-mutants/`.
 
 ### 2.2 What each result shows
 
-- **m315, m072 (passes, logs change):** the logs saw a change the test did not. The removed
-  `updateTopicStatistics` call is the only writer of the last record. The test asserts only on the
-  people profiles, so it cannot see the missing topic statistics. Removing `buildQuestionFile` removes
-  the records of the question file and changes what is later loaded from disk, while the profile of
-  the person is still built from the provided contributions.
+- **m072 (passes, logs change):** the logs saw a change the test did not. Removing `buildQuestionFile`
+  removes the records of the question file and changes what is later loaded from disk, while the profile
+  of the person is still built from the provided contributions.
+- **m315 (passes, logs change):** the logs changed, but no result did. The removed `updateTopicStatistics`
+  call writes the last record, but for this input it updates no file, so there is nothing for the test to
+  catch.
 - **m134 (passes, messages differ):** the statistic that is wrong (`Q:0`) is only visible in one
   rendered record; counts and templates are identical. Whether this counts as "logs change" depends on
   the level fixed for the study.
@@ -139,19 +140,21 @@ reason, and what should be improved.
 ### 3.1 m315: `updateTopicStatistics(analysisResult, outputPath, logger);` removed ([`buildStructure:315`](../../work/dm-ai/src/dmtools-core/src/main/java/com/github/istin/dmtools/common/kb/utils/KBStructureManager.java#L315))
 
 - **Statement.** The last statement of `buildStructure`. It counts questions, answers and notes per topic
-  and calls `structureBuilder.updateTopicWithStats(...)` for each topic, which rewrites the generated
-  section of `topics/<topic>/<topic>.md`. At its end it logs R21 ([`updateTopicStatistics:433`](../../work/dm-ai/src/dmtools-core/src/main/java/com/github/istin/dmtools/common/kb/utils/KBStructureManager.java#L433)).
+  and calls `structureBuilder.updateTopicWithStats(...)` for each topic. That method rewrites the generated
+  section of `topics/<topic>/<topic>.md`, and returns without doing anything if this file does not exist
+  ([`:256`](../../work/dm-ai/src/dmtools-core/src/main/java/com/github/istin/dmtools/common/kb/KBStructureBuilder.java#L256)). At its end `updateTopicStatistics` logs R21 ([`updateTopicStatistics:433`](../../work/dm-ai/src/dmtools-core/src/main/java/com/github/istin/dmtools/common/kb/utils/KBStructureManager.java#L433)).
 - **Records.** R21 is missing; R1–R20 are identical. 21 → 20 records.
-- **Test.** Passes. None of [[`Test:288`](../../work/dm-ai/src/dmtools-core/src/test/java/com/github/istin/dmtools/common/kb/utils/KBStructureManagerCoverageTest.java#L288)](../../work/dm-ai/src/dmtools-core/src/test/java/com/github/istin/dmtools/common/kb/utils/KBStructureManagerCoverageTest.java#L288)/[291](../../work/dm-ai/src/dmtools-core/src/test/java/com/github/istin/dmtools/common/kb/utils/KBStructureManagerCoverageTest.java#L291)/[293](../../work/dm-ai/src/dmtools-core/src/test/java/com/github/istin/dmtools/common/kb/utils/KBStructureManagerCoverageTest.java#L293)/[297](../../work/dm-ai/src/dmtools-core/src/test/java/com/github/istin/dmtools/common/kb/utils/KBStructureManagerCoverageTest.java#L297) reads a topic file.
-- **Why.** The only effect of the statement is a change to a topic file, and no assertion looks at
-  topic files. The log sees the change because R21 is emitted by the same method, but R21 is only a
-  summary line: it prints the number of topics, not what was written, so it would also stay identical if
-  `updateTopicWithStats` were mutated or removed inside the loop.
-- **Verdict: improve the test.** The logs reacted, the test did not.
-  - Test: after the call, read `topics/topic1/topic1.md` and assert that its generated section shows one
-    question and Alice as contributor (the content `updateTopicWithStats` writes).
-  - Logging: optional. A per-topic debug record (topic id and the three counts) in the loop would make a
-    mutation inside the loop visible as well.
+- **Test.** Passes.
+- **Why.** The removed call has no effect on the files in this test. `buildTopicFiles` writes the topic file
+  to `topics/topic1.md` ([`:1038`](../../work/dm-ai/src/dmtools-core/src/main/java/com/github/istin/dmtools/common/kb/KBStructureBuilder.java#L1038)), but
+  `updateTopicWithStats` looks for `topics/topic1/topic1.md`, which does not exist. R21 is written anyway,
+  because it prints the number of topics counted, not the number of files updated.
+- **Verdict: no change needed in the test; improve the logging.** The result is the same with and without
+  the call, so there is nothing the test could assert on for this input. The baseline record R21 is
+  misleading: it reports updated statistics although no file was updated.
+  - Logging: make R21 count the topic files actually updated, and log a topic whose file is not found.
+  - Code: the two methods expect different paths for the same topic file. Whether this is a defect is for
+    the project to decide.
 
 ### 3.2 m134: `if (author != null)` → `if (author == null)` ([`buildStructure:134`](../../work/dm-ai/src/dmtools-core/src/main/java/com/github/istin/dmtools/common/kb/utils/KBStructureManager.java#L134))
 
@@ -248,7 +251,7 @@ reason, and what should be improved.
 
 | Case | Reacted | Improve | What |
 |---|---|---|---|
-| m315 | logs | test | assert the content of the topic file; optionally log per-topic counts |
+| m315 | logs | logging | no wrong result for this input; make R21 count the files actually updated |
 | m134 | logs (messages level) | test | assert `questionsAsked` in the profiles |
 | m072 | logs | test | assert that `questions/q_0001.md` exists and matches the profile |
 | m300 | test | logging | log which profile was created or updated; count the profiles actually written |
@@ -256,5 +259,5 @@ reason, and what should be improved.
 | m088 | both | none | none |
 
 Statements that write files without any log statement of their own (`buildPersonProfile`,
-`buildQuestionFile`, `updateTopicWithStats`) are visible only through surrounding records, and only the
-one whose later statements read the file back (`buildQuestionFile`) changes the records strongly.
+`buildQuestionFile`) are visible only through surrounding records, and only the one whose later statements
+read the file back (`buildQuestionFile`) changes the records strongly.
