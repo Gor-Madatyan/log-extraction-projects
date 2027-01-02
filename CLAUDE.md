@@ -30,16 +30,18 @@ become wrong if another project were added, a run were repeated or a value were 
 
 Each working session is in exactly one mode:
 
-- **Harness work**: changes to an extraction harness, including its code, tests and runs.
-- **Specification/documentation work**: changes to specifications, procedures and documentation.
+- **Pipeline work**: changes to the harness documentation, the overall pipeline, and the workflows:
+  how harnesses are specified, built, run, checked and documented.
+- **Other work**: everything else, for example implementing and running a harness, or making,
+  running and documenting experiments.
 
 Do not mix the two modes in one session, and do not touch files of the other mode while working in
-the current one.
+the current one. Within one mode, code, runs and documentation can be changed together.
 
 If a task appears to need a switch of mode (for example, a harness run reveals a gap in the
-specification, or a documentation change requires a harness change), stop at that point. Report
+pipeline, or a pipeline change requires a change to a harness), stop at that point. Report
 what was found and which mode the switch would move into, then ask the user before continuing.
 Do not make the switch on your own judgment.
 
-**Why:** Mixing the modes makes changes hard to review, and lets the specification and the
-implementations drift apart without anyone noticing.
+**Why:** Mixing the modes makes changes hard to review, and lets the pipeline and the work that
+follows it drift apart without anyone noticing.
